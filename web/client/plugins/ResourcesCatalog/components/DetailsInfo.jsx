@@ -53,7 +53,7 @@ const DetailInfoFieldLabel = ({ field }) => {
     const label = field.labelId ? <Message msgId={field.labelId} /> : field.label;
     const href = getSafeHref(field.href);
     return isStyleLabel(field.style) && href
-        ? (<a href={href} target={field.target} {...(field['data-ms-id'] ? {'data-ms-id': field['data-ms-id']} : {})}>{label}</a>)
+        ? (<a href={href} target={field.target} data-ms-id={field['data-ms-id']}>{label}</a>)
         : label;
 };
 
@@ -64,7 +64,7 @@ function DetailsInfoField({ field, children, className }) {
     return (
         <FlexBox gap="sm" classNames={['ms-details-info-field', '_padding-b-xs', '_row']} className={className}>
             <Text className={isLinkLabel ? '' : '_label'} fontSize="sm"><DetailInfoFieldLabel field={field} /></Text>
-            {!isLinkLabel ? <FlexBox.Fill {...(field['data-ms-id'] ? { 'data-ms-id': field['data-ms-id'] } : {})}>
+            {!isLinkLabel ? <FlexBox.Fill data-ms-id={field['data-ms-id']}>
                 <Text component={FlexBox} fontSize="sm" column={isColumn} wrap={!isColumn} gap="xs">
                     {children(values)}
                 </Text>
