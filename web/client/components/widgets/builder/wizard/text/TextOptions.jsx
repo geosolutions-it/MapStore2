@@ -48,24 +48,26 @@ function TextOptions({ data = {}, onChange = () => {}, linkModalDirection = "aut
                     </FormGroup>
                 </Form>
             </Col>
-            <DescriptorEditor
-                linkModalDirection={linkModalDirection}
-                uploadEnabled
-                editorState={editorState}
-                onEditorStateChange={(newEditorState) => {
-                    const previousHTML = draftJSEditorStateToHtml(editorState);
-                    const newHTML = draftJSEditorStateToHtml(newEditorState);
-                    if (newHTML !== previousHTML) {
-                        onChange(
-                            "text",
-                            draftJSEditorStateToHtml(newEditorState)
-                        );
-                        setEditorState(newEditorState);
-                    }
-                }}
-                // Array of custom or built in fonts can be set via props
-                // fonts={["Arial", "Impact", "Roman"]}
-            />
+            <div data-ms-id="widget-text-description">
+                <DescriptorEditor
+                    linkModalDirection={linkModalDirection}
+                    uploadEnabled
+                    editorState={editorState}
+                    onEditorStateChange={(newEditorState) => {
+                        const previousHTML = draftJSEditorStateToHtml(editorState);
+                        const newHTML = draftJSEditorStateToHtml(newEditorState);
+                        if (newHTML !== previousHTML) {
+                            onChange(
+                                "text",
+                                draftJSEditorStateToHtml(newEditorState)
+                            );
+                            setEditorState(newEditorState);
+                        }
+                    }}
+                    // Array of custom or built in fonts can be set via props
+                    // fonts={["Arial", "Impact", "Roman"]}
+                />
+            </div>
         </div>
     );
 }
