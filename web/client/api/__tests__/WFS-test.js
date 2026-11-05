@@ -145,6 +145,29 @@ describe('Test WFS ogc API functions', () => {
         });
     });
 
+    it('requests and caches supported formats by WFS version', (done) => {
+        const calls = [];
+        mockAxios.onGet().reply(({ url }) => {
+            calls.push(url);
+            const wfs2 = url.includes('version=2.0.0');
+            const values = wfs2 ? '<ows:AllowedValues><ows:Value>text/html</ows:Value></ows:AllowedValues>' : '<ows:Value>application/json</ows:Value>';
+            return [200, `<wfs:WFS_Capabilities><ows:OperationsMetadata><ows:Operation name="GetFeature"><ows:Parameter name="outputFormat">${values}</ows:Parameter></ows:Operation></ows:OperationsMetadata></wfs:WFS_Capabilities>`];
+        });
+        const url = '/wfs-versioned-formats';
+        getSupportedFormat(url)
+            .then(first => {
+                expect(first.infoFormats).toEqual(['application/json']);
+                return getSupportedFormat(url, { version: '2.0' });
+            })
+            .then(second => {
+                expect(second.infoFormats).toEqual(['text/html']);
+                expect(calls.length).toBe(2);
+                expect(calls[0]).toContain('version=1.1.0');
+                expect(calls[1]).toContain('version=2.0.0');
+                done();
+            }).catch(done);
+    });
+
     it('getSupportedFormat without text/html format', (done) => {
         mockAxios.onGet().reply(200, `
             <wfs:WFS_Capabilities>

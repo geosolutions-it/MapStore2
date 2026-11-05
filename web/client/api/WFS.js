@@ -52,13 +52,14 @@ export const getFeatureSimple = function(baseUrl, params) {
     });
 };
 
-export const getCapabilitiesURL = (url, {version = "1.1.0"} = {}) => {
+export const getCapabilitiesURL = (url, {version} = {}) => {
     const parsed = urlUtil.parse(getDefaultUrl(url), true);
     return urlUtil.format(Object.assign({}, parsed, {
         search: undefined, // this allows to merge parameters correctly
         query: Object.assign({
-            version,
+            version: "1.1.0",
             ...parsed.query,
+            ...(version && { version: toWFSRequestVersion(version) }),
             service: "WFS",
             request: "GetCapabilities"
         })
@@ -172,19 +173,21 @@ export const getFeature = (url, typeName, params, config) => {
     return axios.get(getFeatureURL(url, typeName, params), config);
 };
 
-export const getCapabilities = function(url, info) {
-    const cached = capabilitiesCache[url];
+export const getCapabilities = function(url, info, { version } = {}) {
+    const protectedId = info?.options?.service?.protectedId;
+    const capabilitiesURL = getCapabilitiesURL(url, { version });
+    const cacheKey = `${capabilitiesURL}|${protectedId ?? ''}`;
+    const cached = capabilitiesCache[cacheKey];
     if (cached && new Date().getTime() < cached.timestamp + (ConfigUtils.getConfigProp('cacheExpire') || 60) * 1000) {
         return Promise.resolve(cached.data);
     }
-    const protectedId = info?.options?.service?.protectedId;
-    return axios.get(getCapabilitiesURL(url), {_msAuthSourceId: protectedId})
+    return axios.get(capabilitiesURL, {_msAuthSourceId: protectedId})
         .then((response) => {
             let json;
             xml2js.parseString(response.data, { explicitArray: false, stripPrefix: true }, (ignore, result) => {
                 json = { ...result, url };
             });
-            capabilitiesCache[url] = {
+            capabilitiesCache[cacheKey] = {
                 timestamp: new Date().getTime(),
                 data: json
             };
@@ -239,13 +242,14 @@ export const describeFeatureType = function(url, typeName, version) {
  * @param {string} url WFS endpoint
  * @returns {Promise} resolves with { infoFormats }
  */
-export const getSupportedFormat = (url) => {
-    return getCapabilities(url)
+export const getSupportedFormat = (url, { version } = {}) => {
+    return getCapabilities(url, undefined, { version })
         .then((response) => {
             const operations = castArray(response?.['wfs:WFS_Capabilities']?.['ows:OperationsMetadata']?.['ows:Operation'] || []);
             const getFeatureOperation = operations.find(operation => operation?.$?.name === 'GetFeature');
             const parameters = castArray(getFeatureOperation?.['ows:Parameter'] || []);
-            const outputFormats = castArray(parameters.find((parameter) => parameter?.$?.name === 'outputFormat')?.['ows:Value'] || []);
+            const outputFormat = parameters.find((parameter) => parameter?.$?.name === 'outputFormat');
+            const outputFormats = castArray(outputFormat?.['ows:Value'] || outputFormat?.['ows:AllowedValues']?.['ows:Value'] || []);
             const infoFormats = outputFormats.filter(isValidGetFeatureInfoFormat);
             return {
                 infoFormats: infoFormats?.length ? infoFormats : ['application/json']

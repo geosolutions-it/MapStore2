@@ -111,7 +111,7 @@ export default {
         if (infoFormat !== INFO_FORMATS.HTML || layer.infoFormats?.length || !layer.url) {
             return Promise.resolve(layer);
         }
-        return getSupportedFormat(getCapabilitiesUrl(layer))
+        return getSupportedFormat(getCapabilitiesUrl(layer), { version: getWFSVersion(layer) })
             .then(({ infoFormats }) => ({ ...layer, infoFormats }))
             .catch(() => layer);
     },
