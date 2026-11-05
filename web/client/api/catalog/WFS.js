@@ -79,6 +79,8 @@ const recordToLayer = (record, {
         layerOptions,
         wfsVersion: serviceWfsVersion
     } = service || {};
+    const { search: recordSearchOptions, ...recordLayerOptions } = record.layerOptions || {};
+    const { search: serviceSearchOptions, ...serviceLayerOptions } = layerOptions || {};
     // the version configured in the service wins over the detected one
     const wfsVersion = serviceWfsVersion || record.detectedWfsVersion;
     let security;
@@ -90,7 +92,9 @@ const recordToLayer = (record, {
         search: {
             url: record.url,
             type: "wfs",
-            ...(wfsVersion && { wfsVersion })
+            ...(wfsVersion && { wfsVersion }),
+            ...recordSearchOptions,
+            ...serviceSearchOptions
         },
         security,
         url: record.url,
@@ -101,8 +105,8 @@ const recordToLayer = (record, {
         description: record.description || "",
         bbox: record.boundingBox,
         links: getRecordLinks(record),
-        ...record.layerOptions,
-        ...layerOptions
+        ...recordLayerOptions,
+        ...serviceLayerOptions
     };
 };
 
