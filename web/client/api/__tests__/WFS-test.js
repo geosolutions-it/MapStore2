@@ -254,6 +254,12 @@ describe('Test WFS ogc API functions', () => {
 
         expect(toDescribeURL(_url, 'testName').split('?')[0]).toBe(_url[0]);
     });
+    it('uses the requested WFS version for DescribeFeatureType', () => {
+        expect(toDescribeURL('http://example.com/wfs', 'topp:states', '2.0'))
+            .toContain('version=2.0.0&typeNames=topp%3Astates');
+        expect(toDescribeURL('http://example.com/wfs', 'topp:states'))
+            .toContain('version=1.1.0&typeName=topp%3Astates');
+    });
     it('getCapabilitiesURL with URL array', () => {
         const _url = [
             'http://gs-stable.geosolutionsgroup.com:443/geoserver1',

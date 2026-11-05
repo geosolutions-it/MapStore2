@@ -19,7 +19,7 @@ import { isWFS2, toWFSRequestVersion } from '../utils/ogc/WFS/base';
 
 const capabilitiesCache = {};
 
-export const toDescribeURL = (url, typeName) => {
+export const toDescribeURL = (url, typeName, version = '1.1.0') => {
     const parsed = urlUtil.parse(getDefaultUrl(url), true);
     return urlUtil.format(
         {
@@ -29,8 +29,8 @@ export const toDescribeURL = (url, typeName) => {
                 ...parsed.query,
 
                 service: "WFS",
-                version: "1.1.0",
-                typeName,
+                version: toWFSRequestVersion(version),
+                [isWFS2(version) ? 'typeNames' : 'typeName']: typeName,
                 outputFormat: 'application/json',
                 request: "DescribeFeatureType"
             }
@@ -100,14 +100,14 @@ const typeNameNamespaces = {};
  * @param {string} typeName the prefixed type name
  * @returns {Promise} resolves with the namespaces to declare, e.g. `{topp: "http://www.openplans.org/topp"}`
  */
-const getTypeNameNamespaces = (layer, url, typeName = "") => {
+const getTypeNameNamespaces = (layer, url, typeName = "", version) => {
     const prefix = typeName.indexOf(":") > 0 ? typeName.split(":")[0] : undefined;
     if (!prefix || !getWFSVersion(layer)) {
         return Promise.resolve(undefined);
     }
-    const key = `${url}|${typeName}|${layer.security?.sourceId ?? ""}`;
+    const key = `${url}|${typeName}|${version}|${layer.security?.sourceId ?? ""}`;
     if (!typeNameNamespaces[key]) {
-        typeNameNamespaces[key] = axios.get(toDescribeURL(url, typeName), {_msAuthSourceId: layer.security?.sourceId})
+        typeNameNamespaces[key] = axios.get(toDescribeURL(url, typeName, version), {_msAuthSourceId: layer.security?.sourceId})
             .then(({ data }) => data?.targetNamespace ? { [prefix]: data.targetNamespace } : undefined)
             .catch(() => {
                 // a failure is not cached, so the next request tries again
@@ -140,7 +140,7 @@ export const getFeatureLayer = (layer, {version = getWFSVersion(layer) ?? "1.1.0
         .concat(layerFilter ? layerFilter : [])
         .concat(featureGridFilter ? featureGridFilter : []);
     const filterParts = allFilters.flatMap(f => toOGCFilterParts(f, version, isWFS2(version) ? "fes" : "ogc"));
-    return getTypeNameNamespaces(layer, url, typeName).then((namespaces) => axios.post(url, wfsGetFeature(query(
+    return getTypeNameNamespaces(layer, url, typeName, version).then((namespaces) => axios.post(url, wfsGetFeature(query(
         typeName,
         // TODO: insert propertyName before filter to limit attributes to return
         filterParts.length > 0
@@ -230,8 +230,8 @@ export const detectWFSVersion = (url, { protectedId } = {}) => {
     return versionsCache[key];
 };
 
-export const describeFeatureType = function(url, typeName) {
-    return axios.get(toDescribeURL(url, typeName)).then(({data}) => data);
+export const describeFeatureType = function(url, typeName, version) {
+    return axios.get(toDescribeURL(url, typeName, version)).then(({data}) => data);
 };
 
 /**

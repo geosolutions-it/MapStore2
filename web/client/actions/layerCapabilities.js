@@ -12,7 +12,7 @@ import WMS from '../api/WMS';
 import { getLayerOptions } from '../utils/WMSUtils';
 import * as WFS from '../api/WFS';
 import WCS from '../api/WCS';
-import {getCapabilitiesUrl, getSearchUrl, getWFSLayerName} from '../utils/LayersUtils';
+import {getCapabilitiesUrl, getSearchUrl, getWFSLayerName, getWFSVersion} from '../utils/LayersUtils';
 import { get } from 'lodash';
 import { extractGeometryType } from '../utils/WFSLayerUtils';
 
@@ -29,7 +29,7 @@ export function getDescribeLayer(url, layer, options) {
                         ...(layer.search || {})
                     }
                 };
-                return WFS.describeFeatureType(getSearchUrl(wfsLayer), getWFSLayerName(wfsLayer))
+                return WFS.describeFeatureType(getSearchUrl(wfsLayer), getWFSLayerName(wfsLayer), getWFSVersion(wfsLayer))
                     .then( (describeFeatureType) => {
                         describeLayer.geometryType = extractGeometryType(describeFeatureType);
                         return dispatch(updateNode(layer.id, "id", { describeLayer, describeFeatureType }));
