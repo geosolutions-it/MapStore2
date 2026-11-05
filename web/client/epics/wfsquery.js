@@ -8,6 +8,7 @@
 import Rx from 'rxjs';
 
 import axios from '../libs/ajax';
+import { toDescribeURL } from '../api/WFS';
 
 import {
     changeSpatialAttribute,
@@ -144,7 +145,7 @@ export const featureTypeSelectedEpic = (action$, store) =>
                     .mergeAll();
 
             }
-            return Rx.Observable.defer( () => axios.get(ConfigUtils.filterUrlParams(action.url, authkeyParamNameSelector(store.getState())) + '?service=WFS&version=1.1.0&request=DescribeFeatureType&typeName=' + action.typeName + '&outputFormat=application/json', {_msAuthSourceId: selectedLayer?.security?.sourceId}))
+            return Rx.Observable.defer( () => axios.get(toDescribeURL(ConfigUtils.filterUrlParams(action.url, authkeyParamNameSelector(store.getState())), action.typeName, action.wfsVersion), {_msAuthSourceId: selectedLayer?.security?.sourceId}))
                 .map((response) => {
                     if (typeof response.data === 'object' && response.data.featureTypes && response.data.featureTypes[0]) {
                         const info = {

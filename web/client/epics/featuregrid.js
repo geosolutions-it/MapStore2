@@ -273,7 +273,7 @@ const createInitialQueryFlow = (action$, store, layer = {}) => {
         ogcVersion: getLayerRequestVersion(layer)
     }, action.owner);
 
-    return Rx.Observable.of(featureTypeSelected(url, name, fields)).merge(
+    return Rx.Observable.of(featureTypeSelected(url, name, fields, undefined, getLayerRequestVersion(layer))).merge(
         action$.ofType(FEATURE_TYPE_LOADED).filter(({typeName} = {}) => typeName === name)
             .map(createInitialQuery)
     );

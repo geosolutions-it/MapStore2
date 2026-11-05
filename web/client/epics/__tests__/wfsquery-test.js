@@ -471,7 +471,7 @@ describe('wfsquery Epics', () => {
             );
         });
 
-        it('wms layer', (done) => {
+        it('wms layer uses the requested WFS version to describe its feature type', (done) => {
             const mockState = {
                 query: {
                     data: {},
@@ -503,10 +503,13 @@ describe('wfsquery Epics', () => {
                 }
             };
             const wfsResults = require('../../test-resources/wfs/describe-pois.json');
-            mockAxios.onGet().reply(() => [200, wfsResults]);
+            let requestUrl;
+            mockAxios.onGet().reply(({ url }) => { requestUrl = url; return [200, wfsResults]; });
             testEpic(featureTypeSelectedEpic, 2,
-                featureTypeSelected('/dummy', 'poi', wmsLayer[0].fields), ([changeSpatialAttribute, featureTypeLoaded]) => {
+                featureTypeSelected('/dummy', 'poi', wmsLayer[0].fields, undefined, '2.0.0'), ([changeSpatialAttribute, featureTypeLoaded]) => {
                     try {
+                        expect(requestUrl).toContain('version=2.0.0');
+                        expect(requestUrl).toContain('typeNames=poi');
                         expect(featureTypeLoaded.type).toBe(FEATURE_TYPE_LOADED);
                         expect(changeSpatialAttribute.type).toBe(CHANGE_SPATIAL_ATTRIBUTE);
                         expect(featureTypeLoaded.featureType.attributes).toEqual([{
