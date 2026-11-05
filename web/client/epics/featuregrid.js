@@ -168,6 +168,7 @@ import {shutdownToolOnAnotherToolDrawing} from "../utils/ControlUtils";
 import {mapTypeSelector} from "../selectors/maptype";
 import { MapLibraries } from '../utils/MapTypeUtils';
 import { getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
+import { getLayerRequestVersion } from '../observables/wfs';
 
 const setupDrawSupport = (state, original) => {
     const defaultFeatureProj = getDefaultFeatureProjection();
@@ -269,7 +270,7 @@ const createInitialQueryFlow = (action$, store, layer = {}) => {
     const createInitialQuery = (action) => createQuery(url, filterObj || {
         featureTypeName: name,
         filterType: 'OGC',
-        ogcVersion: '1.1.0'
+        ogcVersion: getLayerRequestVersion(layer)
     }, action.owner);
 
     return Rx.Observable.of(featureTypeSelected(url, name, fields)).merge(
@@ -1277,3 +1278,18 @@ export const resetViewportFilter = (action$, store) =>
         return viewportFilter(store.getState()) !== null ? Rx.Observable.of(setViewportFilter(null))
             : Rx.Observable.empty();
     });
+
+/**
+ * Shows the error of a query of the attribute table, e.g. a request rejected by a strict WFS service,
+ * so an empty table is not mistaken for a query without results.
+ * @memberof epics.featuregrid
+ */
+export const featureGridQueryErrorEpic = (action$, { getState }) =>
+    action$.ofType(QUERY_ERROR)
+        .filter(() => isFeatureGridOpen(getState()))
+        .map(({ error: queryError }) => error({
+            title: "featuregrid.errorQuery",
+            message: queryError?.message || "Unknown Exception",
+            uid: "featureGridQueryError",
+            autoDismiss: 10
+        }));

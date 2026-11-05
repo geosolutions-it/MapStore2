@@ -2121,6 +2121,7 @@
       },
       "noFeaturesAvailable": "No Features Available",
       "errorSaving": "An error occured with saving operation",
+      "errorQuery": "The service rejected the request of the attribute table",
       "errorProjFetch": "Error retrieving the proj4 string definition from spatialreference.org. Synch tool cannot apply the spatial filter.",
       "notSupportedGeometryTitle": "Geometry type not supported ",
       "notSupportedGeometry": "Current layer geometry type is not supported by editing but you can still edit attributes",
@@ -5146,6 +5147,11 @@
         "confirm": "Confirm",
         "cancel": "Cancel"
       }
+    },
+    "wfsVersion": {
+      "label": "WFS version",
+      "default": "Default (WFS 1.1.0, legacy requests)",
+      "detect": "Detect from the service"
     }
   }
 }
