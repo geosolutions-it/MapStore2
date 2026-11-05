@@ -316,7 +316,7 @@ export default (API) => ({
                         .catch((e) => Rx.Observable.of(describeError(layer, e)));
                 }
                 if (layer.type === 'wfs') {
-                    return Rx.Observable.defer(() => describeFeatureType(layer.url, layer.name))
+                    return Rx.Observable.defer(() => describeFeatureType(layer.url, layer.name, getWFSVersion(layer)))
                         .switchMap((result) => {
                             const geometryType = simplifyGeometryType(extractGeometryType(result));
                             return Rx.Observable.of(changeLayerProperties(id, {

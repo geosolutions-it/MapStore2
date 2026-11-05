@@ -1236,32 +1236,39 @@ describe('catalog Epics', () => {
                 visibility: true,
                 name: 'workspace:vector_layer',
                 title: 'workspace:vector_layer',
+                search: { wfsVersion: '2.0.0' },
                 bbox: {"crs": "EPSG:4326", "bounds": {"minx": "-103.87791475407893", "miny": "44.37246687108142", "maxx": "-103.62278893469492", "maxy": "44.50235105543566"}}
             };
-            mockAxios.onGet().reply(() => ([ 200, {
-                "elementFormDefault": "qualified",
-                "targetNamespace": "/geoserver/geoserver",
-                "targetPrefix": "gs",
-                "featureTypes": [
-                    {
-                        "typeName": "workspace:vector_layer",
-                        "properties": [
-                            {
-                                "name": "the_geom",
-                                "maxOccurs": 1,
-                                "minOccurs": 0,
-                                "nillable": true,
-                                "type": "gml:MultiPolygon",
-                                "localType": "MultiPolygon"
-                            }
-                        ]
-                    }
-                ]
-            } ]));
+            let requestUrl;
+            mockAxios.onGet().reply(({ url }) => {
+                requestUrl = url;
+                return [ 200, {
+                    "elementFormDefault": "qualified",
+                    "targetNamespace": "/geoserver/geoserver",
+                    "targetPrefix": "gs",
+                    "featureTypes": [
+                        {
+                            "typeName": "workspace:vector_layer",
+                            "properties": [
+                                {
+                                    "name": "the_geom",
+                                    "maxOccurs": 1,
+                                    "minOccurs": 0,
+                                    "nillable": true,
+                                    "type": "gml:MultiPolygon",
+                                    "localType": "MultiPolygon"
+                                }
+                            ]
+                        }
+                    ]
+                } ];
+            });
             const NUM_ACTIONS = 3;
             testEpic(addTimeoutEpic(addLayerAndDescribeEpic, 0), NUM_ACTIONS,
                 addLayerAndDescribe(layer),
                 (actions) => {
+                    expect(requestUrl).toContain('version=2.0.0');
+                    expect(requestUrl).toContain('typeNames=workspace%3Avector_layer');
                     expect(actions.length).toBe(NUM_ACTIONS);
                     actions.map((action) => {
                         switch (action.type) {
