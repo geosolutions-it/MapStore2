@@ -17,7 +17,8 @@ import { extractGeometryAttributeName } from '../../../utils/WFSLayerUtils';
 import { mergeOptionsByOwner, removeAdditionalLayer } from '../../../actions/additionallayers';
 import { highlightStyleSelector } from '../../../selectors/mapInfo';
 import { layersSelector, groupsSelector } from '../../../selectors/layers';
-import { flattenArrayOfObjects, getInactiveNode, getSearchUrl, getWFSLayerName } from '../../../utils/LayersUtils';
+import { flattenArrayOfObjects, getInactiveNode, getSearchUrl, getWFSLayerName, getWFSVersion } from '../../../utils/LayersUtils';
+import { isWFS2 } from '../../../utils/ogc/WFS/base';
 
 import { optionsToVendorParams } from '../../../utils/VendorParamsUtils';
 import { selectLayersSelector, isSelectEnabled, filterLayerForSelect, isSelectQueriable, getSelectQueryMaxFeatureCount, getSelectHighlightOptions } from '../selectors/layersSelection';
@@ -96,12 +97,13 @@ const queryLayer = (layer, geometry, selectQueryMaxCount) => {
     case 'wfs': {
         const url = getSearchUrl(layer);
         const typeName = getWFSLayerName(layer);
-        return describeFeatureType(url, typeName)
+        const version = getWFSVersion(layer);
+        return describeFeatureType(url, typeName, version)
             .then(describe =>
                 axios.get(
                     getFeatureURL(
                         url, typeName,
-                        optionsToVendorParams({
+                        { ...optionsToVendorParams({
                             filterObj: {
                                 spatialField: {
                                     operation: "INTERSECTS",
@@ -109,7 +111,7 @@ const queryLayer = (layer, geometry, selectQueryMaxCount) => {
                                     geometry: geometry
                                 }
                             }
-                        })
+                        }), ...(version && { version }) }
                     ),
                     { params: {
                         outputFormat: 'application/json',
@@ -117,7 +119,7 @@ const queryLayer = (layer, geometry, selectQueryMaxCount) => {
                         // without converting unsupported projections client side
                         srsName: 'EPSG:4326',
                         ...(selectQueryMaxCount > -1 ? {
-                            maxFeatures: selectQueryMaxCount,   // WFS v1.1.0
+                            ...(!isWFS2(version) && { maxFeatures: selectQueryMaxCount }),
                             count: selectQueryMaxCount
                         } : {})
                     }}
