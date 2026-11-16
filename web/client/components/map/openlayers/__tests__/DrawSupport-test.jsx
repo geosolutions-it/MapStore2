@@ -2744,6 +2744,14 @@ describe('Test DrawSupport', () => {
         expect(newSource).toNotBe(oldSource);
     });
 
+    it('recreates the snapping source when the linked WFS version changes', () => {
+        const support = renderDrawSupport();
+        const layer = { id: 'snap_layer_1', type: 'wms', name: 'workspace:layer', search: { url: 'wfs-url', wfsVersion: '1.1.0' } };
+        const oldSource = support.getWMSSnapSource(layer, {});
+        const newSource = support.getWMSSnapSource({ ...layer, search: { ...layer.search, wfsVersion: '2.0.0' } }, {});
+        expect(newSource).toNotBe(oldSource);
+    });
+
     it('should complete the draw or edit events for point layers even if the current GeoJSON feature geometry is null', () => {
         const fakeMap = {
             addLayer: () => {},
