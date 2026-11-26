@@ -69,6 +69,16 @@ describe("test TOCItemsSettings", () => {
         expect(navBar).toNotExist();
     });
 
+    it('renders the tab id as data-ms-id attribute of the tab links', () => {
+        ReactDOM.render(<TOCItemsSettings settings={settings} activeTab="general" tabs={[
+            { id: 'general', tooltipId: 'layerProperties.general', glyph: 'wrench', Component: () => <div/> },
+            { id: 'display', tooltipId: 'layerProperties.display', glyph: 'eye-open', Component: () => <div/> }
+        ]}/>, document.getElementById("container"));
+        const links = document.querySelectorAll('.nav-justified > li > a');
+        expect([...links].map(link => link.getAttribute('data-ms-id'))).toEqual(['toc-settings-tab-general', 'toc-settings-tab-display']);
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
+
     it('test with tabs length 1', () => {
         ReactDOM.render(<TOCItemsSettings settings={settings} activeTab="general" tabs={[{
             id: 'general',
