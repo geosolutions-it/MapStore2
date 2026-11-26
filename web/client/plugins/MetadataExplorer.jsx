@@ -335,7 +335,7 @@ const AddLayerButton = connect(() => ({}), {
         return (
             <ItemComponent
                 {...props}
-                data-ms-id="toc-add-layer"
+                dataMsId="toc-add-layer"
                 glyph="add-layer"
                 tooltipId={status === statusTypes.GROUP ? 'toc.addLayerToGroup' : 'toc.addLayer'}
                 onClick={() => onClick(group)}

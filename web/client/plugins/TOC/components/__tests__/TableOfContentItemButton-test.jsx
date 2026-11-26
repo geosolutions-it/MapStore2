@@ -41,4 +41,21 @@ describe('TableOfContentItemButton', () => {
         expect(document.querySelector('.btn')).toBeFalsy();
         expect(document.querySelector('li')).toBeTruthy();
     });
+    it('should render dataMsId as data-ms-id attribute in every variant', () => {
+        const container = document.getElementById("container");
+        [
+            { props: {}, selector: 'button.btn' },
+            { props: { contextMenu: true }, selector: 'button' },
+            { props: { menuItem: true }, selector: 'li a' }
+        ].forEach(({ props, selector }) => {
+            ReactDOM.render(<TableOfContentItemButton {...props} dataMsId="test-id" />, container);
+            expect(container.querySelector(selector).getAttribute('data-ms-id')).toBe('test-id');
+            expect(container.querySelectorAll('[datamsid]').length).toBe(0);
+            ReactDOM.unmountComponentAtNode(container);
+        });
+    });
+    it('should not render data-ms-id without dataMsId', () => {
+        ReactDOM.render(<TableOfContentItemButton />, document.getElementById("container"));
+        expect(document.querySelectorAll('[data-ms-id]').length).toBe(0);
+    });
 });

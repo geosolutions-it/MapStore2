@@ -8,7 +8,11 @@
 import expect from 'expect';
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { Provider } from 'react-redux';
+import { createStore } from 'redux';
 import MetadataExplorerPlugin from '../MetadataExplorer';
+import TableOfContentItemButton from '../TOC/components/TableOfContentItemButton';
+import { StatusTypes } from '../TOC/utils/TOCUtils';
 import { getPluginForTest } from './pluginsTestUtils';
 
 describe('MetadataExplorer Plugin', () => {
@@ -40,5 +44,24 @@ describe('MetadataExplorer Plugin', () => {
         ReactDOM.render(<div/>, document.getElementById("container"));
         expect(actions.length).toBeTruthy();
         expect(actions.map(a => a.type).includes("CATALOG:CATALOG_CLOSE")).toBeTruthy();
+    });
+    it('renders the TOC add layer button with the data-ms-id attribute', () => {
+        const { Component: AddLayerButton } = MetadataExplorerPlugin.MetadataExplorerPlugin.TOC;
+        ReactDOM.render(
+            <Provider store={createStore(() => ({}))}>
+                <AddLayerButton
+                    config={{}}
+                    status={StatusTypes.DESELECT}
+                    statusTypes={StatusTypes}
+                    selectedNodes={[]}
+                    itemComponent={TableOfContentItemButton}
+                />
+            </Provider>,
+            document.getElementById("container")
+        );
+        const buttons = document.querySelectorAll('[data-ms-id="toc-add-layer"]');
+        expect(buttons.length).toBe(1);
+        expect(buttons[0].tagName).toBe('BUTTON');
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
     });
 });
