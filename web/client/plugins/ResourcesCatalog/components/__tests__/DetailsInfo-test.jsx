@@ -179,5 +179,54 @@ describe('DetailsInfo component', () => {
         const tabLink = document.querySelector('.ms-details-info li a');
         Simulate.click(tabLink);
     });
+    it('should render data-ms-id attributes for tabs and fields', (done) => {
+        ReactDOM.render(<DetailsInfo
+            tabs={[
+                {
+                    type: 'tab',
+                    id: 'info',
+                    labelId: 'Info',
+                    items: [
+                        {
+                            type: 'text',
+                            labelId: 'Name',
+                            value: 'Resource Name',
+                            dataMsId: 'resource-details-name'
+                        },
+                        {
+                            type: 'link',
+                            style: 'label',
+                            labelId: 'Link',
+                            href: '/',
+                            dataMsId: 'resource-details-link'
+                        }
+                    ]
+                },
+                {
+                    type: 'tab',
+                    id: 'info2',
+                    dataMsId: 'custom-tab',
+                    labelId: 'Info2',
+                    items: [
+                        {
+                            type: 'text',
+                            labelId: 'Name',
+                            value: 'Resource Name'
+                        }
+                    ]
+                }
+            ]}
+        />, document.getElementById('container'));
+        waitFor(() => expect(document.querySelector('[data-ms-id="resource-details-tab-info-content"]')).toBeTruthy())
+            .then(() => {
+                expect(document.querySelector('[data-ms-id="resource-details-tab-info"]').innerText).toBe('Info');
+                expect(document.querySelector('[data-ms-id="custom-tab"]').innerText).toBe('Info2');
+                expect(document.querySelector('[data-ms-id="resource-details-name"]').innerText).toBe('Resource Name');
+                expect(document.querySelector('[data-ms-id="resource-details-link"]').tagName).toBe('A');
+                expect(document.querySelector('[datamsid]')).toBe(null);
+                done();
+            })
+            .catch(done);
+    });
 });
 

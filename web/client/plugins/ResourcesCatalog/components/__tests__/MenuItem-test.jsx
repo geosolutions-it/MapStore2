@@ -218,4 +218,29 @@ describe('MenuItem component', () => {
         expect(link.getAttribute('href')).toBe('/');
         expect(link.getAttribute('target')).toBe('_self');
     });
+    it('should render item.dataMsId as data-ms-id attribute', () => {
+        const Component = ({ dataMsId }) => <li data-ms-id={dataMsId}>Custom Component</li>;
+        ReactDOM.render(<ul>
+            <MenuItem item={{ type: 'button', labelId: 'labelId', dataMsId: 'menu-button' }} />
+            <MenuItem item={{ type: 'link', labelId: 'labelId', href: '/', dataMsId: 'menu-link' }} />
+            <MenuItem item={{ Component, dataMsId: 'menu-custom' }} />
+            <MenuItem item={{
+                type: 'dropdown',
+                id: 'dropdown-01',
+                labelId: 'labelId',
+                dataMsId: 'menu-dropdown',
+                items: [
+                    { Component, dataMsId: 'menu-dropdown-custom' },
+                    { type: 'link', labelId: 'labelIdItem', href: '/', dataMsId: 'menu-dropdown-link' }
+                ]
+            }} />
+        </ul>, document.getElementById('container'));
+        expect(document.querySelector('[data-ms-id="menu-button"]').getAttribute('class')).toContain('btn');
+        expect(document.querySelector('[data-ms-id="menu-link"]').tagName).toBe('A');
+        expect(document.querySelector('[data-ms-id="menu-custom"]').innerText).toBe('Custom Component');
+        expect(document.querySelector('[data-ms-id="menu-dropdown"]').getAttribute('class')).toContain('dropdown-toggle');
+        expect(document.querySelector('[data-ms-id="menu-dropdown-custom"]').innerText).toBe('Custom Component');
+        expect(document.querySelector('[data-ms-id="menu-dropdown-link"]').tagName).toBe('A');
+        expect(document.querySelector('[datamsid]')).toBe(null);
+    });
 });
