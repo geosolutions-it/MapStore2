@@ -445,6 +445,9 @@ export function updateCrossLayerFilterFieldOptions(filterField, options, valuesC
 
 /**
  * Insert or update filters in the query form state. If a filter with the same id already exists, it will be updated.
+ * A custom item of the query panel uses it to set its own filter.
+ * The filters are marked with `appliedFromQueryPanel: true`: when the layer filter is applied, the query panel
+ * replaces only the filters with this mark and keeps the ones that other tools set on the layer.
  * @param {object} filter the filters to insert or update
  * @returns the action
  */

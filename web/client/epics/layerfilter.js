@@ -27,9 +27,8 @@ import {
 import { featureTypeSelected, toggleLayerFilter, initQueryPanel } from '../actions/wfsquery';
 import { getLayerFromId, getSelectedLayer } from '../selectors/layers';
 import { changeDrawingStatus } from '../actions/draw';
-import {setupCrossLayerFilterDefaults} from '../utils/FilterUtils';
+import { isQueryPanelFilter, setupCrossLayerFilterDefaults } from '../utils/FilterUtils';
 import { getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
-import { INTERACTIVE_LEGEND_ID } from '../utils/LegendUtils';
 
 const isNotEmptyFilter = ({crossLayerFilter, spatialField, filterFields, filters } = {}) => {
     return !!(filterFields && head(filterFields)
@@ -41,9 +40,6 @@ const isNotEmptyFilter = ({crossLayerFilter, spatialField, filterFields, filters
 const endLayerFilterEpic = (action$) => ob$ => ob$.takeUntil(action$.ofType(TOGGLE_CONTROL).
     filter(({control, property} = {}) => control === "queryPanel" && (!property || property === "enabled"))
     .merge(action$.ofType(LOCATION_CHANGE)));
-
-// Widgets and the interactive legend write their filters on the layer, not in the query form.
-const isFilterOfOtherTool = ({ id, appliedFromWidget }) => !!appliedFromWidget || id === INTERACTIVE_LEGEND_ID;
 
 // Create action to add filter to wms layer
 const addFilterToLayer = (layer, filter) => {
@@ -75,12 +71,12 @@ export const handleLayerFilterPanel = (action$, {getState}) =>
                 Rx.Observable.of(toggleLayerFilter()).filter(() => !get(getState(), "query.isLayerFilter")),
                 action$.ofType(QUERY_FORM_SEARCH)
                     .switchMap( ({filterObj}) => {
-                        // The layer being edited has the current filters of the other tools, the query form has its own.
+                        // The query panel replaces its own filters and keeps the ones other tools set on the layer being edited.
                         const layerFilters = getLayerFromId(getState(), layer.id)?.layerFilter?.filters ?? [];
                         const formFilters = get(getState(), "queryform.filters") ?? [];
                         const filters = [
-                            ...layerFilters.filter(isFilterOfOtherTool),
-                            ...formFilters.filter(filter => !isFilterOfOtherTool(filter))
+                            ...layerFilters.filter(filter => !isQueryPanelFilter(filter)),
+                            ...formFilters.filter(isQueryPanelFilter)
                         ];
                         let newFilter = isNotEmptyFilter({...filterObj, filters})
                             ? {...get(getState(), "queryform", {}), filters}
