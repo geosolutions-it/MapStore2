@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { connect } from 'react-redux';
 import { createStructuredSelector } from 'reselect';
 import isEmpty from 'lodash/isEmpty';
@@ -50,6 +50,7 @@ import Text from '../../components/layout/Text';
 import FlexBox from '../../components/layout/FlexBox';
 import tooltip from '../../components/misc/enhancers/tooltip';
 import useComputedPendingChanges from './hooks/useComputedPendingChanges';
+import { DEFAULT_TABS, mergeConfig } from './utils/ResourceDetailsUtils';
 
 
 const ButtonWithTooltip = tooltip(Button);
@@ -65,6 +66,7 @@ const tabComponents = {
  * @class
  * @name ResourceDetails
  * @prop {object[]} cfg.tabs configuration for the available tabs
+ * @prop {object[]} cfg.tabsOverride optional partial tab override objects merged by id onto tabs
  * @prop {string} cfg.resourceType one of `MAP`, `DASHBOARD` or `GEOSTORY` when used in a viewer, if undefined can be used in the homepage
  * @prop {string} cfg.headerNodeSelector optional valid query selector for the header in the page, used to set the position of the panel
  * @prop {string} cfg.navbarNodeSelector optional valid query selector for the navbar under the header, used to set the position of the panel
@@ -110,6 +112,30 @@ const tabComponents = {
  *              "path": "advertised",
  *              "disableIf": "{!state('resourceCanEdit')}",
  *              "editable": true
+ *          },
+ *          {
+ *              "type": "tab",
+ *              "items": [
+ *                  {
+ *                      "id": "title",
+ *                      "type": "text",
+ *                      "labelId": "title",
+ *                      "value": "Default Title"
+ *                  },
+ *                  {
+ *                      "id": "owner",
+ *                      "type": "link",
+ *                      "labelId": "owner",
+ *                      "value": "admin",
+ *                      "lastItem": true
+ *                  },
+ *                  {
+ *                      "type": "date",
+ *                      "format": "YYYY-MM-DD HH:mm",
+ *                      "labelId": "created",
+ *                      "value": "{get(state('gnResourceData'), 'created')}"
+ *                  }
+ *              ]
  *          }
  *      ]
  *  }
@@ -127,97 +153,15 @@ function ResourceDetails({
     enableFilters,
     resourceInfo,
     setPendingChanges,
-    tabs = [
-        {
-            "type": "tab",
-            "id": "info",
-            "labelId": "resourcesCatalog.info",
-            "items": [
-                {
-                    "type": "text",
-                    "labelId": "resourcesCatalog.columnName",
-                    "editable": true,
-                    "path": "name"
-                },
-                {
-                    "type": "text",
-                    "labelId": "resourcesCatalog.columnDescription",
-                    "editable": true,
-                    "path": "description"
-                },
-                {
-                    "type": "text",
-                    "labelId": "resourcesCatalog.columnCreatedBy",
-                    "path": "creator",
-                    "disableIf": "{!state('userrole')}"
-                },
-                {
-                    "type": "date",
-                    "labelId": "resourcesCatalog.columnCreated",
-                    "path": "creation"
-                },
-                {
-                    "type": "text",
-                    "labelId": "resourcesCatalog.columnLastModifiedBy",
-                    "path": "editor",
-                    "disableIf": "{!state('userrole')}"
-                },
-                {
-                    "type": "date",
-                    "labelId": "resourcesCatalog.columnLastModified",
-                    "path": "lastUpdate"
-                },
-                {
-                    "type": "text",
-                    "labelId": "resourcesCatalog.contactDetails",
-                    "path": "attributes.contactDetails",
-                    "editable": true
-                },
-                {
-                    "type": "tag",
-                    "labelId": "resourcesCatalog.columnTags",
-                    "path": "tags",
-                    "editable": true,
-                    "facet": "tag",
-                    "itemColor": "color",
-                    "disableIf": "{!state('userrole')}",
-                    "filter": "filter{tag.in}",
-                    "itemValue": "name",
-                    "itemLabel": "name"
-                },
-                {
-                    "type": "boolean",
-                    "labelId": "resourcesCatalog.columnAdvertised",
-                    "path": "advertised",
-                    "disableIf": "{!state('resourceCanEdit')}",
-                    "editable": true
-                },
-                {
-                    "type": "boolean",
-                    "labelId": "resourcesCatalog.columnFeatured",
-                    "path": "attributes.featured",
-                    "disableIf": "{state('userrole') !== 'ADMIN'}",
-                    "editable": true
-                }
-            ]
-        },
-        {
-            "type": "permissions",
-            "id": "permissions",
-            "labelId": "resourcesCatalog.permissions",
-            "disableIf": "{!state('userrole') || !state('resourceCanEdit')}",
-            "items": [true]
-        },
-        {
-            "type": "about",
-            "id": "about",
-            "labelId": "resourcesCatalog.about",
-            "disableIf": "{!state('resourceCanEdit') && (!state('resourceDetails') || state('resourceDetails') === 'NODATA')}",
-            "items": [true]
-        }
-    ],
+    tabs: propsTabs = DEFAULT_TABS,
+    tabsOverride,
     ...props
 }) {
+
+    const tabs = useMemo(
+        () => mergeConfig(propsTabs, tabsOverride),
+        [propsTabs, tabsOverride]
+    );
 
     const {
         stickyTop,
