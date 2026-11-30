@@ -129,7 +129,7 @@ const createLayer = options => {
         extent = projection.getExtent();
     }
     let queryParameters = options.params ? options.params : {};
-    queryParameters = addAuthenticationParameter(urls[0] || '', queryParameters, options.securityToken, options.security?.sourceId);
+    queryParameters = addAuthenticationParameter(urls, queryParameters, options.securityToken, options.security?.sourceId);
     if (options._v_ !== undefined) queryParameters._v_ = options._v_;
     const queryParametersString = urlParser.format({ query: { ...queryParameters } });
 
