@@ -5,7 +5,7 @@
  * This source code is licensed under the BSD-style license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import ConfigUtils from '../../utils/ConfigUtils';
 import axios from '../../libs/ajax';
@@ -101,12 +101,14 @@ const prepareHtml = (html, theme) => {
 const SandboxedHtmlFrame = ({ html, title, applyTheme }) => {
     const frameRef = useRef(null);
     const [height, setHeight] = useState(HTML_FRAME_MIN_HEIGHT);
-    const [theme, setTheme] = useState(null);
+    // undefined while loading; null when no theme is available or needed.
+    const [theme, setTheme] = useState(applyTheme ? undefined : null);
     useEffect(() => {
         let active = true;
         const loadTheme = async() => {
-            const next = getTheme();
+            setTheme(undefined);
             try {
+                const next = getTheme();
                 const styles = await Promise.all(next.links.map(async(href) => {
                     const { data: css } = await axios.get(href, { responseType: 'text' });
                     // Find CSS url(...) values, with or without quotes, and resolve relative paths
@@ -125,6 +127,9 @@ const SandboxedHtmlFrame = ({ html, title, applyTheme }) => {
                 }
             } catch (error) {
                 console.error('Unable to apply the MapStore theme in the feature info frame', error);
+                if (active) {
+                    setTheme(null);
+                }
             }
         };
         if (applyTheme) {
@@ -149,6 +154,10 @@ const SandboxedHtmlFrame = ({ html, title, applyTheme }) => {
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
     }, []);
+    const srcDoc = useMemo(() => theme === undefined ? null : prepareHtml(html, theme), [html, theme]);
+    if (srcDoc === null) {
+        return null;
+    }
     return (
         <iframe
             ref={frameRef}
@@ -156,7 +165,7 @@ const SandboxedHtmlFrame = ({ html, title, applyTheme }) => {
             title={title}
             sandbox={HTML_FRAME_SANDBOX}
             referrerPolicy="no-referrer"
-            srcDoc={prepareHtml(html, applyTheme ? theme : null)}
+            srcDoc={srcDoc}
             style={{ width: '100%', height, border: 'none', display: 'block', background: '#ffffff' }}
         />
     );

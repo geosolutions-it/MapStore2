@@ -64,21 +64,47 @@ describe('SandboxedHtmlFrame', () => {
         expect(doc.querySelector('base[target]').getAttribute('target')).toBe('_blank');
     });
 
-    it('applies the MapStore theme when enabled', async() => {
+    const addThemeLink = () => {
         themeLink = document.createElement('link');
         themeLink.id = 'theme_stylesheet';
         themeLink.href = '/themes/default.css';
         document.head.appendChild(themeLink);
-        mockAxios.onGet(themeLink.href).reply(200, '.ms2 .btn-success { background: green; }');
-        const html = '<button class="btn-success">Test</button>';
+    };
+
+    it('waits for the theme before rendering the iframe', async() => {
+        addThemeLink();
+        let finishRequest;
+        const pendingRequest = new Promise((resolve) => {
+            finishRequest = resolve;
+        });
+        mockAxios.onGet(themeLink.href).reply(() => pendingRequest);
         const container = document.getElementById('container');
+        act(() => {
+            ReactDOM.render(<SandboxedHtmlFrame html="<p>Feature</p>" title="Feature info" applyTheme />, container);
+        });
+        expect(container.querySelector('iframe')).toNotExist();
         await act(async() => {
-            ReactDOM.render(<SandboxedHtmlFrame html={html} title="Feature info" applyTheme />, container);
+            finishRequest([200, '.ms2 p { color: green; }']);
         });
         const frame = container.querySelector('iframe');
+        expect(frame).toExist();
         const doc = new DOMParser().parseFromString(frame.getAttribute('srcdoc'), 'text/html');
         expect(doc.body.classList.contains('ms2')).toBe(true);
-        expect(doc.head.textContent).toContain('.ms2 .btn-success');
+        expect(doc.head.textContent).toContain('.ms2 p { color: green; }');
+    });
+
+    it('renders the original content when the theme request fails', async() => {
+        addThemeLink();
+        mockAxios.onGet(themeLink.href).reply(500);
+        const container = document.getElementById('container');
+        await act(async() => {
+            ReactDOM.render(<SandboxedHtmlFrame html="<p>Feature</p>" title="Feature info" applyTheme />, container);
+        });
+        const frame = container.querySelector('iframe');
+        expect(frame).toExist();
+        const doc = new DOMParser().parseFromString(frame.getAttribute('srcdoc'), 'text/html');
+        expect(doc.querySelector('p').textContent).toBe('Feature');
+        expect(doc.body.classList.contains('ms2')).toBe(false);
     });
 
     it('opaque origin: the frame document is not reachable from the application', () => {
