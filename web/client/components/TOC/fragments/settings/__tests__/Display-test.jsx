@@ -743,13 +743,20 @@ describe('test Layer Properties Display module component', () => {
         expect(spy.calls[0].arguments[1]).toEqual(true);
     });
     it('tests ncWMS TimeSeries mode dropdown for wms layers', () => {
-        const l = {
+        const plainLayer = {
             name: 'layer00',
             title: 'Layer',
             visibility: true,
             storeIndex: 9,
             type: 'wms',
             url: 'fakeurl'
+        };
+        ReactDOM.render(<Display element={plainLayer} settings={{ options: {} }} onChange={() => {}}/>, document.getElementById("container"));
+        expect(document.getElementById("container").querySelector('.ms-ncwms-timeseries-select')).toBeFalsy();
+
+        const l = {
+            ...plainLayer,
+            dimensions: [{ name: 'time', values: ['2024-01-01T00:00:00Z'] }]
         };
         const handlers = {
             onChange() {}

@@ -99,7 +99,7 @@ When the *Use cache options* is enabled, more controls are enabled so that it is
 
 * Enable/disable the **Exclude from combined requests option**. If checked, the layer is always loaded with its own separate request, even when the [Combine WMS requests (coalesce)](mapstore-toolbars.md#side-toolbar) option is enabled in the map Settings, where adjacent WMS layers from the same service are combined into a single request.
 
-* Configure the **Time series** support mode for the layer. This controls whether the WMS layer can be queried via GeoServer ncWMS `GetTimeSeries` in the [Time Series tool](time-series.md). The available options are:
+* Configure the **Time series** support mode for time-enabled WMS layers. This controls whether the WMS layer can be queried via GeoServer ncWMS `GetTimeSeries` in the [Time Series tool](time-series.md). The available options are:
   * **Auto-detect** (default): dynamically checks whether the WMS server supports the ncWMS `GetTimeSeries` vendor operation by sending a probe request once for time-enabled layers.
   * **Enabled**: forces ncWMS `GetTimeSeries` querying for this layer.
   * **Disabled**: disables ncWMS `GetTimeSeries` querying for this layer.
