@@ -48,7 +48,7 @@ Changes are synchronized across browser tabs on the same application origin. Exp
 
 Withdrawing consent stops registered integrations and cancels active requests where supported. However, it cannot retract data already transmitted or delete cookies belonging to another domain.
 
-For requests concerning account information or server-side data, users should contact the installation operator.
+For requests concerning account information or server-side data, users should contact platform administrator.
 
 !!! note
     The policy templates provided by [MapStore](https://mapstore.geosolutionsgroup.com/mapstore/#/) provide a guideline to help filing the necessary information. Their content and the available privacy categories depend on the services actually configured and eventual additional custom tools of the specific MapStore installation.
