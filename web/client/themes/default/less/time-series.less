@@ -1,0 +1,62 @@
+//
+// Copyright 2026, GeoSolutions Sas.
+// All rights reserved.
+//
+// This source code is licensed under the BSD-style license found in the
+// LICENSE file in the root directory of this source tree.
+//
+
+// **************
+// Theme
+// **************
+#ms-components-theme(@theme-vars) {
+    .time-series-chart-container {
+        .background-color-var(@theme-vars[main-bg]);
+    }
+}
+
+// **************
+// Layout
+// **************
+.time-series-dock-body {
+    padding: 15px;
+    overflow-y: auto;
+    height: 100%;
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+}
+
+.time-series-layer-badge {
+    padding: 6px 10px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.04);
+    font-weight: 600;
+}
+
+.time-series-chart-container {
+    margin: 10px 0;
+}
+
+.time-series-alert {
+    margin: 10px 0;
+}
+
+.time-series-meta {
+    margin-top: 8px;
+
+    .data-used, .data-used td {
+        padding: 3px 8px 3px 0;
+        font-size: 14px;
+    }
+
+    .data-used td:first-child {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+}
+
+.time-series-download {
+    margin-top: 12px;
+}

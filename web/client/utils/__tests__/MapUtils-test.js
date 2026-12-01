@@ -2132,6 +2132,7 @@ describe('Test the MapUtils', () => {
             ['maxRecordCount', 1000, 2000],
             ['maxFeaturesInView', 1000, 2000],
             ['cropToProjectionExtent', true, false],
+            ['ncwms', { mode: 'enabled' }, { mode: 'disabled' }],
             ['credits', { title: 'Source' }, { title: 'Other source' }],
             ['security', { type: 'basic' }, { type: 'bearer' }],
             ['forceProxy', true, false]

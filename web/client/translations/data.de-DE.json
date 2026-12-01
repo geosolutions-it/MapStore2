@@ -128,6 +128,15 @@
         "label": "Von kombinierten Anfragen ausschließen",
         "tooltip": "Hält diese Ebene aus kombinierten WMS-Anfragen heraus, sodass sie immer einzeln angefordert wird. Ohne Wirkung, solange kombinierte Anfragen für die Karte deaktiviert sind."
       },
+      "ncwmsTimeSeries": {
+        "label": "Zeitreihe",
+        "tooltip": "Steuert, ob diese WMS-Ebene mit ncWMS GetTimeSeries abgefragt werden kann. Die automatische Erkennung prüft die WMS-Serverfähigkeit für zeiterweiterte Ebenen einmalig.",
+        "modes": {
+          "auto": "Automatisch erkennen",
+          "enabled": "Aktiviert",
+          "disabled": "Deaktiviert"
+        }
+      },
       "styleCustom": "Stil \"{value}\" nutzen",
       "styleListLoadError": "Es gab einen Fehler beim Laden der Liste von Stilen",
       "stylesRefreshList": "Aktualisiere die Liste von Stilen",
@@ -4082,6 +4091,10 @@
         "description": "Ermöglicht die Auswahl von Zeitpunkten und -Schnitten für Daten mit Zeitdimension",
         "title": "Zeitleiste"
       },
+      "TimeSeries": {
+        "description": "Zeitreihen an angeklickten Kartenpositionen über GeoServer ncWMS GetTimeSeries abfragen und Ergebnisse in einem Plotly-Diagramm mit CSV/PNG-Export visualisieren",
+        "title": "Zeitreihe"
+      },
       "Tutorial": {
         "description": "Fügt eine Einführung hinzu, um die verschiedenen Funktionen zu erklären",
         "title": "Einführung"
@@ -5228,6 +5241,29 @@
         "description": "Sie haben vorhandene Isochrone-Daten. Das Schließen des Panels löscht alle aktuellen Laufdaten. Sind Sie sicher, dass Sie fortfahren möchten?",
         "confirm": "Bestätigen",
         "cancel": "Abbrechen"
+      }
+    },
+    "timeSeries": {
+      "title": "Zeitreihe",
+      "tooltip": "Zeitreihe abrufen",
+      "noSupportedLayers": "Keine aktiven WMS-Ebenen mit Zeitdimension unterstützen GetTimeSeries",
+      "layerLabel": "Ebenen",
+      "clickHint": "Klicken Sie auf die Karte, um die Zeitreihe für \"{layerTitle}\" abzufragen.",
+      "allNodata": "Alle Zeitpunkte an dieser Position lieferten keine Daten (nodata).",
+      "noDataInRange": "Für den ausgewählten Zeitraum wurden keine Beobachtungen zurückgegeben.",
+      "meta": {
+        "coordinates": "Koordinaten",
+        "observations": "Beobachtungen",
+        "timeParam": "Zeit",
+        "startTime": "Startzeit",
+        "endTime": "Endzeit"
+      },
+      "download": "Herunterladen",
+      "downloadTooltip": "Als CSV herunterladen",
+      "errors": {
+        "noSupportedLayer": "Keine unterstützte WMS-Zeitreihenebene ausgewählt.",
+        "missingTimeRange": "Die ausgewählte Ebene stellt keinen Zeitbereich über Capabilities oder die Zeitleiste bereit.",
+        "loadingError": "Fehler beim Abfragen von ncWMS GetTimeSeries."
       }
     }
   }

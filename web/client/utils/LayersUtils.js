@@ -794,7 +794,8 @@ export const saveLayer = (layer) => {
     layer.maxRecordCount ? { maxRecordCount: layer.maxRecordCount } : {},
     !isNil(layer.maxFeaturesInView) ? { maxFeaturesInView: layer.maxFeaturesInView } : {},
     !isNil(layer.cropToProjectionExtent) ? { cropToProjectionExtent: layer.cropToProjectionExtent } : {},
-    !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {});
+    !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {},
+    !isNil(layer.ncwms) ? { ncwms: layer.ncwms } : {});
 };
 
 /**

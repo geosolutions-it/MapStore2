@@ -12,6 +12,7 @@ import ReactDOM from 'react-dom';
 import ReactTestUtils from 'react-dom/test-utils';
 import GET_CAP_RESPONSE from 'raw-loader!../../../../../test-resources/wms/GetCapabilities-1.1.1.xml';
 import Display from '../Display';
+import Select from 'react-select';
 import MockAdapter from "axios-mock-adapter";
 import axios from "../../../../../libs/ajax";
 import { ServerTypes } from '../../../../../utils/LayersUtils';
@@ -740,5 +741,32 @@ describe('test Layer Properties Display module component', () => {
         expect(spy).toHaveBeenCalled();
         expect(spy.calls[0].arguments[0]).toEqual("enableDynamicLegend");
         expect(spy.calls[0].arguments[1]).toEqual(true);
+    });
+    it('tests ncWMS TimeSeries mode dropdown for wms layers', () => {
+        const l = {
+            name: 'layer00',
+            title: 'Layer',
+            visibility: true,
+            storeIndex: 9,
+            type: 'wms',
+            url: 'fakeurl'
+        };
+        const handlers = {
+            onChange() {}
+        };
+        const spy = expect.spyOn(handlers, "onChange");
+        const comp = ReactDOM.render(<Display element={l} settings={{ options: {} }} onChange={handlers.onChange}/>, document.getElementById("container"));
+        const container = document.getElementById("container");
+        const selectEl = container.querySelector('.ms-ncwms-timeseries-select');
+        expect(selectEl).toBeTruthy();
+        const selects = ReactTestUtils.scryRenderedComponentsWithType(comp, Select);
+        const timeSeriesSelect = selects.find(s => s.props.inputProps?.id === 'ms-ncwms-timeseries-type');
+        expect(timeSeriesSelect).toBeTruthy();
+        timeSeriesSelect.props.onChange({ value: 'enabled' });
+        expect(spy.calls[0].arguments).toEqual(['ncwms', { mode: 'enabled' }]);
+        timeSeriesSelect.props.onChange({ value: 'disabled' });
+        expect(spy.calls[1].arguments).toEqual(['ncwms', { mode: 'disabled' }]);
+        timeSeriesSelect.props.onChange({ value: 'auto' });
+        expect(spy.calls[2].arguments).toEqual(['ncwms', undefined]);
     });
 });

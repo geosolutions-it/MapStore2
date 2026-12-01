@@ -128,6 +128,15 @@
         "label": "Excluir de las solicitudes combinadas",
         "tooltip": "Mantiene esta capa fuera de las solicitudes WMS combinadas, de modo que siempre se solicite por separado. No tiene efecto mientras las solicitudes combinadas estén deshabilitadas para el mapa."
       },
+      "ncwmsTimeSeries": {
+        "label": "Serie temporal",
+        "tooltip": "Controla si esta capa WMS se puede consultar con ncWMS GetTimeSeries. La detección automática comprueba la compatibilidad del servidor WMS una vez para capas con dimensión temporal.",
+        "modes": {
+          "auto": "Detección automática",
+          "enabled": "Activado",
+          "disabled": "Desactivado"
+        }
+      },
       "styleCustom": "Use un estilo llamado \"{value} \"",
       "styleListLoadError": "Se ha producido un error al cargar la lista de estilos",
       "stylesRefreshList": "Actualizar la lista de estilos",
@@ -4038,6 +4047,10 @@
         "description": "Permite el viaje en el tiempo para datos con dimensión de tiempo",
         "title": "Timeline"
       },
+      "TimeSeries": {
+        "description": "Consultar series temporales en ubicaciones del mapa seleccionadas mediante GeoServer ncWMS GetTimeSeries y visualizar los resultados en un gráfico Plotly con exportación CSV/PNG",
+        "title": "Serie temporal"
+      },
       "Tutorial": {
         "description": "Agrega un tutorial para explicar las diversas funcionalidades.",
         "title": "Tutorial"
@@ -5185,6 +5198,29 @@
         "description": "Tienes datos de isochrone existentes. Cerrar el panel borrará todos los datos de la ejecución actual. ¿Estás seguro de que quieres continuar?",
         "confirm": "Confirmar",
         "cancel": "Cancelar"
+      }
+    },
+    "timeSeries": {
+      "title": "Serie temporal",
+      "tooltip": "Extraer serie temporal",
+      "noSupportedLayers": "No hay capas WMS activas con dimensión temporal compatibles con GetTimeSeries",
+      "layerLabel": "Capas",
+      "clickHint": "Haga clic en el mapa para consultar la serie temporal de \"{layerTitle}\".",
+      "allNodata": "Todas las fechas en esta ubicación devolvieron sin datos (nodata).",
+      "noDataInRange": "No se obtuvieron observaciones para el intervalo de tiempo seleccionado.",
+      "meta": {
+        "coordinates": "Coordenadas",
+        "observations": "Observaciones",
+        "timeParam": "Tiempo",
+        "startTime": "Hora de inicio",
+        "endTime": "Hora de fin"
+      },
+      "download": "Descargar",
+      "downloadTooltip": "Descargar como CSV",
+      "errors": {
+        "noSupportedLayer": "No se ha seleccionado ninguna capa WMS de serie temporal compatible.",
+        "missingTimeRange": "La capa seleccionada no expone un dominio temporal desde Capabilities o la línea de tiempo.",
+        "loadingError": "Error al consultar ncWMS GetTimeSeries."
       }
     }
   }
