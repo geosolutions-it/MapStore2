@@ -51,4 +51,4 @@ Withdrawing consent stops registered integrations and cancels active requests wh
 For requests concerning account information or server-side data, users should contact the installation operator.
 
 !!! note
-    The policy templates provided by [MapStore](https://mapstore.geosolutionsgroup.com/mapstore/#/). Their content and the available privacy categories depend on the services actually configured for the installation.
+    The policy templates provided by [MapStore](https://mapstore.geosolutionsgroup.com/mapstore/#/) provide a guideline to help filing the necessary information. Their content and the available privacy categories depend on the services actually configured and eventual additional custom tools of the specific MapStore installation.
