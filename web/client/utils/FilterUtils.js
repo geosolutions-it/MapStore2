@@ -1225,6 +1225,13 @@ export const isFilterEmpty = ({ filterFields = [], spatialField = {}, crossLayer
     && !(filters && filters.length > 0);
 
 /**
+ * Checks if a filter of the `filters` array of a layer filter was set in the query panel.
+ * The query form marks them, see the `upsertFilters` action.
+ * @param {object} filter an entry of `layerFilter.filters`
+ * @returns {boolean}
+ */
+export const isQueryPanelFilter = ({ appliedFromQueryPanel } = {}) => !!appliedFromQueryPanel;
+/**
  * Checks if the layer filter contains any global filters
  */
 export const isFilterGlobal = ({ filterFields = [], spatialField = {}, crossLayerFilter = {}, filters = [] } = {}) =>

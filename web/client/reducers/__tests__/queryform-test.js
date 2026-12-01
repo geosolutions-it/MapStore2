@@ -1108,6 +1108,22 @@ describe('Test the queryform reducer', () => {
         expect(newState.filters[0].format).toBe("cql");
         expect(newState.filters[0].body).toBe('prop = 1');
     });
+    it('upsertFilters marks the filters as set in the query panel', () => {
+        const first = {id: "first", format: "cql", body: 'prop = 1'};
+        const second = {id: "second", format: "cql", body: 'prop = 2'};
+        const added = queryform(undefined, upsertFilters(first, second));
+        expect(added.filters).toEqual([
+            {...first, appliedFromQueryPanel: true},
+            {...second, appliedFromQueryPanel: true}
+        ]);
+        // the filters passed to the action are not changed
+        expect(first.appliedFromQueryPanel).toBe(undefined);
+        const updated = queryform(added, upsertFilters({...first, body: 'prop = 3'}));
+        expect(updated.filters).toEqual([
+            {...first, body: 'prop = 3', appliedFromQueryPanel: true},
+            {...second, appliedFromQueryPanel: true}
+        ]);
+    });
     it('test removeFilters', () => {
         const action1 = upsertFilters({id: "test", format: "cql", body: 'prop = 1'});
         const newState1 = queryform(undefined, action1);
