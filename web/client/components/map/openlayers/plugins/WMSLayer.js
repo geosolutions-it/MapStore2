@@ -313,8 +313,7 @@ Layers.registerType('wms', {
             const attempts = windowExpired ? 1 : prev.attempts + 1;
             loadingErrorRefreshState.set(newOptions.id, { attempts, windowStart: windowExpired ? now : prev.windowStart });
             if (attempts <= MAX_LOADING_ERROR_REFRESH_ATTEMPTS) {
-                // Clear tile cache before refresh to avoid showing old broken tiles
-                wmsSource?.tileCache?.pruneExceptNewestZ?.();
+                // from OL v10 the renderer clears its tile cache
                 wmsSource?.refresh();
             }
         }
@@ -325,10 +324,7 @@ Layers.registerType('wms', {
             layer.setMaxResolution(newOptions.maxResolution === undefined ? Infinity : newOptions.maxResolution);
         }
         if (needsRefresh) {
-            // forces tile cache drop
-            // this prevents old cached tiles at lower zoom levels to be
-            // rendered during new params load
-            wmsSource?.tileCache?.pruneExceptNewestZ?.();
+            // from OL v10 old lower-zoom tiles are no longer used as placeholders
             if (vectorSource) {
                 vectorSource.clear();
                 vectorSource.refresh();

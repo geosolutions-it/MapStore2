@@ -2056,7 +2056,7 @@ describe('Openlayers layer', () => {
 
         expect(layer).toBeTruthy();
         const source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2068,9 +2068,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { cql_filter: "EXCLUDE" } })} map={map} />, document.getElementById("container"));
         expect(source.getParams().cql_filter).toBe("EXCLUDE");
-
-        // this prevents old cache to be rendered while loading
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
     });
     it('wms layer is recreated when cropToProjectionExtent changes', () => {
         const options = {
@@ -2149,7 +2147,7 @@ describe('Openlayers layer', () => {
                 options={options} map={map} />, document.getElementById("container"));
         expect(layer).toBeTruthy();
         let source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2161,7 +2159,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { time: "2019-01-01T00:00:00Z", ...options.params } })} map={map} />, document.getElementById("container"));
 
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
         expect(source.getParams().time).toBe("2019-01-01T00:00:00Z");
     });
     it('wms empty params not removed on update', () => {
