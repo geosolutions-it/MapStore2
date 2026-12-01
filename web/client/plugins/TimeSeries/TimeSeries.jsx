@@ -36,7 +36,6 @@ import {
 } from './selectors/timeSeries';
 import { createPlugin } from '../../utils/PluginsUtils';
 import { CONTROL_NAME } from './constants';
-import GlobalSpinner from '../../components/misc/spinners/GlobalSpinner/GlobalSpinner';
 import TimeSeriesContainer from './containers/TimeSeries';
 
 /**
@@ -129,14 +128,6 @@ export default createPlugin(
                 action: () => toggleTimeSeriesTool(),
                 priority: 2,
                 toggle: true
-            },
-            Toolbar: {
-                name: 'TimeSeries-spinner',
-                alwaysVisible: true,
-                position: 1,
-                tool: connect((state) => ({
-                    loading: isLoadingSelector(state)
-                }))(GlobalSpinner)
             }
         },
         reducers: { timeSeries },

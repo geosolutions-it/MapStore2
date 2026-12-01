@@ -432,9 +432,9 @@ export const timeSeriesFetchTimeSeriesEpic = (action$, store) =>
                     filename: getTimeSeriesFilename(layer, 'csv')
                 }))
                 .startWith(setLoading(true))
-                .catch((err) => Rx.Observable.of(timeSeriesError({
-                    message: err?.message || 'timeSeries.errors.loadingError'
-                })));
+                .catch((err) => Rx.Observable.of(timeSeriesError(
+                    err?.message ? { message: err.message } : { msgId: 'timeSeries.errors.loadingError' }
+                )));
         });
 
 /**
