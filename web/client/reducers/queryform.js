@@ -535,10 +535,12 @@ function queryform(state = initialState, action) {
     }
     case UPSERT_FILTERS: {
         // insert filters in the state if not present, update if present
+        // the mark tells the filters of the query panel from the ones other tools set on the layer
+        const upserted = action.filters.map((filter) => ({ ...filter, appliedFromQueryPanel: true }));
 
         // this replaces the filters with the same id
         const filters = (state.filters ?? []).reduce((pr, f) => {
-            const newFilter = action.filters.find((newF) => { return newF.id === f.id; });
+            const newFilter = upserted.find((newF) => { return newF.id === f.id; });
             if (newFilter) {
                 pr.push(newFilter);
             } else {
@@ -548,7 +550,7 @@ function queryform(state = initialState, action) {
         }, []);
 
         // this adds the new filters
-        action.filters.forEach((f) => {
+        upserted.forEach((f) => {
             const newFilter = filters.find((newF) => { return newF.id === f.id; });
             if (!newFilter) {
                 filters.push(f);
