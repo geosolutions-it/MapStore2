@@ -498,6 +498,52 @@ describe('Openlayers layer', () => {
         expect(layer).toBeTruthy();
     });
 
+    it('tiled wms layer with long url: successful POST loads the tiles', (done) => {
+        let posts = 0;
+        let finished = false;
+        const finish = (err) => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            done(err);
+        };
+        // a real PNG blob, so that the <img> can decode the POST response
+        const canvas = document.createElement('canvas');
+        canvas.width = 4;
+        canvas.height = 4;
+        canvas.getContext('2d').fillRect(0, 0, 4, 4);
+        canvas.toBlob((pngBlob) => {
+            mockAxios.onPost().reply(() => {
+                posts++;
+                return [200, pngBlob, { "content-type": "image/png" }];
+            });
+            const layer = ReactDOM.render(<OpenlayersLayer type="wms"
+                options={{
+                    type: 'wms',
+                    visibility: true,
+                    maxLengthUrl: 10,
+                    // own url: failTiles in WMSLayer is a module registry shared between tests
+                    url: 'http://post-tiled-ok/geoserver/wms',
+                    name: 'workspace:layer'
+                }}
+                map={map} />, document.getElementById("container"));
+            const source = layer.layer.getSource();
+            source.on('tileloaderror', () => finish(new Error('unexpected tileloaderror')));
+            source.on('tileloadend', (e) => {
+                try {
+                    expect(posts > 0).toBe(true);
+                    expect(e.tile.getState()).toBe(TileState.LOADED);
+                    expect(e.tile.getImage().width > 0).toBe(true);
+                } catch (err) {
+                    finish(err);
+                    return;
+                }
+                finish();
+            });
+        }, 'image/png');
+    });
+
     it('test wms vector formats', () => {
         const options = {
             "type": 'wms',
