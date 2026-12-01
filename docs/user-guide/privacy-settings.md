@@ -24,7 +24,7 @@ Until the installation operator configures its own policy pages, the links open 
 
 In the standard vanilla configuration, only necessary technical cookies are used. Categories that are not configured are identified by the **Not used** label and do not provide any switches. The necessary category remains active to ensure the functionality of the requested service.
 
-The panel can be dismissed using the **X** button in the top right corner. Closing the information panel does not imply consent or acceptance of the Terms of Use. MapStore remembers the dismissal separately from optional consent preferences.
+The panel can be closed using the **X** button in the top right corner. Closing the information panel does not imply consent or acceptance of the Terms of Use. MapStore remembers the dismissal separately from optional consent preferences.
 
 ## Optional tools
 
