@@ -4298,18 +4298,31 @@ describe('Openlayers layer', () => {
                 options={options}
                 map={fgbMap}/>, document.getElementById("container"));
             const source = layer.layer.getSource();
-            const onLoadEnd = () => {
+            let finished = false;
+            let onLoadEnd;
+            let onLoadError;
+            const finish = (err) => {
+                if (finished) {
+                    return;
+                }
+                finished = true;
                 source.un('featuresloadend', onLoadEnd);
+                source.un('featuresloaderror', onLoadError);
+                done(err);
+            };
+            onLoadError = () => finish(new Error('featuresloaderror emitted: FGB loader must report success'));
+            onLoadEnd = () => {
                 setTimeout(() => {
                     try {
                         expect(source.getFeatures().length).toBe(1);
                     } catch (err) {
-                        done(err);
+                        finish(err);
                         return;
                     }
-                    done();
+                    finish();
                 }, 250);
             };
+            source.on('featuresloaderror', onLoadError);
             source.on('featuresloadend', onLoadEnd);
         }).timeout(15000);
 
