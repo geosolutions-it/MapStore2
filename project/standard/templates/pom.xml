@@ -32,7 +32,7 @@
         <cargo.version>1.10.27</cargo.version>
 
         <!-- MapStore‑specific -->
-        <mapstore-services.version>1.13.1</mapstore-services.version>
+        <mapstore-services.version>1.13-SNAPSHOT</mapstore-services.version>
         <geostore-webapp.version>2.7.1</geostore-webapp.version>
         <http_proxy.version>1.7.1</http_proxy.version>
         <print-lib.version>2.5.3</print-lib.version>
