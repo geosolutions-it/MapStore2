@@ -15,18 +15,26 @@ export const AUTOREFRESH_START = 'AUTOREFRESH:START';
 export const AUTOREFRESH_STOP = 'AUTOREFRESH:STOP';
 export const AUTOREFRESH_PAUSE = 'AUTOREFRESH:PAUSE';
 export const AUTOREFRESH_INIT = 'AUTOREFRESH:INIT';
+export const AUTOREFRESH_DESTROY = 'AUTOREFRESH:DESTROY';
 export const AUTOREFRESH_SET_INTERVAL = 'AUTOREFRESH:SET_INTERVAL';
 export const AUTOREFRESH_NOW = 'AUTOREFRESH:NOW';
 export const AUTOREFRESH_UPDATED = 'AUTOREFRESH:UPDATED';
 
 /**
- * Initialize the minimum interval enforced by the refresh scheduler.
+ * Initialize the control and minimum interval enforced by the refresh scheduler.
  * @function autoRefreshInit
  * @param {number} minimumRefreshInterval Minimum refresh interval in milliseconds.
  * @returns {object} AUTOREFRESH_INIT action.
  * @memberof actions.autorefresh
  */
 export const autoRefreshInit = (minimumRefreshInterval) => ({ type: AUTOREFRESH_INIT, minimumRefreshInterval });
+
+/**
+ * Stop scheduling when the control unmounts without changing resource activation.
+ * @returns {object} AUTOREFRESH_DESTROY action.
+ * @memberof actions.autorefresh
+ */
+export const autoRefreshDestroy = () => ({ type: AUTOREFRESH_DESTROY });
 
 /**
  * Request an interval change for every map/widget instance of a dataset.

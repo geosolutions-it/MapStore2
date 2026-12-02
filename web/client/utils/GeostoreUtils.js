@@ -295,6 +295,10 @@ export const compareDashboardDataChanges = (currentDashboardData, initialDashboa
         return false;
     }
 
+    if ((currentDashboardData.autoRefresh?.enabled === true) !== (initialDashboardData.autoRefresh?.enabled === true)) {
+        return true;
+    }
+
     const originalWidgets = (initialDashboardData?.widgets || []).map(stripWidgetLayerVersions);
     const originalLayouts = initialDashboardData?.layouts || [];
     const currentWidgets = currentDashboardData?.widgets || [];

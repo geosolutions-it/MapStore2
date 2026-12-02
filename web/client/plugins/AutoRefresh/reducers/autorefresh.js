@@ -11,24 +11,27 @@ import {
     AUTOREFRESH_STOP,
     AUTOREFRESH_PAUSE,
     AUTOREFRESH_INIT,
+    AUTOREFRESH_DESTROY,
     AUTOREFRESH_UPDATED
 } from "../actions/autorefresh";
-import { MAP_CONFIG_LOADED } from '../../../actions/config';
-import { DASHBOARD_LOADED, DASHBOARD_RESET, LOAD_DASHBOARD } from '../../../actions/dashboard';
+import { LOAD_MAP_CONFIG, LOAD_NEW_MAP, MAP_CONFIG_LOADED } from '../../../actions/config';
+import { DASHBOARD_RESET, LOAD_DASHBOARD, DASHBOARD_LOADED } from '../../../actions/dashboard';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import { AUTOREFRESH_MINIMUM_REFRESH_INTERVAL } from '../constants';
 
 const defaultState = {
     enabled: false,
+    initialized: false,
     paused: false,
     lastRefresh: null,
     minimumRefreshInterval: AUTOREFRESH_MINIMUM_REFRESH_INTERVAL
 };
 
 /**
- * Store transient activation, pause state, last dispatched refresh time and the configured minimum interval.
- * Loading or navigating to a resource resets runtime state while preserving the minimum interval.
- * Dataset intervals are persisted on layers rather than in this reducer.
+ * Store activation, transient pause state, last dispatched refresh time and the configured minimum interval.
+ * Requesting a resource load or navigating resets runtime state while preserving the minimum interval.
+ * Resource configuration restores activation; reapplying it after saving preserves runtime status.
+ * Activation is saved as autoRefresh.enabled, and dataset intervals are persisted on layers.
  * @function autorefresh
  * @param {object} [state] Current refresh state; defaults to disabled, unpaused and never refreshed.
  * @param {object} action Redux action.
@@ -40,13 +43,24 @@ const autorefresh = (state = {...defaultState}, action) => {
 
     switch (action.type) {
     case MAP_CONFIG_LOADED:
-    case DASHBOARD_LOADED:
+    case DASHBOARD_LOADED: {
+        const config = action.type === MAP_CONFIG_LOADED ? action.config : action.data;
+        // Nested map editors and older save flows can reapply configuration without this setting.
+        // Actual resource load requests reset activation before applying their saved configuration.
+        if (!config?.autoRefresh) return state;
+        const enabled = config.autoRefresh.enabled === true;
+        return enabled === state.enabled ? state : { ...state, enabled };
+    }
+    case LOAD_MAP_CONFIG:
+    case LOAD_NEW_MAP:
     case DASHBOARD_RESET:
     case LOAD_DASHBOARD:
     case LOCATION_CHANGE:
-        return { ...defaultState, minimumRefreshInterval: state.minimumRefreshInterval };
+        return { ...defaultState, initialized: state.initialized, minimumRefreshInterval: state.minimumRefreshInterval };
     case AUTOREFRESH_INIT:
-        return { ...state, minimumRefreshInterval: action.minimumRefreshInterval };
+        return { ...state, initialized: true, minimumRefreshInterval: action.minimumRefreshInterval };
+    case AUTOREFRESH_DESTROY:
+        return { ...state, initialized: false };
     case AUTOREFRESH_UPDATED:
         return { ...state, lastRefresh: action.time };
     case AUTOREFRESH_START:

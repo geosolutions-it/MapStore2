@@ -22,9 +22,15 @@ While editing features or configuring a widget, its datasets are excluded from r
 Other datasets continue refreshing. Refresh resumes after editing ends. AutoRefresh
 does not reload an open Attribute Table independently of its normal query/edit flow.
 
-Save the resource to preserve the selected layers and intervals. Activation and
-last-refresh status are temporary: every newly loaded resource starts with refresh
-disabled. Runtime refresh versions are excluded from saved maps and dashboards.
+Save the resource to preserve activation, selected layers and intervals. This also
+applies when saving a new map or dashboard for the first time. Reopening a resource
+restores its saved activation state. Contexts preserve activation in their initial
+map configuration; maps saved in a context retain their own activation setting.
+Resources without a saved activation setting start disabled.
+
+Saving keeps the current last-refresh status. Pause state and last-refresh status
+are temporary and reset when loading a resource. Runtime refresh versions are
+excluded from saved maps and dashboards.
 
 ## Supported layers
 
@@ -67,3 +73,7 @@ the default interval is always at least the configured minimum.
 The optional `autoRefreshInterval` layer property also uses milliseconds. For example,
 `"autoRefreshInterval": 60000` schedules a dataset every 60 seconds. Missing, zero,
 negative, nonnumeric or values above 2147483647 disable scheduling. Imported positive intervals below the configured minimum are clamped to that minimum when scheduling.
+
+Activation is stored as `"autoRefresh": { "enabled": true }` at the top level of
+map and dashboard data, and inside `mapConfig` for a context's initial map. Only
+activation is saved in this section; pause state and refresh timestamps are omitted.
