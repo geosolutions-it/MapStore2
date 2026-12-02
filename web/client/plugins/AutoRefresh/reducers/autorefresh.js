@@ -20,7 +20,9 @@ import { LOCATION_CHANGE } from 'connected-react-router';
 import { AUTOREFRESH_MINIMUM_REFRESH_INTERVAL } from '../constants';
 
 const defaultState = {
+    // This is resource activation choice which is changed by START/STOP and saved as autoRefresh.enabled.
     enabled: false,
+    // This is runtime control lifecycle set by INIT/DESTROY when the displayed control mounts/unmounts; never saved.
     initialized: false,
     paused: false,
     lastRefresh: null,
@@ -32,6 +34,9 @@ const defaultState = {
  * Requesting a resource load or navigating resets runtime state while preserving the minimum interval.
  * Resource configuration restores activation; reapplying it after saving preserves runtime status.
  * Activation is saved as autoRefresh.enabled, and dataset intervals are persisted on layers.
+ * Automatic scheduling requires both enabled and initialized, plus eligible layers and no pause.
+ * An enabled resource can temporarily be uninitialized while its control remounts after saving:
+ * timers stop during that gap and resume on INIT without changing the saved activation choice.
  * @function autorefresh
  * @param {object} [state] Current refresh state; defaults to disabled, unpaused and never refreshed.
  * @param {object} action Redux action.
