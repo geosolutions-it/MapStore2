@@ -260,7 +260,6 @@ class OlLocate extends BaseObject {
             if (!isNil(heading) && speed > this.options.locateOptions.speedThreshold) {
                 return new Style({
                     image: new Icon({
-                        // from OL v.10 renamed imgSize to size
                         size: [300, 300],
                         anchorXUnits: 'fraction',
                         anchorYUnits: 'fraction',
@@ -275,7 +274,6 @@ class OlLocate extends BaseObject {
             }
             return new Style({
                 image: new Icon({
-                    // from OL v.10 renamed imgSize to size
                     size: [300, 300],
                     anchorXUnits: 'fraction',
                     anchorYUnits: 'fraction',
