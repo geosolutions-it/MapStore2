@@ -2581,7 +2581,7 @@ describe('Test the MapUtils', () => {
         expect(getRandomPointInCRS('EPSG:4326').length).toBe(2);
     });
     it('convertResolution', () => {
-        expect(convertResolution('EPSG:3857', 'EPSG:4326', 2000).transformedResolution).toBe(0.01798640727449076);
+        expect(convertResolution('EPSG:3857', 'EPSG:4326', 2000, [0, 0]).transformedResolution).toBe(0.01798640727449076);
     });
     it('convertResolution keeps the same size on the ground when converting to a Mercator CRS', () => {
         proj4.defs('TEST:UTM30N', '+proj=utm +zone=30 +ellps=GRS80 +units=m +no_defs');
