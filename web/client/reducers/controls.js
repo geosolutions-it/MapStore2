@@ -14,6 +14,7 @@ import {
 } from '../actions/controls';
 
 import {IDENTIFY_IS_MOUNTED} from "../actions/mapInfo";
+import {MAP_CONFIG_LOADED} from "../actions/config";
 
 /**
  * Manages the state of the controls in MapStore2
@@ -98,6 +99,11 @@ function controls(state = {}, action) {
             }
         };
     }
+    case MAP_CONFIG_LOADED:
+        // The drawer width dragged by the user belongs to the current map/context: a new one starts from its own width
+        return state.drawer?.resizedWidth !== undefined
+            ? { ...state, drawer: { ...state.drawer, resizedWidth: undefined } }
+            : state;
     default:
         return state;
     }

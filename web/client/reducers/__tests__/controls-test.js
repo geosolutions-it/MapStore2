@@ -16,6 +16,7 @@ import {
     RESET_CONTROLS
 } from '../../actions/controls';
 import {IDENTIFY_IS_MOUNTED} from "../../actions/mapInfo";
+import {MAP_CONFIG_LOADED} from "../../actions/config";
 
 describe('Test the controls reducer', () => {
     it('default case', () => {
@@ -153,5 +154,14 @@ describe('Test the controls reducer', () => {
             isMounted: true
         })).toEqual({info: { available: true}});
 
+    });
+
+    it('controls reducer: MAP_CONFIG_LOADED clears the drawer resized width', () => {
+        const state = controls({
+            drawer: { enabled: true, resizedWidth: 512, configuredWidth: 420 }
+        }, { type: MAP_CONFIG_LOADED });
+        expect(state.drawer).toEqual({ enabled: true, resizedWidth: undefined, configuredWidth: 420 });
+        const untouched = { drawer: { enabled: true } };
+        expect(controls(untouched, { type: MAP_CONFIG_LOADED })).toBe(untouched);
     });
 });

@@ -84,7 +84,7 @@ const DrawerButton = connect(state => ({
  * @prop {string} cfg.buttonClassName class for the toggle button
  * @prop {object} cfg.menuOptions options for the drawer menu
  * @prop {boolean} cfg.menuOptions.docked
- * @prop {number} cfg.menuOptions.width
+ * @prop {number} cfg.menuOptions.width the drawer's width in pixels; the map layout (e.g. the background selector) follows it
  * @prop {boolean} cfg.menuOptions.resizable enables horizontal resizing
  * @memberof plugins
  * @class
@@ -108,7 +108,8 @@ class DrawerMenu extends React.Component {
         singleSection: PropTypes.bool,
         buttonClassName: PropTypes.string,
         menuButtonStyle: PropTypes.object,
-        disabled: PropTypes.bool
+        disabled: PropTypes.bool,
+        setConfiguredWidth: PropTypes.func
     };
 
     static contextTypes = {
@@ -125,8 +126,27 @@ class DrawerMenu extends React.Component {
         menuOptions: {},
         singleSection: true,
         buttonClassName: "square-button ms-drawer-menu-button",
-        disabled: false
+        disabled: false,
+        setConfiguredWidth: () => {}
     };
+
+    componentDidMount() {
+        if (this.props.menuOptions?.width !== undefined) {
+            this.props.setConfiguredWidth(this.props.menuOptions.width);
+        }
+    }
+
+    componentDidUpdate(prevProps) {
+        if (prevProps.menuOptions?.width !== this.props.menuOptions?.width) {
+            this.props.setConfiguredWidth(this.props.menuOptions?.width);
+        }
+    }
+
+    componentWillUnmount() {
+        if (this.props.menuOptions?.width !== undefined) {
+            this.props.setConfiguredWidth(undefined);
+        }
+    }
 
     getTools = () => {
         const unsorted = this.props.items
@@ -174,7 +194,9 @@ const DrawerMenuPlugin = connect((state) => ({
     active: state.controls && state.controls.drawer && state.controls.drawer.active,
     disabled: state.controls && state.controls.drawer && state.controls.drawer.disabled
 }), {
-    toggleMenu: toggleControl.bind(null, 'drawer', null)
+    toggleMenu: toggleControl.bind(null, 'drawer', null),
+    // The configured width (cfg.menuOptions.width), so the map layout can place things next to the drawer
+    setConfiguredWidth: setControlProperty.bind(null, 'drawer', 'configuredWidth')
 })(DrawerMenu);
 
 export default {
