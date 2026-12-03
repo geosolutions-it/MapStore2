@@ -147,7 +147,7 @@
       "addIdentifyView": "Neue Identifikationsansicht hinzufügen",
       "htmlFrame": "Als eigene Seite anzeigen",
       "htmlFrameTheme": "MapStore-Design anwenden",
-      "htmlFrameThemeHelp": "Stellt die Stile des MapStore-Designs auf der separaten Seite zur Verfügung. Aktivieren Sie diese Option, wenn die Vorlage MapStore-Stile benötigt, zum Beispiel für Schaltflächen oder das Layout. Die Seite kann auch eigenes CSS verwenden.",
+      "htmlFrameThemeHelp": "Die separate Seite erhält die MapStore-Stile nicht. Aktivieren Sie diese Option, wenn die Seite diese benötigt, zum Beispiel für Schaltflächen, Symbole oder Tabellen mit MapStore-Klassen, um ihr Erscheinungsbild innerhalb von MapStore beizubehalten.",
       "htmlFrameHelp": "Zeigt die Seite so an, wie der Server sie sendet, mit ihren Stilen und Skripten. Die Seite läuft getrennt von der Karte und kann nicht mit ihr interagieren.",
       "featureInfoFormatLbl": "Antwortformat festlegen",
       "featureInfoRequestOptions": {

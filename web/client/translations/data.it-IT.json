@@ -147,7 +147,7 @@
       "addIdentifyView": "Aggiungi una nuova vista Identify",
       "htmlFrame": "Mostra come pagina separata",
       "htmlFrameTheme": "Applica il tema di MapStore",
-      "htmlFrameThemeHelp": "Rende disponibili gli stili del tema MapStore nella pagina separata. Attiva questa opzione se il template utilizza gli stili di MapStore, ad esempio per pulsanti o layout. La pagina può usare anche il proprio CSS.",
+      "htmlFrameThemeHelp": "La pagina separata non riceve gli stili di MapStore. Attiva questa opzione se la pagina li utilizza, ad esempio per pulsanti, icone o tabelle che usano le classi di MapStore, per mantenere l'aspetto che aveva all'interno di MapStore.",
       "htmlFrameHelp": "Mostra la pagina così come la invia il server, mantenendo stili e script. La pagina gira separata dalla mappa e non può interagire con essa.",
       "featureInfoFormatLbl": "Formato risposta interrogazioni su mappa",
       "featureInfoRequestOptions": {
