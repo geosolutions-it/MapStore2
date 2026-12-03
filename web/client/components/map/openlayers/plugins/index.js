@@ -7,7 +7,6 @@
  */
 
 export default {
-    GoogleLayer: require('./GoogleLayer').default,
     GraticuleLayer: require('./GraticuleLayer').default,
     MapQuest: require('./MapQuest').default,
     OSMLayer: require('./OSMLayer').default,
