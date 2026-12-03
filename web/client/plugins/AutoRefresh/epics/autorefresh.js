@@ -108,7 +108,7 @@ export const refreshAutoRefreshEpic = (action$, { getState }) => action$.ofType(
     });
 
 /**
- * Maintain one timer per eligible dataset while automatic refresh is enabled and not paused.
+ * Maintain one timer per eligible dataset while the control is initialized, enabled and not paused.
  * Timers restart when intervals change and stop when a dataset becomes ineligible; version updates
  * do not restart them. A dataset that becomes eligible again receives a new timer.
  * @function layersAutoRefreshEpic
@@ -125,7 +125,7 @@ export const layersAutoRefreshEpic = (action$, store, { scheduler = Rx.Scheduler
      * Derive the active schedule without transient layer versions.
      * @returns {object} Dataset keys mapped to millisecond intervals, or an empty object when stopped/paused.
      */
-    const getLayersMap = () => isPausedSelector(store.getState()) || !isActiveRefreshSelector(store.getState()) ?
+    const getLayersMap = () => store.getState().autorefresh?.initialized === false || isPausedSelector(store.getState()) || !isActiveRefreshSelector(store.getState()) ?
         {} :
         eligibleLayersSelector(store.getState()).reduce((acc, l) => ({ ...acc, [l.id]: l.autoRefreshInterval }), {});
 
