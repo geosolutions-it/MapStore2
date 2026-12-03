@@ -7,8 +7,9 @@ End to end tests target elements through the `data-ms-id` attribute.
 | layer | spelling |
 |---|---|
 | rendered DOM attribute | `data-ms-id` |
+| attribute on a component that spreads its props to the DOM | `data-ms-id` |
 | plugin configuration key | `dataMsId` |
-| React prop | `dataMsId` |
+| React prop the component reads and places itself | `dataMsId` |
 
 `data-ms-id` is what a test selector matches. The input side is `dataMsId` because every property key in `configs/localConfig.json` is camelCase.
 
@@ -18,7 +19,33 @@ End to end tests target elements through the `data-ms-id` attribute.
 
 // component
 const MyButton = ({ dataMsId, ...props }) => <Button {...props} data-ms-id={dataMsId} />;
+
+// pass through, Text and FlexBox spread their props to the DOM
+<Text data-ms-id="my-title" />
 ```
+
+Never let a `dataMsId` prop reach the DOM through a props spread: React renders it as a lowercase `datamsid` attribute and no selector matches it. A component that receives `dataMsId` must read it and write `data-ms-id` itself.
+
+## Naming
+
+Identifiers are lowercase kebab case, built as `{feature}-{element}`, followed by an action or a variant when needed.
+
+| identifier | feature | element |
+|---|---|---|
+| `layer-download-submit` | `layer-download` | submit button |
+| `resource-details-close` | `resource-details` | close button |
+| `catalog-add-service` | `catalog` | add service button |
+| `toc-add-layer` | `toc` | add layer button |
+
+Dynamic parts come from a stable identity, never from labels or positions:
+
+| identifier | dynamic part |
+|---|---|
+| `resource-card-{id}-favorite` | resource id |
+| `resource-details-tab-{id}-content` | tab id |
+| `sidebar-btn-{name}` | plugin item name |
+| `print-{property}` | print spec property |
+| `privacy-category-{id}` | privacy category id |
 
 ## The identifier is declared, not guessed
 
@@ -94,3 +121,5 @@ A wrapper added inside a shared component leaks its identifier into every other 
 ## One identifier, one element
 
 Never repeat an identifier, and in particular never put it on both an element and one of its own ancestors. A selector would match both.
+
+The only exception is a list of items rendered from external data without a clean key, such as the catalog results, where the record identifier can contain characters like `:`. Each item repeats the same identifier, for example `catalog-add-result`, and a test narrows the item by its content:
