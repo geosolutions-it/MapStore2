@@ -96,7 +96,7 @@ class ToolsContainer extends React.Component {
         if (tool.tool) {
             return {};
         }
-        return { ...this.props.toolCfg, dataMsId: tool.dataMsId };
+        return tool.dataMsId ? { ...this.props.toolCfg, dataMsId: tool.dataMsId } : this.props.toolCfg;
     };
 
     getTool = (tool) => {
