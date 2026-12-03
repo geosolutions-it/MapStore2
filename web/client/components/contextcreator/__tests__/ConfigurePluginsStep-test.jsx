@@ -219,6 +219,34 @@ describe('ConfigurePluginsStep component', () => {
         expect(tooltip).toExist();
         expect(tooltip.getAttribute('role')).toBe('tooltip');
     });
+    it('ConfigurePluginsStep filter matches the plugin name, not only the shown title', () => {
+        const plugins = [{
+            name: "TOC",
+            title: "Indholdsfortegnelse"
+        }, {
+            name: "Search",
+            title: "Søg"
+        }];
+        ReactDOM.render(<ConfigurePluginsStep allPlugins={plugins} availablePluginsFilterText="toc"/>,
+            document.getElementById("container"));
+        const cards = document.querySelectorAll('.ms2-transfer-left .mapstore-side-card');
+        expect(cards.length).toBe(1);
+        expect(cards[0].textContent).toContain('Indholdsfortegnelse');
+    });
+    it('ConfigurePluginsStep filter still matches the shown title', () => {
+        const plugins = [{
+            name: "TOC",
+            title: "Indholdsfortegnelse"
+        }, {
+            name: "Search",
+            title: "Søg"
+        }];
+        ReactDOM.render(<ConfigurePluginsStep allPlugins={plugins} availablePluginsFilterText="søg"/>,
+            document.getElementById("container"));
+        const cards = document.querySelectorAll('.ms2-transfer-left .mapstore-side-card');
+        expect(cards.length).toBe(1);
+        expect(cards[0].textContent).toContain('Søg');
+    });
     it('ConfigurePluginsStep extensions with extension specific documentation url', () => {
         const docUrl = 'https://domain.com/documentation';
         const plugins = [{

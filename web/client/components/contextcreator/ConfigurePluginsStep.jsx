@@ -446,9 +446,13 @@ const configurePluginsStep = ({
                 }}
                 filter={(text, items) => {
                     const loweredText = text.toLowerCase();
+                    // A plugin matches by its shown (translated) title or by its name, as written in the configuration
+                    // (e.g. "TOC"); item.id is the plugin's name
+                    const matches = item => (item.title || '').toLowerCase().indexOf(loweredText) > -1 ||
+                        (item.id || '').toLowerCase().indexOf(loweredText) > -1;
                     const recursiveFilter = (curItems = []) =>
                         curItems.map(item => ({...item, children: recursiveFilter(item.children)}))
-                            .filter(item => item.children.length > 0 || item.title.toLowerCase().indexOf(loweredText) > -1);
+                            .filter(item => item.children.length > 0 || matches(item));
                     return recursiveFilter(items);
                 }}
                 onSelect={items => setSelectedPlugins(pickIds(ignoreMandatory(items)))}
