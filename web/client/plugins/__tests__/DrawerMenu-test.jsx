@@ -80,4 +80,30 @@ describe('DrawerMenu Plugin', () => {
         simulateMovementFromTo(drag, 300, 100, 400, 100);
         expect(store.getState().controls.drawer.resizedWidth).toBe(400);
     });
+    it('stores the configured width for the map layout', () => {
+        const { Plugin, store } = getPluginForTest(DrawerMenuPlugin, { controls: {
+            drawer: {}
+        } });
+        ReactDOM.render(<Plugin items={[SAMPLE_ITEM]} menuOptions={{ width: 420 }} />, document.getElementById("container"));
+        expect(store.getState().controls.drawer.configuredWidth).toBe(420);
+
+        ReactDOM.render(<Plugin items={[SAMPLE_ITEM]} menuOptions={{ width: 360 }} />, document.getElementById("container"));
+        expect(store.getState().controls.drawer.configuredWidth).toBe(360);
+    });
+    it('stores no configured width without one', () => {
+        const { Plugin, store } = getPluginForTest(DrawerMenuPlugin, { controls: {
+            drawer: {}
+        } });
+        ReactDOM.render(<Plugin items={[SAMPLE_ITEM]} />, document.getElementById("container"));
+        expect(store.getState().controls.drawer.configuredWidth).toBe(undefined);
+    });
+    it('clears the configured width on unmount', () => {
+        const { Plugin, store } = getPluginForTest(DrawerMenuPlugin, { controls: {
+            drawer: {}
+        } });
+        ReactDOM.render(<Plugin items={[SAMPLE_ITEM]} menuOptions={{ width: 420 }} />, document.getElementById("container"));
+        expect(store.getState().controls.drawer.configuredWidth).toBe(420);
+        ReactDOM.unmountComponentAtNode(document.getElementById("container"));
+        expect(store.getState().controls.drawer.configuredWidth).toBe(undefined);
+    });
 });

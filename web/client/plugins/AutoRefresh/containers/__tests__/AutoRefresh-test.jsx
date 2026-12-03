@@ -43,12 +43,14 @@ describe('AutoRefresh controls', () => {
         expect(container.querySelector('#ms-autorefresh-dashboard')).toBeTruthy();
         expect(container.querySelector('.ms-autorefresh-form-container')).toBeTruthy();
     });
-    it('initializes a validated minimum, clamps defaults and stops on teardown', () => {
+    it('initializes a validated minimum and tears down timers without stopping resource activation', () => {
         const onInit = expect.createSpy();
         const onStop = expect.createSpy();
-        act(() => ReactDOM.render(<AutoRefresh onInit={onInit} onStop={onStop} canConfigure minimumRefreshInterval={60000} defaultRefreshInterval={1000}/>, container));
+        const onDestroy = expect.createSpy();
+        act(() => ReactDOM.render(<AutoRefresh onInit={onInit} onStop={onStop} onDestroy={onDestroy} canConfigure minimumRefreshInterval={60000} defaultRefreshInterval={1000}/>, container));
         expect(onInit).toHaveBeenCalledWith(60000);
         act(() => ReactDOM.unmountComponentAtNode(container));
-        expect(onStop).toHaveBeenCalled();
+        expect(onDestroy).toHaveBeenCalled();
+        expect(onStop).toNotHaveBeenCalled();
     });
 });

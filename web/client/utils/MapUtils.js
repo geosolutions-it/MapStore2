@@ -1201,7 +1201,8 @@ export const compareMapChanges = (map1 = {}, map2 = {}) => {
         'root.map.text_serch_config',
         'root.map.zoom',
         'root.widgetsConfig',
-        'root.swipe'
+        'root.swipe',
+        'root.autoRefresh'
     ];
     const aliases = {
         text_serch_config: 'text_search_config'
@@ -1228,7 +1229,11 @@ export const compareMapChanges = (map1 = {}, map2 = {}) => {
             return { ...value, layers: formattedLayers, sources };
         }
     };
-    const isSame = !recursiveIsChangedWithRules(map1, map2, { pickedFields, aliases, excludes, parsers }, 'root');
+    // Maps saved before AutoRefresh activation was persisted start disabled.
+    const isSame = !recursiveIsChangedWithRules(
+        { ...map1, autoRefresh: map1.autoRefresh?.enabled === true },
+        { ...map2, autoRefresh: map2.autoRefresh?.enabled === true },
+        { pickedFields, aliases, excludes, parsers }, 'root');
     return isSame;
 };
 /**
