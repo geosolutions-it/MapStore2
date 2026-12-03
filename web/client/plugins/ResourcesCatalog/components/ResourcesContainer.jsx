@@ -12,7 +12,7 @@ import ResourceCard from '../../../components/catalog/resources/ResourceCard';
 import FlexBox from '../../../components/layout/FlexBox';
 import Text from '../../../components/layout/Text';
 import Spinner from '../../../components/layout/Spinner';
-import { getResourceStatus } from '../../../utils/ResourcesUtils';
+import { getResourceStatus, getResourceCardDataMsId } from '../../../utils/ResourcesUtils';
 import { CARD_LAYOUT_TYPES, DEFAULT_CARD_LAYOUT_SIZES } from '../constants';
 
 const ResourcesContainer = (props) => {
@@ -65,7 +65,7 @@ const ResourcesContainer = (props) => {
                         return (
                             <li
                                 key={`${idx}:${resource?.id}`}
-                                data-ms-id={`resource-card-${resource?.id}`}
+                                data-ms-id={getResourceCardDataMsId(resource)}
                             >
                                 <ResourceCard
                                     component={cardComponent}

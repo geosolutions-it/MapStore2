@@ -329,11 +329,14 @@ function DetailsInfo({
             className={`ms-details-info tabs-underline${className ? ` ${className}` : ''}`}
             selectedTabId={selectedTab ?? filteredTabs?.[0]?.id}
             onSelect={onSelectTab}
-            tabs={filteredTabs.map(({Component, ...tab} = {}) => ({
-                title: <span data-ms-id={getTabDataMsId(tab)}><DetailInfoFieldLabel field={tab} /></span>,
-                eventKey: tab?.id,
-                component: <div data-ms-id={`resource-details-tab-${tab?.id}-content`}><Component fields={tab?.items} {...props} /></div>
-            }))}
+            tabs={filteredTabs.map(({Component, ...tab} = {}) => {
+                const tabDataMsId = getTabDataMsId(tab);
+                return {
+                    title: <span data-ms-id={tabDataMsId}><DetailInfoFieldLabel field={tab} /></span>,
+                    eventKey: tab?.id,
+                    component: <div data-ms-id={tabDataMsId ? `${tabDataMsId}-content` : undefined}><Component fields={tab?.items} {...props} /></div>
+                };
+            })}
         />
     );
 }

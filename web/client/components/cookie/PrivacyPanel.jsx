@@ -50,15 +50,15 @@ export default function PrivacyPanel({ config, locale, choice, show, storageErro
     closeRef.current = close;
     return createPortal(<>
         {!hasPrivacyAccess && <div className="mapstore-privacy-access" role="group" aria-label={t('settings')}>
-            <Button type="button" id="privacy-settings" className="mapstore-privacy-open"
+            <Button type="button" id="privacy-settings" className="mapstore-privacy-open" data-ms-id="privacy-open"
                 title={t('settings')} aria-label={t('settings')} onClick={() => onShow(true)}>
                 <Glyphicon glyph={PRIVACY_GLYPH} aria-hidden="true" /> <span>{t('settings')}</span>
             </Button>
         </div>}
-        {show && <section className="mapstore-privacy-panel" role="dialog" aria-labelledby="privacy-title" aria-modal="false">
+        {show && <section className="mapstore-privacy-panel" data-ms-id="privacy-panel" role="dialog" aria-labelledby="privacy-title" aria-modal="false">
             <div className="mapstore-privacy-header">
                 <h2 id="privacy-title" ref={titleRef} tabIndex="-1">{t('title')}</h2>
-                <Button type="button" id="privacy-close" square borderTransparent title={t('close')} aria-label={t('close')} onClick={close}>
+                <Button type="button" id="privacy-close" data-ms-id="privacy-close" square borderTransparent title={t('close')} aria-label={t('close')} onClick={close}>
                     <Glyphicon glyph="1-close" aria-hidden="true"/>
                 </Button>
             </div>
@@ -74,7 +74,7 @@ export default function PrivacyPanel({ config, locale, choice, show, storageErro
                     {category ? <label>
                         <strong>{t(id)}</strong>
                         <span className="mapstore-switch-btn mapstore-switch-btn-xs">
-                            <input type="checkbox" role="switch" checked={choice?.categories[id] === true} aria-label={t(id)}
+                            <input type="checkbox" role="switch" data-ms-id={`privacy-category-${id}`} checked={choice?.categories[id] === true} aria-label={t(id)}
                                 onChange={event => toggle(id, event.target.checked)}/>
                             <span className="m-slider" aria-hidden="true"/>
                         </span>
@@ -86,11 +86,11 @@ export default function PrivacyPanel({ config, locale, choice, show, storageErro
             {storageError && <p role="alert" className="mapstore-privacy-warning">{t('storageError')}</p>}
             <nav className="mapstore-privacy-links" aria-label={t('policies')}>
                 {policyLinkKeys.filter(key => getPolicyLink(config, key, locale)).map(key =>
-                    <a key={key} href={getPolicyLink(config, key, locale)} target="_blank" rel="noopener noreferrer">{t(key)}</a>)}
+                    <a key={key} data-ms-id={`privacy-link-${key}`} href={getPolicyLink(config, key, locale)} target="_blank" rel="noopener noreferrer">{t(key)}</a>)}
             </nav>
             {categories.length > 0 && <div className="mapstore-privacy-actions">
-                <Button type="button" id="privacy-accept" onClick={() => choose(Object.fromEntries(categories.map(({id}) => [id, true])))}>{t('accept')}</Button>
-                <Button type="button" id="privacy-reject" onClick={() => choose({})}>{t('reject')}</Button>
+                <Button type="button" id="privacy-accept" data-ms-id="privacy-accept" onClick={() => choose(Object.fromEntries(categories.map(({id}) => [id, true])))}>{t('accept')}</Button>
+                <Button type="button" id="privacy-reject" data-ms-id="privacy-reject" onClick={() => choose({})}>{t('reject')}</Button>
             </div>}
         </section>}
     </>, document.body);

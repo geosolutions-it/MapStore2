@@ -115,16 +115,16 @@ const CatalogServiceEditor = ({
             <FlexBox className="ms-catalog-service-editor-footer" centerChildrenVertically gap="sm" classNames={['_padding-lr-md', '_padding-t-sm']}>
                 <FlexBox.Fill />
                 {saving ? <Spinner /> : null}
-                <Button style={buttonStyle} disabled={disabled} onClick={onCancel} key="catalog_back_view_button">
+                <Button style={buttonStyle} disabled={disabled} onClick={onCancel} key="catalog_back_view_button" data-ms-id="catalog-cancel">
                     <Message msgId="cancel" />
                 </Button>
                 {service && !service.isNew
-                    ? <Button style={buttonStyle} bsStyle="danger" disabled={saving} onClick={() => onDeleteService(service, services)} key="catalog_delete_service_button">
+                    ? <Button style={buttonStyle} bsStyle="danger" disabled={saving} onClick={() => onDeleteService(service, services)} key="catalog_delete_service_button" data-ms-id="catalog-delete">
                         <Message msgId="catalog.delete" />
                     </Button>
                     : null
                 }
-                <Button style={buttonStyle} bsStyle="primary" disabled={saving || !valid} onClick={onSaveService} key="catalog_add_service_button">
+                <Button style={buttonStyle} bsStyle="primary" disabled={saving || !valid} onClick={onSaveService} key="catalog_add_service_button" data-ms-id="catalog-save">
                     <Message msgId="save" />
                 </Button>
             </FlexBox>

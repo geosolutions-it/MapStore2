@@ -106,7 +106,7 @@ const CatalogCard = ({
             }]
             : []),
         ...(includeAddToMap ? [{
-            Component: (props) => (
+            Component: ({ cardMsIdPrefix, ...props }) => (
                 showServices ?
                     <div
                         className="catalog-split-button"
@@ -116,6 +116,7 @@ const CatalogCard = ({
                     >
                         <SplitButton
                             pullRight
+                            data-ms-id="catalog-add-result"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onAddToMap(record);
@@ -123,6 +124,7 @@ const CatalogCard = ({
                             title={loading ? <Spinner /> : <Glyphicon glyph="plus" />}
                         >
                             <MenuItem
+                                data-ms-id="catalog-add-result-wms"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onAddToMap(record);
@@ -133,6 +135,7 @@ const CatalogCard = ({
                             {Object.keys(record?.additionalOGCServices || {}).map((serviceType) => (
                                 <MenuItem
                                     key={serviceType}
+                                    data-ms-id={`catalog-add-result-${serviceType}`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onAddToMap(record?.additionalOGCServices?.[serviceType], serviceType);
@@ -146,6 +149,7 @@ const CatalogCard = ({
                     :
                     <Button
                         {...props}
+                        data-ms-id="catalog-add-result"
                         className="square-button-md"
                         disabled={loading}
                         onClick={(e) => {

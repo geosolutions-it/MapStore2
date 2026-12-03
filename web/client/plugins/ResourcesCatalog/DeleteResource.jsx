@@ -35,6 +35,7 @@ function DeleteResource({
     redirectTo,
     onPush,
     cardMsIdPrefix,
+    dataMsId,
     setPendingChanges
 }) {
     const Component = component;
@@ -82,7 +83,7 @@ function DeleteResource({
                 square
                 active={!!showModal}
                 onClick={() => setShowModal(true)}
-                dataMsId={cardMsIdPrefix ? `${cardMsIdPrefix}-delete` : undefined}
+                dataMsId={cardMsIdPrefix ? `${cardMsIdPrefix}-delete` : dataMsId}
             /> : null}
             <ConfirmDialog
                 show={!!showModal}

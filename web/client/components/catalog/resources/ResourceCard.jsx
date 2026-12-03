@@ -27,7 +27,7 @@ import Text from '../../../components/layout/Text';
 import tooltip from '../../../components/misc/enhancers/tooltip';
 import HtmlRenderer from '../../../components/misc/HtmlRenderer';
 import { getTagColorVariables } from '../../../utils/ResourcesFiltersUtils';
-import { replaceResourcePaths, getResourceInfo, getResourceStatus, CARD_LAYOUT_TYPES } from '../../../utils/ResourcesUtils';
+import { replaceResourcePaths, getResourceInfo, getResourceStatus, getResourceCardDataMsId, CARD_LAYOUT_TYPES } from '../../../utils/ResourcesUtils';
 const ButtonWithTooltip = tooltip(Button);
 
 const ResourceCardButton = ({
@@ -637,7 +637,7 @@ const ResourceCard = forwardRef(({
         viewerUrl,
         thumbnailUrl
     } = getResourceInfo(resource);
-    const cardMsIdPrefix = resource?.id !== undefined ? `resource-card-${resource.id}` : undefined;
+    const cardMsIdPrefix = getResourceCardDataMsId(resource);
 
     const CardComponent = component || ResourceCardWrapper;
     const CardBody = cardBody[layoutCardsStyle];
