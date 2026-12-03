@@ -123,6 +123,13 @@
       "noIdentifyView": "Keine Identify-Ansicht konfiguriert, es wird das Format aus den Karteneinstellungen verwendet.",
       "disableIdentify": "Identifizierung deaktivieren",
       "addIdentifyView": "Neue Identifikationsansicht hinzufügen",
+<<<<<<< HEAD
+=======
+      "htmlFrame": "Als eigene Seite anzeigen",
+      "htmlFrameTheme": "MapStore-Design anwenden",
+      "htmlFrameThemeHelp": "Die separate Seite erhält die MapStore-Stile nicht. Aktivieren Sie diese Option, wenn die Seite diese benötigt, zum Beispiel für Schaltflächen, Symbole oder Tabellen mit MapStore-Klassen, um das gleiche Erscheinungsbild wie MapStore beizubehalten.",
+      "htmlFrameHelp": "Zeigt die Seite so an, wie der Server sie sendet, mit ihren Stilen und Skripten. Die Seite läuft getrennt von der Karte und kann nicht mit ihr interagieren.",
+>>>>>>> 6bb9914ce (Support sandboxed HTML feature info: Improve Apply MapStore theme tooltip #13224 (#13278))
       "featureInfoFormatLbl": "Antwortformat festlegen",
       "featureInfoRequestOptions": {
         "title": "Anfrageoptionen",

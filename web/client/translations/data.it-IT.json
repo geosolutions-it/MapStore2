@@ -123,6 +123,13 @@
       "noIdentifyView": "Nessuna vista di identificazione configurata, verrà usato il formato configurato globalmente nelle impostazioni di mappa.",
       "disableIdentify": "Disabilita Identify",
       "addIdentifyView": "Aggiungi una nuova vista Identify",
+<<<<<<< HEAD
+=======
+      "htmlFrame": "Mostra come pagina separata",
+      "htmlFrameTheme": "Applica il tema di MapStore",
+      "htmlFrameThemeHelp": "La pagina separata non riceve gli stili di MapStore. Abilita questa opzione se la pagina ne dipende, ad esempio per pulsanti, icone o tabelle che utilizzano le classi di MapStore, al fine di mantenere lo stesso aspetto e stile di MapStore.",
+      "htmlFrameHelp": "Mostra la pagina così come la invia il server, mantenendo stili e script. La pagina gira separata dalla mappa e non può interagire con essa.",
+>>>>>>> 6bb9914ce (Support sandboxed HTML feature info: Improve Apply MapStore theme tooltip #13224 (#13278))
       "featureInfoFormatLbl": "Formato risposta interrogazioni su mappa",
       "featureInfoRequestOptions": {
         "title": "Opzioni di richiesta",
