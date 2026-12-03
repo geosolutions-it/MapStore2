@@ -31,7 +31,7 @@ function Favorites({
     onSearch,
     delayTime,
     renderType,
-    cardMsIdPrefix,
+    dataMsIdPrefix,
     updateResource
 }) {
     const { query } = url.parse(location?.search || '', true);
@@ -77,7 +77,7 @@ function Favorites({
                 square
                 onClick={handleOnClick}
                 loading={loading}
-                dataMsId={cardMsIdPrefix ? `${cardMsIdPrefix}-favorite` : undefined}
+                dataMsId={dataMsIdPrefix ? `${dataMsIdPrefix}-favorite` : undefined}
             />
         )
         : null;

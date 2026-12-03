@@ -36,7 +36,7 @@ function ResourceCardActionButtons({
     resource,
     className,
     target,
-    cardMsIdPrefix,
+    dataMsIdPrefix,
     ...props
 }) {
 
@@ -64,7 +64,7 @@ function ResourceCardActionButtons({
                     size="xs"
                     noCaret
                     className="_border-transparent"
-                    data-ms-id={cardMsIdPrefix ? `${cardMsIdPrefix}-actions` : undefined}
+                    data-ms-id={dataMsIdPrefix ? `${dataMsIdPrefix}-actions` : undefined}
                 >
                     <Glyphicon glyph="option-vertical" />
                 </Dropdown.Toggle>
@@ -72,7 +72,7 @@ function ResourceCardActionButtons({
                     {options.map((option) => {
                         if (option.Component) {
                             const { Component } = option;
-                            return <Component key={option.name} resource={resource} viewerUrl={viewerUrl} renderType="menuItem" target={target} component={ActionMenuItem} cardMsIdPrefix={cardMsIdPrefix} />;
+                            return <Component key={option.name} resource={resource} viewerUrl={viewerUrl} renderType="menuItem" target={target} component={ActionMenuItem} dataMsIdPrefix={dataMsIdPrefix} />;
                         }
                         return null;
                     })}

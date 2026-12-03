@@ -50,7 +50,7 @@ export default function PrivacyPanel({ config, locale, choice, show, storageErro
     closeRef.current = close;
     return createPortal(<>
         {!hasPrivacyAccess && <div className="mapstore-privacy-access" role="group" aria-label={t('settings')}>
-            <Button type="button" id="privacy-settings" className="mapstore-privacy-open" data-ms-id="privacy-open"
+            <Button type="button" id="privacy-settings" className="mapstore-privacy-open" data-ms-id="privacy-settings"
                 title={t('settings')} aria-label={t('settings')} onClick={() => onShow(true)}>
                 <Glyphicon glyph={PRIVACY_GLYPH} aria-hidden="true" /> <span>{t('settings')}</span>
             </Button>

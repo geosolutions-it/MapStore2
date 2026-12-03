@@ -192,7 +192,7 @@ describe('CatalogCard component', () => {
         const addButton = container.querySelector('[data-ms-id="catalog-add-result"]');
         expect(addButton).toExist();
         expect(addButton.classList.contains('square-button-md')).toBe(true);
-        expect(container.querySelector('[cardmsidprefix]')).toNotExist();
+        expect(container.querySelector('[datamsidprefix]')).toNotExist();
     });
 
     it('sets data-ms-id on the split add button and its entries', () => {
@@ -220,6 +220,6 @@ describe('CatalogCard component', () => {
         expect(container.querySelector('.catalog-split-button .open')).toExist();
         expect(container.querySelector('[data-ms-id="catalog-add-result-wms"]')).toExist();
         expect(container.querySelector('[data-ms-id="catalog-add-result-wfs"]')).toExist();
-        expect(container.querySelector('[cardmsidprefix]')).toNotExist();
+        expect(container.querySelector('[datamsidprefix]')).toNotExist();
     });
 });

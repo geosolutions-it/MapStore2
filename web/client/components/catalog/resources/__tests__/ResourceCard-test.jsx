@@ -428,11 +428,11 @@ describe('ResourceCard component', () => {
         expect(title).toExist();
         expect(title.innerText).toInclude('Map');
     });
-    it('should pass cardMsIdPrefix to card buttons', () => {
+    it('should pass dataMsIdPrefix to card buttons', () => {
         const spy = expect.createSpy();
-        const CardButton = ({ cardMsIdPrefix }) => {
-            spy(cardMsIdPrefix);
-            return <span data-ms-id={`${cardMsIdPrefix}-button`} />;
+        const CardButton = ({ dataMsIdPrefix }) => {
+            spy(dataMsIdPrefix);
+            return <span data-ms-id={`${dataMsIdPrefix}-button`} />;
         };
         ReactDOM.render(
             <ResourceCard

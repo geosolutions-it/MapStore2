@@ -149,7 +149,7 @@ describe('Test for DownloadDialog component', () => {
         };
         ReactDOM.render(<DownloadDialog enabled service="wps" mapLayer={selectedLayer} />, document.getElementById("container"));
         expect(document.querySelector('[data-ms-id="layer-download-dialog"]')).toExist();
-        expect(document.querySelector('[data-ms-id="layer-download-dialog-close"]')).toExist();
+        expect(document.querySelector('[data-ms-id="layer-download-close"]')).toExist();
         expect(document.querySelector('[data-ms-id="layer-download-submit"]')).toExist();
         setTimeout(() => {
             try {

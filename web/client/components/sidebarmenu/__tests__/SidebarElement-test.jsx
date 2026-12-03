@@ -37,8 +37,8 @@ describe("The SidebarElement component", () => {
     });
 
     it('renders dataMsId as data-ms-id', () => {
-        ReactDOM.render(<SidebarElement dataMsId="sidebar-btn-test" />, document.getElementById("container"));
-        const button = document.querySelector('[data-ms-id="sidebar-btn-test"]');
+        ReactDOM.render(<SidebarElement dataMsId="sidebar-test" />, document.getElementById("container"));
+        const button = document.querySelector('[data-ms-id="sidebar-test"]');
         expect(button).toExist();
         expect(button.tagName).toBe('BUTTON');
     });

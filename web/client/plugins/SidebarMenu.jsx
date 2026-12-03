@@ -30,7 +30,7 @@ import { ButtonWithTooltip } from '../components/misc/Button';
 
 const TDropdownButton = tooltip(DropdownButton);
 
-const getSidebarDataMsId = (item) => item.dataMsId ?? `sidebar-btn-${item.name}`;
+const getSidebarDataMsId = (item) => item.dataMsId ?? `sidebar-${item.name}`;
 
 function SidebarMenuItem({
     active,

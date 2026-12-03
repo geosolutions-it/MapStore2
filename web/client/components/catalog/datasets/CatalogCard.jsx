@@ -106,7 +106,7 @@ const CatalogCard = ({
             }]
             : []),
         ...(includeAddToMap ? [{
-            Component: ({ cardMsIdPrefix, ...props }) => (
+            Component: ({ dataMsIdPrefix, ...props }) => (
                 showServices ?
                     <div
                         className="catalog-split-button"

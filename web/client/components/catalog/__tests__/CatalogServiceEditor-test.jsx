@@ -234,9 +234,9 @@ describe('Test CatalogServiceEditor', () => {
             onChangeCatalogMode={() => {}}
             onAddService={() => {}}
         />, document.getElementById("container"));
-        expect(document.querySelector('[data-ms-id="catalog-cancel"]')).toExist();
-        expect(document.querySelector('[data-ms-id="catalog-save"]')).toExist();
-        expect(document.querySelector('[data-ms-id="catalog-delete"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-cancel"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-save"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-delete"]')).toExist();
     });
     it('hides delete for a new service', () => {
         ReactDOM.render(<CatalogServiceEditor
@@ -244,8 +244,8 @@ describe('Test CatalogServiceEditor', () => {
             onChangeCatalogMode={() => {}}
             onAddService={() => {}}
         />, document.getElementById("container"));
-        expect(document.querySelector('[data-ms-id="catalog-cancel"]')).toExist();
-        expect(document.querySelector('[data-ms-id="catalog-save"]')).toExist();
-        expect(document.querySelector('[data-ms-id="catalog-delete"]')).toNotExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-cancel"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-save"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-delete"]')).toNotExist();
     });
 });

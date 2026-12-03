@@ -37,13 +37,15 @@ Identifiers are lowercase kebab case, built as `{feature}-{element}`, followed b
 | `catalog-add-service` | `catalog` | add service button |
 | `toc-add-layer` | `toc` | add layer button |
 
+An action on a single element follows the element (`drawer-menu-toggle`, `layer-download-close`). An action that creates or adds something reads as verb then object (`catalog-add-service`, `toc-add-layer`).
+
 Dynamic parts come from a stable identity, never from labels or positions:
 
 | identifier | dynamic part |
 |---|---|
 | `resource-card-{id}-favorite` | resource id |
 | `resource-details-tab-{id}-content` | tab id |
-| `sidebar-btn-{name}` | plugin item name |
+| `sidebar-{name}` | plugin item name |
 | `print-{property}` | print spec property |
 | `privacy-category-{id}` | privacy category id |
 

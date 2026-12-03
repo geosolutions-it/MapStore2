@@ -34,12 +34,12 @@ describe('PrivacyPanel', () => {
     });
     it('sets data-ms-id on the open button', () => {
         render({ hasPrivacyAccess: false, show: false });
-        expect(document.body.querySelector('[data-ms-id="privacy-open"]')).toExist();
+        expect(document.body.querySelector('[data-ms-id="privacy-settings"]')).toExist();
         expect(document.body.querySelector('[data-ms-id="privacy-panel"]')).toNotExist();
     });
     it('hides the open button with privacy access', () => {
         render({ hasPrivacyAccess: true, show: false });
-        expect(document.body.querySelector('[data-ms-id="privacy-open"]')).toNotExist();
+        expect(document.body.querySelector('[data-ms-id="privacy-settings"]')).toNotExist();
     });
     it('sets data-ms-id on the panel controls', () => {
         render({ hasPrivacyAccess: true, show: true });

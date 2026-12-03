@@ -292,7 +292,7 @@ const parseTabItems = (items) => {
 };
 const isDefaultTabType = (type) => type === 'tab';
 
-const getTabDataMsId = (tab = {}) => tab?.dataMsId || (tab?.id ? `resource-details-tab-${tab.id}` : undefined);
+const getTabDataMsId = (tab = {}) => tab?.dataMsId ?? (tab?.id ? `resource-details-tab-${tab.id}` : undefined);
 
 function DetailsInfo({
     tabs = [],

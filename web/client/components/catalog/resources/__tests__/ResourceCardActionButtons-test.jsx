@@ -29,12 +29,12 @@ describe('ResourceCardActionButtons component', () => {
     });
     it('should render data-ms-id on toggle and options', () => {
         const spy = expect.createSpy();
-        const Option = ({ cardMsIdPrefix, component: ItemComponent }) => {
-            spy(cardMsIdPrefix);
-            return <ItemComponent labelId="edit" dataMsId={`${cardMsIdPrefix}-edit`} />;
+        const Option = ({ dataMsIdPrefix, component: ItemComponent }) => {
+            spy(dataMsIdPrefix);
+            return <ItemComponent labelId="edit" dataMsId={`${dataMsIdPrefix}-edit`} />;
         };
         ReactDOM.render(<ResourceCardActionButtons
-            cardMsIdPrefix="resource-card-1"
+            dataMsIdPrefix="resource-card-1"
             resource={{ id: 1 }}
             options={[{ name: 'edit', Component: Option }]}
         />, document.getElementById('container'));

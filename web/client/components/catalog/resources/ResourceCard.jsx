@@ -81,7 +81,7 @@ const ResourceCardWrapper = ({
     layoutCardsStyle,
     query,
     target,
-    cardMsIdPrefix,
+    dataMsIdPrefix,
     ...props
 }) => {
     const showViewerLink = !!(!readOnly && viewerUrl);
@@ -112,7 +112,7 @@ const ResourceCardWrapper = ({
                 <a
                     className="_absolute _fill"
                     href={viewerUrl}
-                    data-ms-id={cardMsIdPrefix ? `${cardMsIdPrefix}-link` : undefined}
+                    data-ms-id={dataMsIdPrefix ? `${dataMsIdPrefix}-link` : undefined}
                     {...target && {target}}
                 />
             ) : null}
@@ -412,7 +412,7 @@ const ResourceCardBody = ({
     hideThumbnail,
     layoutCardsStyle,
     target,
-    cardMsIdPrefix
+    dataMsIdPrefix
 }) => {
 
     const headerEntry = metadata.find(entry => entry?.target === 'header');
@@ -438,7 +438,7 @@ const ResourceCardBody = ({
                         <Text
                             fontSize="md"
                             ellipsis={!headerEntry?.showFullContent}
-                            data-ms-id={cardMsIdPrefix ? `${cardMsIdPrefix}-title` : undefined}
+                            data-ms-id={dataMsIdPrefix ? `${dataMsIdPrefix}-title` : undefined}
                         >
                             {((icon || headerEntry?.icon) && !loading) && (
                                 <><Glyphicon {...(icon || headerEntry?.icon)} />{' '}</>
@@ -499,7 +499,7 @@ const ResourceCardBody = ({
                                     resource={resource}
                                     viewerUrl={viewerUrl}
                                     component={ResourceCardButton}
-                                    cardMsIdPrefix={cardMsIdPrefix}
+                                    dataMsIdPrefix={dataMsIdPrefix}
                                     readOnly={readOnly}
                                     target={target}
                                 />
@@ -514,7 +514,7 @@ const ResourceCardBody = ({
                         resource={resource}
                         viewerUrl={viewerUrl}
                         options={options}
-                        cardMsIdPrefix={cardMsIdPrefix}
+                        dataMsIdPrefix={dataMsIdPrefix}
                         readOnly={readOnly}
                         target={target}
                         className="_absolute _margin-sm _corner-tr"
@@ -538,7 +538,7 @@ const ResourceCardTableBody = ({
     buttons,
     columns,
     target,
-    cardMsIdPrefix
+    dataMsIdPrefix
 }) => {
     const options = [
         ...(buttons || []),
@@ -579,7 +579,7 @@ const ResourceCardTableBody = ({
                             resource={resource}
                             viewerUrl={viewerUrl}
                             options={options}
-                            cardMsIdPrefix={cardMsIdPrefix}
+                            dataMsIdPrefix={dataMsIdPrefix}
                             readOnly={readOnly}
                             target={target}
                         />
@@ -637,7 +637,7 @@ const ResourceCard = forwardRef(({
         viewerUrl,
         thumbnailUrl
     } = getResourceInfo(resource);
-    const cardMsIdPrefix = getResourceCardDataMsId(resource);
+    const dataMsIdPrefix = getResourceCardDataMsId(resource);
 
     const CardComponent = component || ResourceCardWrapper;
     const CardBody = cardBody[layoutCardsStyle];
@@ -655,7 +655,7 @@ const ResourceCard = forwardRef(({
             columns={columns}
             metadata={metadata}
             query={query}
-            cardMsIdPrefix={cardMsIdPrefix}
+            dataMsIdPrefix={dataMsIdPrefix}
             target={target}
         >
             {CardBody ? <CardBody
@@ -674,7 +674,7 @@ const ResourceCard = forwardRef(({
                 thumbnailUrl={thumbnailUrl}
                 hideThumbnail={hideThumbnail}
                 layoutCardsStyle={layoutCardsStyle}
-                cardMsIdPrefix={cardMsIdPrefix}
+                dataMsIdPrefix={dataMsIdPrefix}
                 target={target}
             /> : null}
         </CardComponent>

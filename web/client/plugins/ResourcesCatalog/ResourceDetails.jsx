@@ -367,7 +367,7 @@ export default createPlugin('ResourceDetails', {
                     onSelect: setSelectedResource,
                     onShow: setShowDetails
                 }
-            )(({ resourcesGridId, resource, onSelect, component, selectedResource, onShow, cardMsIdPrefix }) => {
+            )(({ resourcesGridId, resource, onSelect, component, selectedResource, onShow, dataMsIdPrefix }) => {
                 const Component = component;
                 function handleClick() {
                     if (selectedResource?.id !== resource?.id) {
@@ -381,7 +381,7 @@ export default createPlugin('ResourceDetails', {
                         glyph="details"
                         square
                         labelId="resourcesCatalog.viewResourceProperties"
-                        dataMsId={cardMsIdPrefix ? `${cardMsIdPrefix}-details` : undefined}
+                        dataMsId={dataMsIdPrefix ? `${dataMsIdPrefix}-details` : undefined}
                     />
                 );
             }),

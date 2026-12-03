@@ -163,7 +163,7 @@ const DownloadDialog = ({
                 <button
                     onClick={onClose}
                     className="settings-panel-close close"
-                    data-ms-id="layer-download-dialog-close"
+                    data-ms-id="layer-download-close"
                 >
                     {closeGlyph ? <Glyphicon glyph={closeGlyph}/> : <span>×</span>}
                 </button>

@@ -64,7 +64,7 @@ describe('SidebarMenu Plugin', () => {
         const { Plugin } = getPluginForTest(SidebarMenu, {});
         const items = [{ name: 'test', position: 1, text: 'Test Item' }];
         ReactDOM.render(<Plugin items={items}/>, document.getElementById("container"));
-        expect(document.querySelector('[data-ms-id="sidebar-btn-test"]')).toExist();
+        expect(document.querySelector('[data-ms-id="sidebar-test"]')).toExist();
     });
 
     it('keeps configured dataMsId', () => {
@@ -73,7 +73,7 @@ describe('SidebarMenu Plugin', () => {
         const items = [{ name: 'test', position: 1, text: 'Test Item', dataMsId: 'custom-id' }];
         ReactDOM.render(<Plugin items={items}/>, document.getElementById("container"));
         expect(document.querySelector('[data-ms-id="custom-id"]')).toExist();
-        expect(document.querySelector('[data-ms-id="sidebar-btn-test"]')).toNotExist();
+        expect(document.querySelector('[data-ms-id="sidebar-test"]')).toNotExist();
     });
 
     it('forwards data-ms-id to custom tool', () => {
@@ -82,7 +82,7 @@ describe('SidebarMenu Plugin', () => {
         const CustomTool = ({ component: Component, dataMsId }) => <Component glyph="x" labelId="x" dataMsId={dataMsId} onClick={() => {}}/>;
         const items = [{ name: 'custom', position: 1, tool: CustomTool }];
         ReactDOM.render(<Plugin items={items}/>, document.getElementById("container"));
-        const button = document.querySelector('[data-ms-id="sidebar-btn-custom"]');
+        const button = document.querySelector('[data-ms-id="sidebar-custom"]');
         expect(button).toExist();
         expect(button.tagName).toBe('BUTTON');
     });
@@ -100,7 +100,7 @@ describe('SidebarMenu Plugin', () => {
         expect(document.getElementById('extra-items')).toExist();
         const menu = document.querySelector('#extra-items + .dropdown-menu');
         expect(menu).toExist();
-        expect(menu.querySelector('[data-ms-id="sidebar-btn-second"]')).toExist();
-        expect(menu.querySelector('[data-ms-id="sidebar-btn-custom"]')).toExist();
+        expect(menu.querySelector('[data-ms-id="sidebar-second"]')).toExist();
+        expect(menu.querySelector('[data-ms-id="sidebar-custom"]')).toExist();
     });
 });
