@@ -1,0 +1,202 @@
+/*
+ * Copyright 2026, GeoSolutions Sas.
+ * All rights reserved.
+ *
+ * This source code is licensed under the BSD-style license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import expect from 'expect';
+import Google from 'ol/source/Google';
+import { get as getProjection } from 'ol/proj';
+
+import Layers from '../../../../utils/openlayers/Layers';
+import { getConfigProp, setConfigProp, removeConfigProp } from '../../../../utils/ConfigUtils';
+import '../plugins/GoogleTileLayer';
+
+const SESSION_RESPONSE = {
+    session: 'SESSION_TOKEN',
+    expiry: `${Math.floor(Date.now() / 1000) + 14 * 24 * 3600}`,
+    tileWidth: 256,
+    tileHeight: 256,
+    imageFormat: 'jpeg'
+};
+
+const jsonResponse = (body, ok = true, status = 200) => Promise.resolve({
+    ok,
+    status,
+    json: () => Promise.resolve(body)
+});
+
+// waits for the first change of state of the source (ready or error)
+const waitForState = (source) => new Promise((resolve) => {
+    const check = () => {
+        if (source.getState() !== 'loading') {
+            resolve(source.getState());
+            return;
+        }
+        source.once('change', check);
+    };
+    check();
+});
+
+describe('Openlayers googletile layer', () => {
+    let previousApiKeys;
+    let originalFetch;
+    let fetchCalls;
+    beforeEach(() => {
+        previousApiKeys = getConfigProp('apiKeys');
+        setConfigProp('apiKeys', { googleMapTilesAPIKey: 'TILES_KEY' });
+        originalFetch = window.fetch;
+        fetchCalls = [];
+        window.fetch = (url, config) => {
+            fetchCalls.push({ url, config });
+            if (url.indexOf('createSession') !== -1) {
+                return jsonResponse(SESSION_RESPONSE);
+            }
+            return jsonResponse({ copyright: 'Map data ©2026 Google' });
+        };
+    });
+    afterEach(() => {
+        window.fetch = originalFetch;
+        if (previousApiKeys === undefined) {
+            removeConfigProp('apiKeys');
+        } else {
+            setConfigProp('apiKeys', previousApiKeys);
+        }
+    });
+
+    it('returns null and calls onError without API key', () => {
+        removeConfigProp('apiKeys');
+        let errors = 0;
+        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true, onError: () => errors++ });
+        expect(layer).toBe(null);
+        expect(errors).toBe(1);
+        expect(fetchCalls.length).toBe(0);
+    });
+
+    it('does not create the session for hidden layers', () => {
+        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: false });
+        expect(layer).toBeTruthy();
+        expect(layer.getVisible()).toBe(false);
+        expect(layer.getSource()).toBe(null);
+        expect(fetchCalls.length).toBe(0);
+    });
+
+    it('creates the session with the key and the preset options', (done) => {
+        const layer = Layers.createLayer('googletile', { id: 'google-hybrid', name: 'HYBRID', visibility: true, opacity: 0.5 });
+        const source = layer.getSource();
+        expect(source instanceof Google).toBe(true);
+        expect(layer.get('msId')).toBe('google-hybrid');
+        expect(layer.getOpacity()).toBe(0.5);
+        waitForState(source)
+            .then((state) => {
+                expect(state).toBe('ready');
+                expect(fetchCalls.length).toBe(1);
+                expect(fetchCalls[0].url).toContain('v1/createSession?key=TILES_KEY');
+                expect(JSON.parse(fetchCalls[0].config.body)).toEqual({
+                    mapType: 'satellite',
+                    layerTypes: ['layerRoadmap'],
+                    language: 'en-US',
+                    region: 'US'
+                });
+                const tileUrl = source.tileUrlFunction([3, 1, 2]);
+                expect(tileUrl).toContain('/3/1/2?session=SESSION_TOKEN&key=TILES_KEY');
+                source.dispose();
+                done();
+            })
+            .catch(done);
+    });
+
+    it('adds the Google logo to the viewport attributions', (done) => {
+        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true });
+        const source = layer.getSource();
+        waitForState(source)
+            .then(() => {
+                const getAttributions = source.getAttributions();
+                expect(getAttributions.googleLogo).toBe(true);
+                return getAttributions({
+                    viewHints: [0, 0],
+                    extent: [-1000000, -1000000, 1000000, 1000000],
+                    viewState: { projection: getProjection('EPSG:3857'), resolution: 1000 }
+                });
+            })
+            .then((attributions) => {
+                expect(attributions).toContain('<img');
+                expect(attributions).toContain('alt="Google"');
+                expect(attributions).toContain('Map data ©2026 Google');
+                source.dispose();
+                done();
+            })
+            .catch(done);
+    });
+
+    it('calls onError when the session request fails', (done) => {
+        window.fetch = () => jsonResponse({ error: { message: 'API not enabled' } }, false, 403);
+        const layer = Layers.createLayer('googletile', {
+            name: 'ROADMAP',
+            visibility: true,
+            onError: () => {
+                try {
+                    expect(layer.getSource().getState()).toBe('error');
+                    expect(layer.getSource().getError().message).toBe('API not enabled');
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }
+        });
+    });
+
+    it('creates the source when a hidden layer becomes visible', () => {
+        const options = { name: 'ROADMAP', visibility: false };
+        const layer = Layers.createLayer('googletile', options);
+        expect(layer.getSource()).toBe(null);
+        Layers.updateLayer('googletile', layer, { ...options, visibility: true }, options);
+        expect(layer.getSource() instanceof Google).toBe(true);
+        expect(fetchCalls.length).toBe(1);
+        layer.getSource().dispose();
+    });
+
+    it('keeps the source when only non session options change', () => {
+        const options = { name: 'ROADMAP', visibility: true };
+        const layer = Layers.createLayer('googletile', options);
+        const source = layer.getSource();
+        Layers.updateLayer('googletile', layer, { ...options, opacity: 0.3, title: 'new title' }, options);
+        expect(layer.getSource()).toBe(source);
+        expect(fetchCalls.length).toBe(1);
+        source.dispose();
+    });
+
+    it('replaces and disposes the source when the session options change', () => {
+        const options = { name: 'ROADMAP', visibility: true };
+        const layer = Layers.createLayer('googletile', options);
+        const oldSource = layer.getSource();
+        let disposed = false;
+        oldSource.dispose = ((dispose) => function() {
+            disposed = true;
+            return dispose.apply(this, arguments);
+        })(oldSource.dispose);
+        Layers.updateLayer('googletile', layer, { ...options, name: 'SATELLITE' }, options);
+        const newSource = layer.getSource();
+        expect(newSource).toNotBe(oldSource);
+        expect(newSource instanceof Google).toBe(true);
+        expect(disposed).toBe(true);
+        expect(fetchCalls.length).toBe(2);
+        expect(JSON.parse(fetchCalls[1].config.body).mapType).toBe('satellite');
+        newSource.dispose();
+    });
+
+    it('disposes the source on remove', () => {
+        const options = { name: 'ROADMAP', visibility: true };
+        const layer = Layers.createLayer('googletile', options);
+        const source = layer.getSource();
+        let disposed = false;
+        source.dispose = ((dispose) => function() {
+            disposed = true;
+            return dispose.apply(this, arguments);
+        })(source.dispose);
+        Layers.removeLayer('googletile', options, null, null, layer);
+        expect(disposed).toBe(true);
+    });
+});
