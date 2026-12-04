@@ -14,7 +14,6 @@ import Layers from '../../../../utils/openlayers/Layers';
 import '../plugins/OSMLayer';
 import '../plugins/WMSLayer';
 import '../plugins/WMTSLayer';
-import '../plugins/GoogleLayer';
 import '../plugins/MapQuest';
 import '../plugins/VectorLayer';
 import '../plugins/GraticuleLayer';
@@ -496,6 +495,52 @@ describe('Openlayers layer', () => {
             document.getElementById("container")
         );
         expect(layer).toBeTruthy();
+    });
+
+    it('tiled wms layer with long url: successful POST loads the tiles', (done) => {
+        let posts = 0;
+        let finished = false;
+        const finish = (err) => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            done(err);
+        };
+        // a real PNG blob, so that the <img> can decode the POST response
+        const canvas = document.createElement('canvas');
+        canvas.width = 4;
+        canvas.height = 4;
+        canvas.getContext('2d').fillRect(0, 0, 4, 4);
+        canvas.toBlob((pngBlob) => {
+            mockAxios.onPost().reply(() => {
+                posts++;
+                return [200, pngBlob, { "content-type": "image/png" }];
+            });
+            const layer = ReactDOM.render(<OpenlayersLayer type="wms"
+                options={{
+                    type: 'wms',
+                    visibility: true,
+                    maxLengthUrl: 10,
+                    // own url: failTiles in WMSLayer is a module registry shared between tests
+                    url: 'http://post-tiled-ok/geoserver/wms',
+                    name: 'workspace:layer'
+                }}
+                map={map} />, document.getElementById("container"));
+            const source = layer.layer.getSource();
+            source.on('tileloaderror', () => finish(new Error('unexpected tileloaderror')));
+            source.on('tileloadend', (e) => {
+                try {
+                    expect(posts > 0).toBe(true);
+                    expect(e.tile.getState()).toBe(TileState.LOADED);
+                    expect(e.tile.getImage().width > 0).toBe(true);
+                } catch (err) {
+                    finish(err);
+                    return;
+                }
+                finish();
+            });
+        }, 'image/png');
     });
 
     it('test wms vector formats', () => {
@@ -1359,57 +1404,6 @@ describe('Openlayers layer', () => {
         expect(layer.layer).toBeTruthy();
     });
 
-    describe('Google layer', () => {
-        it('layer creator returns null without failing if window.google doesn\'t exist', () => {
-            var options = {
-                "type": "google",
-                "name": "ROADMAP",
-                "visibility": true
-            };
-            window.google = undefined;
-            let layer = ReactDOM.render(
-                <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-            expect(layer).toBeTruthy(); // no exception on creation
-        });
-        it('creates a google layer for openlayers map', () => {
-            var google = {
-                maps: {
-                    MapTypeId: {
-                        HYBRID: 'hybrid',
-                        SATELLITE: 'satellite',
-                        ROADMAP: 'roadmap',
-                        TERRAIN: 'terrain'
-                    },
-                    Map: function() {
-                        this.setMapTypeId = function() {};
-                        this.setCenter = function() {};
-                        this.setZoom = function() {};
-                        this.setTilt = function() {};
-                    },
-                    LatLng: function() {
-
-                    }
-                }
-            };
-            var options = {
-                "type": "google",
-                "name": "ROADMAP",
-                "visibility": true
-            };
-            window.google = google;
-
-            // create layers
-            let layer = ReactDOM.render(
-                <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-            expect(layer).toBeTruthy();
-            // count layers
-            // google maps does not create a real ol layer, it is just injecting a gmaps api layer into DOM
-            expect(map.getLayers().getLength()).toBe(0);
-        });
-    });
-
-
     it('creates and overlay layer for openlayers map', () => {
         let container = document.createElement('div');
         container.id = 'ovcontainer';
@@ -1824,98 +1818,6 @@ describe('Openlayers layer', () => {
         const filteredFeatsNum = 1;
         expect(renderedFeatsNum).toEqual(filteredFeatsNum);
     });
-    it('change layer visibility for Google Layer', () => {
-        var google = {
-            maps: {
-                MapTypeId: {
-                    HYBRID: 'hybrid',
-                    SATELLITE: 'satellite',
-                    ROADMAP: 'roadmap',
-                    TERRAIN: 'terrain'
-                },
-                Map: function() {
-                    this.setMapTypeId = function() {};
-                    this.setCenter = function() {};
-                    this.setZoom = function() {};
-                    this.setTilt = function() {};
-                },
-                LatLng: function() {
-
-                }
-            }
-        };
-        var options = {
-            "type": "google",
-            "name": "ROADMAP",
-            "visibility": true
-        };
-        window.google = google;
-
-        // create layers
-        let layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-        expect(layer).toBeTruthy();
-        // count layers
-        // google maps does not create a real ol layer, it is just injecting a gmaps api layer into DOM
-        expect(map.getLayers().getLength()).toBe(0);
-        let div = document.getElementById("mapgmaps");
-        expect(div).toBeTruthy();
-
-        // if only one layer for google exists, the div will be hidden
-        let newOpts = Object.assign({}, options, {visibility: false});
-        layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={newOpts} map={map} mapId="map"/>, document.getElementById("container"));
-        expect(div.style.visibility).toBe('hidden');
-    });
-
-    it('rotates google layer when ol map is', () => {
-        var google = {
-            maps: {
-                MapTypeId: {
-                    HYBRID: 'hybrid',
-                    SATELLITE: 'satellite',
-                    ROADMAP: 'roadmap',
-                    TERRAIN: 'terrain'
-                },
-                Map: function() {
-                    this.setMapTypeId = function() {};
-                    this.setCenter = function() {};
-                    this.setZoom = function() {};
-                    this.setTilt = function() {};
-                },
-                LatLng: function() {
-
-                },
-                event: {
-                    trigger() {}
-                }
-            }
-        };
-        var options = {
-            "type": "google",
-            "name": "ROADMAP",
-            "visibility": true
-        };
-        window.google = google;
-
-        // create layers
-        let layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-        expect(layer).toBeTruthy();
-        map.getView().setRotation(Math.PI / 2.0);
-
-        let viewport = map.getViewport();
-        viewport.dispatchEvent(new MouseEvent('mousedown'));
-        viewport.dispatchEvent(new MouseEvent('mousemove'));
-        viewport.dispatchEvent(new MouseEvent('mouseup'));
-
-        let dom = document.getElementById("mapgmaps");
-        expect(dom).toBeTruthy();
-        expect(dom.style.transform).toBe('rotate(90deg)');
-    });
-
     it('creates a mapquest layer for openlayers map', () => {
         var options = {
             "type": "mapquest",
@@ -2056,7 +1958,7 @@ describe('Openlayers layer', () => {
 
         expect(layer).toBeTruthy();
         const source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2068,9 +1970,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { cql_filter: "EXCLUDE" } })} map={map} />, document.getElementById("container"));
         expect(source.getParams().cql_filter).toBe("EXCLUDE");
-
-        // this prevents old cache to be rendered while loading
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
     });
     it('wms layer is recreated when cropToProjectionExtent changes', () => {
         const options = {
@@ -2149,7 +2049,7 @@ describe('Openlayers layer', () => {
                 options={options} map={map} />, document.getElementById("container"));
         expect(layer).toBeTruthy();
         let source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2161,7 +2061,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { time: "2019-01-01T00:00:00Z", ...options.params } })} map={map} />, document.getElementById("container"));
 
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
         expect(source.getParams().time).toBe("2019-01-01T00:00:00Z");
     });
     it('wms empty params not removed on update', () => {
@@ -4298,18 +4198,31 @@ describe('Openlayers layer', () => {
                 options={options}
                 map={fgbMap}/>, document.getElementById("container"));
             const source = layer.layer.getSource();
-            const onLoadEnd = () => {
+            let finished = false;
+            let onLoadEnd;
+            let onLoadError;
+            const finish = (err) => {
+                if (finished) {
+                    return;
+                }
+                finished = true;
                 source.un('featuresloadend', onLoadEnd);
+                source.un('featuresloaderror', onLoadError);
+                done(err);
+            };
+            onLoadError = () => finish(new Error('featuresloaderror emitted: FGB loader must report success'));
+            onLoadEnd = () => {
                 setTimeout(() => {
                     try {
                         expect(source.getFeatures().length).toBe(1);
                     } catch (err) {
-                        done(err);
+                        finish(err);
                         return;
                     }
-                    done();
+                    finish();
                 }, 250);
             };
+            source.on('featuresloaderror', onLoadError);
             source.on('featuresloadend', onLoadEnd);
         }).timeout(15000);
 

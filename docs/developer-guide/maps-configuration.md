@@ -201,7 +201,6 @@ In the case of the background the `thumbURL` is used to show a preview of the la
 - `osm`: OpenStreetMap layers format
 - `tileprovider`: Some other mixed specific tile providers
 - `wmts`: WMTS: Web Map Tile Service layers
-- `google`: Google Maps layers
 - `mapquest`: MapQuest layers
 - `graticule`: Vector layer that shows a coordinates grid over the map, with optional labels
 - `empty`: special type for empty background
@@ -708,28 +707,6 @@ e.g. (embed tileMatrixSet without link to sources)
       }
     ]
   }
-```
-
-#### Google
-
-!!! note
-    The use of Google maps tiles in MapStore is not enabled and maintained due to licensing reasons. If your usage conditions respect the google license, you can enable the google layers by:
-
-    * Adding `<script src="https://maps.google.com/maps/api/js?v=3"></script>` to all `html` files you need it.
-    * Add your API-KEY to the request
-    * Fix the code, if needed.
-
-example:
-
-```json
-    {
-        "type": "google",
-        "title": "Google HYBRID",
-        "name": "HYBRID",
-        "source": "google",
-        "group": "background",
-        "visibility": false
-    }
 ```
 
 #### OSM
