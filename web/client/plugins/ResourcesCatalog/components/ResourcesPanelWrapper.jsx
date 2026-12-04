@@ -16,7 +16,8 @@ const ResourcesPanelWrapper = forwardRef(({
     enabled,
     children,
     className,
-    editing
+    editing,
+    dataMsId
 }, ref) => {
     return enabled ? (
         <FlexBox
@@ -39,6 +40,7 @@ const ResourcesPanelWrapper = forwardRef(({
             <div
                 ref={ref}
                 className={`ms-main-colors${className ? ` ${className}` : ''}${show ? ' _visible' : ''} _pointer-events-auto _overflow-auto _relative`}
+                data-ms-id={dataMsId}
             >
                 {show ? children : null}
             </div>
