@@ -41,7 +41,8 @@ const LAYER_SERVICES = {
             if (baseURL) {
                 baseURL = baseURL.endsWith("/") ? baseURL : baseURL + "/";
             }
-            const catalogUrl = baseURL + 'csw';
+            // GeoServer reads this vendor parameter from the URL, also for XML POST requests.
+            const catalogUrl = baseURL + 'csw?includeUnadvertised=true';
             const { workspace = "" } = parentsFilter;
             return CatalogAPI.workspaceSearch(catalogUrl, (page) * size + 1, size, layerFilter, workspace)
                 .then((layers) => ({ data: layers.records.map(layer => ({ name: layer.dc.identifier.replace(/^.*?:/g, '') })), count: layers.numberOfRecordsMatched }));
