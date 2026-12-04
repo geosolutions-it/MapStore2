@@ -1166,7 +1166,7 @@
       "s_attributes": "Attribute",
       "s_sort": "Sortiere nach",
       "s_request_crs": "Anfrage-CRS",
-      "s_request_crs_info": "Wählen Sie das CRS für die Anfrage der Suchgeometrie. EPSG:4326 ist der Standard. Das Karten-CRS folgt der aktiven Kartenprojektion; bei einem Wechsel werden Suchen gelöscht, die es verwenden. Ein festes CRS bleibt bei einem Wechsel der Kartenprojektion unverändert. Die Liste enthält die in MapStore registrierten Projektionen.",
+      "s_request_crs_info": "Wählen Sie das CRS für die Anfrage der Suchgeometrie. EPSG:4326 ist der Standard. Das Karten-CRS folgt der aktiven Kartenprojektion und aktualisiert die ausgewählte Geometrie bei einem Wechsel. Schlägt die Anfrage fehl, bleibt die bisherige Geometrie erhalten. Ein festes CRS bleibt bei einem Wechsel der Kartenprojektion unverändert. Die Liste enthält die in MapStore registrierten Projektionen.",
       "s_map_crs": "Karten-CRS",
       "s_max_features": "Max. Objekte",
       "s_max_zoom": "Max. Zoomstufe",

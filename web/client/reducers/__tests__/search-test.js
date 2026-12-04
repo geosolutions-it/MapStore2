@@ -22,12 +22,19 @@ import {
     changeFormat,
     changeCoord,
     changeActiveSearchTool,
-    hideMarker
+    hideMarker,
+    updateSearchMarker
 } from '../../actions/search';
 
 import { resetControls } from '../../actions/controls';
 
 describe('Test the search reducer', () => {
+    it('refreshes the marker while retaining search text, label and nested selection', () => {
+        const state = { markerLabel: 'Street', searchText: 'Saffi', selectedItems: [{ text: 'Genova' }], markerPosition: {} };
+        const marker = { featuresCrs: 'EPSG:3857', geometry: { type: 'Point', coordinates: [1, 2] } };
+        const next = search(state, updateSearchMarker(marker));
+        expect(next).toEqual({ ...state, markerPosition: marker });
+    });
     it('search results loading', () => {
         let state = search({}, {
             type: TEXT_SEARCH_LOADING,
