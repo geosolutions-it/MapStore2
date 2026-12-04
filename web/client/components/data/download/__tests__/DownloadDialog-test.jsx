@@ -138,4 +138,32 @@ describe('Test for DownloadDialog component', () => {
             }
         }, 0);
     });
+    it('renders data-ms-id attributes', (done) => {
+        const selectedLayer = {
+            type: 'wfs',
+            visibility: true,
+            id: 'mapstore:states__7',
+            search: {
+                url: 'http://u.r.l'
+            }
+        };
+        ReactDOM.render(<DownloadDialog enabled service="wps" mapLayer={selectedLayer} />, document.getElementById("container"));
+        expect(document.querySelector('[data-ms-id="layer-download-dialog"]')).toExist();
+        expect(document.querySelector('[data-ms-id="layer-download-close"]')).toExist();
+        expect(document.querySelector('[data-ms-id="layer-download-submit"]')).toExist();
+        setTimeout(() => {
+            try {
+                const input = document.querySelector('[data-ms-id="layer-download-format"]');
+                expect(input).toExist();
+                expect(input.tagName).toBe('INPUT');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        }, 0);
+    });
+    it('does not render data-ms-id attributes when disabled', () => {
+        ReactDOM.render(<DownloadDialog enabled={false} />, document.getElementById("container"));
+        expect(document.querySelector('[data-ms-id="layer-download-dialog"]')).toNotExist();
+    });
 });

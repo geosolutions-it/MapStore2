@@ -47,4 +47,19 @@ describe('CatalogSearchInput component', () => {
 
         expect(spyOnReset.calls.length).toBe(1);
     });
+    it('sets data-ms-id on input and search button', () => {
+        ReactDOM.render(<CatalogSearchInput
+            searchText=""
+            onChangeText={() => {}}
+            includeSearchButton
+            currentService={{ type: 'csw' }}
+        />, document.getElementById('container'));
+        const input = document.querySelector('[data-ms-id="catalog-search"]');
+        expect(input).toExist();
+        expect(input.tagName).toBe('INPUT');
+        const searchButton = document.querySelector('[data-ms-id="catalog-search-button"]');
+        expect(searchButton).toExist();
+        expect(searchButton.tagName).toBe('BUTTON');
+        expect(searchButton.querySelector('.glyphicon-search')).toExist();
+    });
 });

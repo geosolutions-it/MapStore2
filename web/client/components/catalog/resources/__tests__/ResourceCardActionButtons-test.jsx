@@ -27,4 +27,22 @@ describe('ResourceCardActionButtons component', () => {
         const resourceCardActionButtons = document.querySelector('.ms-resource-card-action-buttons');
         expect(resourceCardActionButtons).toBeTruthy();
     });
+    it('should render data-ms-id on toggle and options', () => {
+        const spy = expect.createSpy();
+        const Option = ({ dataMsIdPrefix, component: ItemComponent }) => {
+            spy(dataMsIdPrefix);
+            return <ItemComponent labelId="edit" dataMsId={`${dataMsIdPrefix}-edit`} />;
+        };
+        ReactDOM.render(<ResourceCardActionButtons
+            dataMsIdPrefix="resource-card-1"
+            resource={{ id: 1 }}
+            options={[{ name: 'edit', Component: Option }]}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const toggle = container.querySelector('[data-ms-id="resource-card-1-actions"]');
+        expect(toggle).toExist();
+        expect(toggle.getAttribute('class')).toInclude('dropdown-toggle');
+        expect(spy).toHaveBeenCalledWith('resource-card-1');
+        expect(container.querySelector('.ms-card-dropdown [data-ms-id="resource-card-1-edit"]')).toExist();
+    });
 });

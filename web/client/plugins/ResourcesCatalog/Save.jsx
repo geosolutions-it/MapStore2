@@ -56,7 +56,8 @@ function Save({
     onNotification,
     component,
     menuItem,
-    setPendingChanges
+    setPendingChanges,
+    dataMsId
 }) {
     const [loading, setLoading] = useState(false);
 
@@ -107,6 +108,7 @@ function Save({
                 glyph="floppy-disk"
                 menuItem={menuItem}
                 loading={loading}
+                dataMsId={dataMsId}
             />
         </>
     );

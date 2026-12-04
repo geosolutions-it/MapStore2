@@ -228,4 +228,24 @@ describe('Test CatalogServiceEditor', () => {
         TestUtils.Simulate.click(cancelBtn);
         expect(spyOnCancel.calls[1]).toBeFalsy();
     });
+    it('sets data-ms-id on footer buttons', () => {
+        ReactDOM.render(<CatalogServiceEditor
+            service={givenWmsService}
+            onChangeCatalogMode={() => {}}
+            onAddService={() => {}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('[data-ms-id="catalog-service-cancel"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-save"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-delete"]')).toExist();
+    });
+    it('hides delete for a new service', () => {
+        ReactDOM.render(<CatalogServiceEditor
+            service={{ ...givenWmsService, isNew: true }}
+            onChangeCatalogMode={() => {}}
+            onAddService={() => {}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('[data-ms-id="catalog-service-cancel"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-save"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-service-delete"]')).toNotExist();
+    });
 });

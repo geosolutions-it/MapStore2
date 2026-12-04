@@ -31,14 +31,14 @@ const ResourceStatus = ({ statusItems = [] }) => {
             {statusItems.map((item, idx) => {
                 if (item.type === 'text') {
                     return (
-                        <Text key={idx} classNames={['_padding-lr-xs']} fontSize="sm" className={item.variant ? `ms-${item.variant}-colors` : ''} >
+                        <Text key={idx} classNames={['_padding-lr-xs']} fontSize="sm" className={item.variant ? `ms-${item.variant}-colors` : ''} data-ms-id={item.dataMsId}>
                             <Message msgId={item.labelId} />
                         </Text>
                     );
                 }
                 if (item.type === 'icon') {
                     return (
-                        <Text key={idx} fontSize="sm" className={item.variant ? `ms-${item.variant}-text` : ''} >
+                        <Text key={idx} fontSize="sm" className={item.variant ? `ms-${item.variant}-text` : ''} data-ms-id={item.dataMsId}>
                             <IconWithTooltip
                                 glyph={item.glyph}
                                 tooltip={item.tooltip}
