@@ -105,6 +105,7 @@ nav:
       - Navigation Toolbar: 'user-guide/navigation-toolbar.md'
       - Background Selector: 'user-guide/background.md'
       - Timeline: 'user-guide/timeline.md'
+      - Time Series: 'user-guide/time-series.md'
       - Footer: 'user-guide/footer.md'
     - Exploring Contexts:
       - Overview: 'user-guide/exploring-contexts.md'

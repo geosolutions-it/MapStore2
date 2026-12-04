@@ -146,6 +146,8 @@ export default class extends React.Component {
         const enableInteractiveLegend = !!this.props.element?.enableInteractiveLegend;
         const enableDynamicLegend = !!this.props.element?.enableDynamicLegend;
         const hideDynamicLegend = this.props?.hideInteractiveLegendOption && enableInteractiveLegend;
+        const hasTimeDimension = (this.props.element?.dimensions || [])
+            .some((d) => (d?.name || "")?.toLowerCase() === 'time') || !!this.props.element?.ncwms;
         return (
             <Grid
                 fluid
@@ -305,6 +307,35 @@ export default class extends React.Component {
                                 <Message msgId="layerProperties.coalesceExclude.label" />{' '}<InfoPopover text={<Message msgId="layerProperties.coalesceExclude.tooltip" />} />
                             </Checkbox>
                         </FormGroup>
+                    </Col>
+                    {hasTimeDimension && (
+                        <Col xs={12}>
+                            <FormGroup>
+                                <label htmlFor="ms-ncwms-timeseries-type">
+                                    <Message msgId="layerProperties.ncwmsTimeSeries.label" />&nbsp;
+                                    <InfoPopover text={<Message msgId="layerProperties.ncwmsTimeSeries.tooltip" />} />
+                                </label>
+                                <Select
+                                    inputProps={{ id: 'ms-ncwms-timeseries-type' }}
+                                    key="ncwms-timeseries-dropdown"
+                                    className="ms-ncwms-timeseries-select"
+                                    clearable={false}
+                                    value={this.props.element?.ncwms?.mode || 'auto'}
+                                    options={[
+                                        { value: 'auto', label: <Message msgId="layerProperties.ncwmsTimeSeries.modes.auto" /> },
+                                        { value: 'enabled', label: <Message msgId="layerProperties.ncwmsTimeSeries.modes.enabled" /> },
+                                        { value: 'disabled', label: <Message msgId="layerProperties.ncwmsTimeSeries.modes.disabled" /> }
+                                    ]}
+                                    onChange={(option) => {
+                                        const mode = option?.value;
+                                        this.props.onChange('ncwms', mode === 'auto' ? undefined : { ...this.props.element?.ncwms, mode });
+                                    }}
+                                />
+                            </FormGroup>
+                        </Col>
+                    )}
+                    <Col xs={12}>
+                        <hr/>
                     </Col>
                     <div className={"legend-options"}>
                         <Col xs={12} className={"legend-label"}>

@@ -251,6 +251,7 @@ Details:
 - `credits`: includes the information to show in attribution.(`imageUrl`, `link`, `title`).
 - `singleTile`: By default, WMS is invoked using tiled requests. If you want to use a single tile request, you can set this property to `true`.
 - `tileSize`: defines the size of the tiles in pixels for tiled requests. It is a number and it can be `256` or `512`. Default is `256`.
+- `ncwms`: `{object}`: configuration for ncWMS time-series extraction, e.g. `{"mode": "auto"}` (supported modes: `'auto'` (default), `'enabled'`, `'disabled'`).
 
 ##### Fields
 

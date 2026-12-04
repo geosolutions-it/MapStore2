@@ -5,6 +5,9 @@
 The Timeline is a [MapStore](https://mapstore.geosolutionsgroup.com/mapstore/#/) tool for managing layers with a time dimension.
 It makes possible to observe the layers' evolution over time, to inspect the layer configuration at a specific time instant (or in a time range) and to view different layer configurations time by time dynamically through animations.<br>
 
+!!! Note
+    To query and plot a temporal profile for a specific clicked coordinate on time-enabled WMS coverage layers, see the [Time Series](time-series.md) tool.
+
 !!! Warning
     The Timeline tool currently works only with WMS layers from GeoServer where the [WMTS-Multidim extension](https://docs.geoserver.org/stable/en/user/community/wmts-multidimensional/index.html) is installed (WMS time values in WMS Capabilities is not supported yet). To use the MapStore Timeline at least **GeoServer 2.14.5** is required, but the recommended version is **GeoServer 2.15.2** to have a complete support for all of the features the Timeline tool can provide (e.g. the filter by viewport).
     From now on, the layers that the Timeline can manage will be addressed as *time layers*.
