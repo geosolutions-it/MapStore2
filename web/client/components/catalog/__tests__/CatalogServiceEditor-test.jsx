@@ -228,4 +228,27 @@ describe('Test CatalogServiceEditor', () => {
         TestUtils.Simulate.click(cancelBtn);
         expect(spyOnCancel.calls[1]).toBeFalsy();
     });
+    it('should render data-ms-id as html attribute on the native elements', () => {
+        ReactDOM.render(<CatalogServiceEditor
+            service={givenWmsService}
+            layerOptions={{tileSize: 256}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('select[data-ms-id="catalog-service-type"]')).toBeTruthy();
+        expect(document.querySelector('input[data-ms-id="catalog-service-title"]')).toBeTruthy();
+        expect(document.querySelector('input[data-ms-id="catalog-service-url"]')).toBeTruthy();
+        expect(document.querySelector('button[data-ms-id="catalog-save"]')).toBeTruthy();
+        expect(document.querySelector('button[data-ms-id="catalog-delete"]')).toBeTruthy();
+        expect(document.querySelector('button[data-ms-id="catalog-cancel"]')).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
+    it('should not render the delete button for a new service', () => {
+        ReactDOM.render(<CatalogServiceEditor
+            service={{...givenWmsService, isNew: true}}
+            layerOptions={{tileSize: 256}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('button[data-ms-id="catalog-save"]')).toBeTruthy();
+        expect(document.querySelector('[data-ms-id="catalog-delete"]')).toBe(null);
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });
