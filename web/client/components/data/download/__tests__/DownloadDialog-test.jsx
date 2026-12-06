@@ -84,4 +84,24 @@ describe('Test for DownloadDialog component', () => {
             done();
         }, 0);
     });
+    it('should render data-ms-id as html attribute on the native elements', () => {
+        const selectedLayer = {
+            type: 'wfs',
+            visibility: true,
+            id: 'mapstore:states__7',
+            search: {
+                url: 'http://u.r.l'
+            }
+        };
+        ReactDOM.render(<DownloadDialog enabled service="wps" mapLayer={selectedLayer} />, document.getElementById("container"));
+        const dialog = document.getElementById('mapstore-export');
+        expect(dialog).toBeTruthy();
+        // the custom Dialog component converts dataMsId into the data-ms-id attribute of its native div
+        expect(dialog.getAttribute('data-ms-id')).toBe('layer-download-dialog');
+        expect(dialog.querySelector('button[data-ms-id="layer-download-dialog-close"]')).toBeTruthy();
+        expect(dialog.querySelector('button[data-ms-id="layer-download-submit"]')).toBeTruthy();
+        expect(dialog.querySelector('input[data-ms-id="layer-download-format"]')).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

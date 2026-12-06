@@ -32,4 +32,13 @@ describe('TextOptions component', () => {
         const container = document.getElementById('container');
         expect(container).toExist();
     });
+    it('should render data-ms-id as html attribute on the native elements', () => {
+        ReactDOM.render(<TextOptions data={{ title: "Test Title", text: "Test Description / Text" }} />, document.getElementById("container"));
+        const titleInput = document.querySelector('input[data-ms-id="widget-text-title"]');
+        expect(titleInput).toExist();
+        expect(titleInput.value).toBe("Test Title");
+        expect(document.querySelector('div[data-ms-id="widget-text-description"]')).toExist();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });
