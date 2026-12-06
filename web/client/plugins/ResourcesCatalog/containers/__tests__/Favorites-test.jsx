@@ -126,4 +126,30 @@ describe('Favorites container', () => {
 
         Simulate.click(button);
     });
+
+    describe('data-ms-id', () => {
+        // the injected component receives the camelCase dataMsId prop and renders the html attribute
+        const Component = ({ dataMsId }) => (<button data-ms-id={dataMsId} />);
+        it('should pass dataMsId derived from cardMsIdPrefix to the component', () => {
+            ReactDOM.render(<Favorites
+                component={Component}
+                user={{ id: '10' }}
+                resource={{ id: '15' }}
+                cardMsIdPrefix="resource-card-15"
+            />, document.getElementById('container'));
+            expect(document.querySelector('button[data-ms-id="resource-card-15-favorite"]')).toBeTruthy();
+            // dataMsId on a native element would be rendered as the invalid attribute datamsid
+            expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+        });
+        it('should not pass dataMsId without cardMsIdPrefix', () => {
+            ReactDOM.render(<Favorites
+                component={Component}
+                user={{ id: '10' }}
+                resource={{ id: '15' }}
+            />, document.getElementById('container'));
+            expect(document.querySelector('button')).toBeTruthy();
+            expect(document.querySelector('[data-ms-id]')).toBe(null);
+            expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+        });
+    });
 });
