@@ -188,6 +188,36 @@ describe('map layout epics', () => {
         testEpic(updateMapLayoutEpic, 1, setControlProperty("drawer", "resizedWidth", 512), epicResult, state);
     });
 
+    it('tests drawer with a configured width', (done) => {
+        const epicResult = actions => {
+            try {
+                expect(actions.length).toBe(1);
+                expect(actions[0].type).toBe(UPDATE_MAP_LAYOUT);
+                expect(actions[0].layout.left).toBe(420);
+                expect(actions[0].layout.boundingMapRect.left).toBe(420);
+            } catch (e) {
+                done(e);
+            }
+            done();
+        };
+        const state = { controls: { drawer: { enabled: true, configuredWidth: 420 } } };
+        testEpic(updateMapLayoutEpic, 1, setControlProperty("drawer", "configuredWidth", 420), epicResult, state);
+    });
+
+    it('tests drawer dragged width wins over the configured width', (done) => {
+        const epicResult = actions => {
+            try {
+                expect(actions.length).toBe(1);
+                expect(actions[0].layout.boundingMapRect.left).toBe(512);
+            } catch (e) {
+                done(e);
+            }
+            done();
+        };
+        const state = { controls: { drawer: { enabled: true, configuredWidth: 420, resizedWidth: 512 } } };
+        testEpic(updateMapLayoutEpic, 1, setControlProperty("drawer", "resizedWidth", 512), epicResult, state);
+    });
+
     describe('tests layout updated for right panels', () => {
         const epicResult = (done, right = DEFAULT_PANEL_WIDTH) => actions => {
             try {
