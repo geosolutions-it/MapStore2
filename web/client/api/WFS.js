@@ -36,14 +36,35 @@ export const toDescribeURL = (url, typeName, version = '1.1.0') => {
             }
         });
 };
+// WFS 2.0 renames these KVP parameters
+const WFS2_PARAMS = {
+    typename: "typeNames",
+    maxfeatures: "count",
+    featureid: "resourceId"
+};
+const toWFS2Params = (params = {}) => Object.keys(params).reduce((acc, key) => ({
+    ...acc,
+    [WFS2_PARAMS[key.toLowerCase()] ?? key]: params[key]
+}), {});
+
 /**
  * Simple getFeature using http GET method with json format
  */
-export const getFeatureSimple = function(baseUrl, params) {
-    return axios.get(baseUrl + '?service=WFS&version=1.1.0&request=GetFeature', {
-        params: Object.assign({
-            outputFormat: "application/json"
-        }, params)
+export const getFeatureSimple = function(baseUrl, params, version) {
+    const wfs2 = isWFS2(version);
+    const parsed = wfs2 ? urlUtil.parse(getDefaultUrl(baseUrl), true) : undefined;
+    if (parsed) {
+        Object.keys(parsed.query).filter(key => ['service', 'version', 'request'].includes(key.toLowerCase()))
+            .forEach(key => delete parsed.query[key]);
+    }
+    const url = wfs2 ? urlUtil.format({
+        ...parsed,
+        search: undefined,
+        query: { ...parsed.query, service: 'WFS', version: toWFSRequestVersion(version), request: 'GetFeature' }
+    }) : baseUrl + '?service=WFS&version=1.1.0&request=GetFeature';
+    const requestParams = Object.assign({ outputFormat: "application/json" }, params);
+    return axios.get(url, {
+        params: wfs2 ? toWFS2Params(requestParams) : requestParams
     }).then((response) => {
         if (typeof response.data !== 'object') {
             return JSON.parse(response.data);
@@ -65,17 +86,6 @@ export const getCapabilitiesURL = (url, {version} = {}) => {
         })
     }));
 };
-
-// WFS 2.0 renames these KVP parameters
-const WFS2_PARAMS = {
-    typename: "typeNames",
-    maxfeatures: "count",
-    featureid: "resourceId"
-};
-const toWFS2Params = (params = {}) => Object.keys(params).reduce((acc, key) => ({
-    ...acc,
-    [WFS2_PARAMS[key.toLowerCase()] ?? key]: params[key]
-}), {});
 
 export const getFeatureURL = (url, typeName, { version = "1.1.0", ...params } = {}) => {
     const parsed = urlUtil.parse(getDefaultUrl(url), true);
