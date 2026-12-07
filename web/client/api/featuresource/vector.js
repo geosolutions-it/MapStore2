@@ -143,7 +143,8 @@ export const saveFeatures = (layer, { inserts = [], updates = {}, deletes = [] }
  * @param {object} layer the layer
  * @returns {string} the feature type name
  */
-export const getTypeName = (layer) => layer?.name ?? layer?.id;
+// the id, not the name: vector layers can share a name and the describe is cached by type name
+export const getTypeName = (layer) => layer?.id ?? layer?.name;
 
 /**
  * Capabilities of a vector layer. The features are filtered and edited in memory,

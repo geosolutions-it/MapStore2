@@ -48,6 +48,7 @@ describe('featuresource registry', () => {
         expect(getFeatureTypeName({type: 'wfs', name: 'topp:states'})).toBe('topp:states');
         expect(getFeatureTypeName({type: 'wms', name: 'states', search: {type: 'wfs', typeName: 'topp:states'}})).toBe('topp:states');
         expect(getFeatureTypeName({type: 'wms', name: 'states', search: {type: 'wfs'}})).toBe('states');
+        expect(getFeatureTypeName({type: 'vector', id: 'layer-01', name: 'my file'})).toBe('layer-01');
         expect(getFeatureTypeName({type: 'vector', name: 'my file'})).toBe('my file');
     });
     it('getFeatureTypeName of an unregistered type falls back to the layer name', () => {
