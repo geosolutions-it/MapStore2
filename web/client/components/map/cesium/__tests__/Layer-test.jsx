@@ -28,6 +28,7 @@ import '../plugins/ElevationLayer';
 import '../plugins/ArcGISLayer';
 import '../plugins/ArcGISFeatureLayer';
 import '../plugins/ModelLayer';
+import '../plugins/FlatGeobufLayer';
 
 import {setStore} from '../../../../utils/SecurityUtils';
 import ConfigUtils from '../../../../utils/ConfigUtils';
@@ -1705,7 +1706,6 @@ describe('Cesium layer', () => {
         expect(cmp.layer.styledFeatures._queryable).toBe(true);
         expect(cmp.layer.detached).toBe(true);
     });
-<<<<<<< HEAD
     it('does not request features after a wfs layer with the bbox strategy is removed', (done) => {
         mockAxios.onPost('/ows').reply(200, { type: 'FeatureCollection', features: [] });
         map.camera.setView({
@@ -1735,7 +1735,7 @@ describe('Cesium layer', () => {
                 done(e);
             }
         }, 500);
-=======
+    });
     ['qgis', 'no-vendor'].forEach(serverType => {
         ['all', 'bbox'].forEach(strategy => {
             it(`uses standard WFS filters for ${serverType} with the ${strategy} strategy`, async() => {
@@ -1769,7 +1769,6 @@ describe('Cesium layer', () => {
                 expect(mockAxios.history.get.length).toBe(0);
             });
         });
->>>>>>> cacb8452d (#13144 Support buffer value in identify requests for QGIS layer types (#13147))
     });
     it('recreates a wfs layer when its URL changes', () => {
         const options = {
