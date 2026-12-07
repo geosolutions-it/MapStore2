@@ -123,6 +123,10 @@
       "noIdentifyView": "Aucune vue d'identification n'est configurée, le format des Paramètres de la carte est utilisé.",
       "disableIdentify": "Désactiver l'identification",
       "addIdentifyView": "Ajouter une nouvelle vue d'identification",
+      "htmlFrame": "Afficher comme une page séparée",
+      "htmlFrameTheme": "Appliquer le thème MapStore",
+      "htmlFrameThemeHelp": "La page séparée ne reçoit pas les styles de MapStore. Activez cette option si la page en dépend, par exemple pour des boutons, des icônes ou des tableaux utilisant les classes MapStore, afin de conserver la même apparence et le même style que MapStore.",
+      "htmlFrameHelp": "Affiche la page telle que le serveur l'envoie, en conservant ses styles et scripts. La page s'exécute séparément de la carte et ne peut pas interagir avec elle.",
       "featureInfoFormatLbl": "Information, format de la réponse",
       "featureInfoRequestOptions": {
         "title": "Options de requête",
