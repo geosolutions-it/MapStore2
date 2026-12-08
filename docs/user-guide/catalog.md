@@ -82,6 +82,8 @@ The content of Advanced settings depends on the catalog type, but some options a
 
 * *Show preview* that can show/hide layers thumbnails in Catalog
 
+For a **WFS** catalog service, **WFS version** lets the user select *WFS 2.0.0* or *WFS 1.1.0* for layers added from that service. The default, *Detect from the service*, detects the highest supported version. A layer's version can also be changed later in [Layer Settings](layer-settings.md#general-information).
+
 ## Catalog Types
 
 ### CSW Catalog

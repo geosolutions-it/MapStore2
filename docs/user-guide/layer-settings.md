@@ -44,6 +44,8 @@ In this page it is possible to:
 
 * Set the layer **Group**
 
+* Set the **WFS version** for a WFS layer or a WMS layer with a linked WFS service. Choose *WFS 2.0.0* or *WFS 1.1.0*, or leave *Default (WFS 1.1.0, legacy requests)* to retain the existing request behavior. Use the button beside the selector to detect a supported version from the service. The setting is saved with the map and controls WFS requests; a WMS layer's WMS version is separate.
+
 * Configure the **Tooltip** that appears moving the cursor over the layer's item in TOC. In this case the user can decide that the *Title*, the *Description*, both or nothing will be displayed. Moreover you can set the *Placement* of the tooltip, choosing between *Top*, *Right* or *Bottom*:
 
 <img src="../img/layer-settings/tooltip_options.jpg" class="ms-docimage"  style="max-width:400px;"/>
