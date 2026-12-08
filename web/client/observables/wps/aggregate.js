@@ -19,7 +19,7 @@ import { executeProcessXML, executeProcess } from './execute';
 
 export const aggregateXML = ({featureType, aggregationAttribute, classificationAttribute = [], groupByAttributes = [], aggregateFunction, viewParams, filter = ""}) => {
     // a FES 2.0 filter, from a layer on WFS 2.0.0, needs a WFS 2.0.0 request that declares its namespaces
-    const getFeature = filter.indexOf('<fes:') >= 0
+    const getFeature = typeof filter === 'string' && filter.indexOf('<fes:') >= 0
         ? `<wfs:GetFeature ${viewParams ? `viewParams="${viewParams}"` : ""} service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">` +
             `<wfs:Query typeNames="${featureType}">${filter}</wfs:Query></wfs:GetFeature>`
         : `<wfs:GetFeature ${viewParams ? `viewParams="${viewParams}"` : ""} outputFormat="GML2" service="WFS" version="1.0.0">` +
