@@ -10,9 +10,15 @@ import expect from 'expect';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import ReactTestUtils from 'react-dom/test-utils';
-import { Responsive } from 'react-grid-layout';
 
 import WidgetsView from '../WidgetsView';
+
+// the grid is a function component, test utils can only find a class
+class GridStub extends React.Component {
+    render() {
+        return <div className="grid-stub">{this.props.children}</div>;
+    }
+}
 
 const dummyWidget = {
     title: "TEST",
@@ -145,6 +151,28 @@ describe('WidgetsView component', () => {
         const el = container.querySelector('.react-grid-item');
         expect(el).toExist();
     });
+    it('remounts the grid when the layout mode changes', () => {
+        const container = document.getElementById('container');
+        let mountCount = 0;
+        class TestGrid extends React.Component {
+            componentDidMount() {
+                mountCount++;
+            }
+            render() {
+                return <div>{this.props.children}</div>;
+            }
+        }
+        const render = single => ReactDOM.render(<WidgetsView
+            gridKey={single ? 'single' : 'desktop'}
+            gridComponent={TestGrid}
+        />, container);
+        render(false);
+        expect(mountCount).toBe(1);
+        render(true);
+        expect(mountCount).toBe(2);
+        render(false);
+        expect(mountCount).toBe(3);
+    });
     it('statics widgets', () => {
         ReactDOM.render(<WidgetsView layouts={{ md: [{ i: dummyWidget.id, w: 1, h: 1, x: 1, y: 1 }] }} widgets={[{...dummyWidget, dataGrid: {"static": true, w: 1, h: 1, x: 1, y: 1 }}]} />, document.getElementById("container"));
         const container = document.getElementById('container');
@@ -179,6 +207,7 @@ describe('WidgetsView component', () => {
                 layouts={layouts}
                 maximized={maximized}
                 onLayoutChange={onLayoutChange}
+                gridComponent={GridStub}
             />,
             document.getElementById("container")
         );
@@ -186,7 +215,7 @@ describe('WidgetsView component', () => {
         let component = render({
             widget: [widget, { id: 'other-view-widget', layoutId: 'view-2' }]
         });
-        let grid = ReactTestUtils.findRenderedComponentWithType(component, Responsive);
+        let grid = ReactTestUtils.findRenderedComponentWithType(component, GridStub);
         expect(grid.props.layouts.xxs.length).toBe(1);
         expect(grid.props.layouts.xxs[0]).toEqual({
             i: widget.id,
@@ -202,9 +231,36 @@ describe('WidgetsView component', () => {
         expect(layouts).toEqual(originalLayouts);
 
         component = render({});
-        grid = ReactTestUtils.findRenderedComponentWithType(component, Responsive);
+        grid = ReactTestUtils.findRenderedComponentWithType(component, GridStub);
         expect(grid.props.onLayoutChange).toBe(onLayoutChange);
         expect(grid.props.layouts.md[0].x).toBe(2);
         expect(grid.props.layouts.md[0].y).toBe(3);
+    });
+    it('remounts GridComponent on maximize state change to reset layout state', () => {
+        let mountCount = 0;
+        class TestComponent extends React.Component {
+            componentDidMount() {
+                mountCount++;
+            }
+            render() {
+                return <div className="test-grid">{this.props.children}</div>;
+            }
+        }
+        const widget = { ...dummyWidget };
+        const render = (maximized) => ReactDOM.render(
+            <WidgetsView
+                id="test-grid"
+                widgets={[widget]}
+                maximized={maximized}
+                gridComponent={TestComponent}
+            />,
+            document.getElementById("container")
+        );
+
+        render({});
+        expect(mountCount).toBe(1);
+
+        render({ widget });
+        expect(mountCount).toBe(2);
     });
 });

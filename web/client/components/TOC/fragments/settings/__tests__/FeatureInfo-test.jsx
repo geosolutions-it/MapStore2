@@ -175,6 +175,58 @@ describe("test FeatureInfo", () => {
         });
         component.updateFeatureInfo(false, component.getViews());
     });
+    describe('HTML frame option', () => {
+        const element = {
+            featureInfo: {
+                views: [
+                    { id: 'html-view', title: 'Html', type: 'HTML' },
+                    { id: 'text-view', title: 'Text', type: 'TEXT' }
+                ]
+            }
+        };
+        const editButton = (viewId) => document.querySelector(`[data-id="feature-info-view-${viewId}"] .ms-feature-info-view-edit`);
+
+        it('is edited from the pencil of HTML views and saves htmlFrame on the view', done => {
+            getFeatureInfoInstance({
+                element,
+                formatCards,
+                defaultInfoFormat,
+                onChange: (key, value) => {
+                    expect(key).toBe('featureInfo');
+                    expect(value.views).toEqual([
+                        { id: 'html-view', title: 'Html', type: 'HTML', htmlFrame: true },
+                        { id: 'text-view', title: 'Text', type: 'TEXT' }
+                    ]);
+                    done();
+                }
+            });
+            expect(editButton('text-view').disabled).toBe(true);
+            expect(document.querySelectorAll('.ms-feature-info-view-html-frame').length).toBe(0);
+            TestUtils.Simulate.click(editButton('html-view'));
+            const options = document.querySelectorAll('.ms-feature-info-view-html-frame input[type="checkbox"]');
+            expect(options.length).toBe(1);
+            expect(options[0].checked).toBe(false);
+            TestUtils.Simulate.change(options[0], { target: { checked: true } });
+        });
+
+        it('saves the Apply MapStore theme option for an HTML view', done => {
+            getFeatureInfoInstance({
+                element: { featureInfo: { views: [{ id: 'html-view', title: 'Html', type: 'HTML', htmlFrame: true }] } },
+                formatCards,
+                defaultInfoFormat,
+                onChange: (key, value) => {
+                    expect(key).toBe('featureInfo');
+                    expect(value.views[0].applyMapstoreTheme).toBe(true);
+                    done();
+                }
+            });
+            TestUtils.Simulate.click(editButton('html-view'));
+            const option = document.querySelector('.ms-feature-info-view-apply-mapstore-theme input[type="checkbox"]');
+            expect(option.checked).toBe(false);
+            TestUtils.Simulate.change(option, { target: { checked: true } });
+        });
+    });
+
     it('test rendering with supported infoFormats from layer props', () => {
         const component = getFeatureInfoInstance({element: {infoFormats: ["text/html", "text/plain"]}, formatCards, defaultInfoFormat});
         expect(component.getTypeOptions()).toEqual(['TEXT', 'HTML']);
@@ -250,14 +302,47 @@ describe("test FeatureInfo", () => {
         TestUtils.Simulate.change(document.querySelector('[data-qa="feature-info-max-items"]'), {target: {value: "25"}});
     });
 
-    it('test WMS feature info buffer option is hidden when server type is No Vendor', () => {
-        ReactDOM.render(<FeatureInfo
-            element={{type: "wms", serverType: "no-vendor"}}
+    it('test WMS feature info buffer is editable for QGIS and preserves existing configuration', () => {
+        const onChange = expect.createSpy();
+        ReactDOM.render(<DndFeatureInfo
+            element={{
+                type: "wms",
+                serverType: "qgis",
+                featureInfo: { maxItems: 25, format: "TEXT" }
+            }}
+            onChange={onChange}
             formatCards={formatCards}
             defaultInfoFormat={defaultInfoFormat} />, document.getElementById("container"));
-        expect(document.querySelector('[data-qa="feature-info-max-items"]')).toBeTruthy();
-        expect(document.querySelector('[data-qa="feature-info-max-items"]').value).toBe('10');
+        expect(document.querySelector('[data-qa="feature-info-max-items"]').value).toBe('25');
+        const bufferInput = document.querySelector('[data-qa="feature-info-buffer"]');
+        expect(bufferInput).toBeTruthy();
+        expect(bufferInput.value).toBe('');
+        expect(bufferInput.min).toBe('0');
+        expect(bufferInput.max).toBe('1000');
+        TestUtils.Simulate.change(bufferInput, {target: {value: "5"}});
+        expect(onChange.calls[0].arguments).toEqual(['featureInfo', { maxItems: 25, format: "TEXT", buffer: 5 }]);
+    });
+
+    it('hides Buffer for No Vendor services', () => {
+        ReactDOM.render(<FeatureInfo
+            element={{ type: 'wms', serverType: 'no-vendor', featureInfo: { buffer: 5 } }}
+            formatCards={formatCards}
+            defaultInfoFormat={defaultInfoFormat}/>, document.getElementById('container'));
+        expect(document.querySelector('[data-qa="feature-info-max-items"]')).toExist();
         expect(document.querySelector('[data-qa="feature-info-buffer"]')).toNotExist();
+    });
+
+    [undefined, 'geoserver', 'qgis', 'no-vendor'].forEach(serverType => {
+        it(`does not fetch capabilities when infoFormats are saved for ${serverType || 'default'} layers`, async() => {
+            const onChange = expect.createSpy();
+            ReactDOM.render(<FeatureInfo
+                element={{ type: 'wms', url: '/ows', serverType, infoFormats: ['text/html'], featureInfo: { buffer: 5 } }}
+                onChange={onChange}/>, document.getElementById('container'));
+            await new Promise(resolve => setTimeout(resolve));
+            expect(mockAxios.history.get.length).toBe(0);
+            expect(onChange).toNotHaveBeenCalled();
+            expect(!!document.querySelector('[data-qa="feature-info-buffer"]')).toBe(serverType !== 'no-vendor');
+        });
     });
 
     it('test WMS feature info buffer is clamped to the maximum immediately', done => {

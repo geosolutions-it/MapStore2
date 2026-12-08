@@ -85,6 +85,11 @@ Here the user can choose:
 
 * The text to be inserted as **tooltip** in the **Service Menu** is visible by moving the mouse over the search service
 
+* The **Request CRS** defines the coordinate reference system used to request feature geometries from the WFS service. By default, `EPSG:4326` is used, but users can select another registered fixed CRS or choose *Map CRS* to use the current map projection.
+
+!!! Warning
+    When the map projection changes, any active search involving a service configured with *Map CRS* is cleared, including its results, nested selections, and highlighting. This also applies to searches that combine services configured with fixed CRS and *Map CRS*. Searches involving only services configured with a fixed CRS retain their results.
+
 After the <img src="../img/button/save-update-button.jpg" class="ms-docbutton"/> it is possible to see the custom WFS search service inside the *Available services* list:
 
 <img src="../img/menu-bar/wfs-services-list.jpg" class="ms-docimage"  style="max-width:500px;"/>
@@ -179,9 +184,9 @@ In particular, with these options it is possible to:
 
 * Perform a [Measure](measure.md) on the map by clicking the <img src="../img/button/measurament.jpg" class="ms-docbutton"/> button
 
-* Access the map **Settings** by clicking the <img src="../img/button/settings2.jpg" class="ms-docbutton"/> button, where the user can change the current **Language** and select the [Identify](navigation-toolbar.md#identify-tool) options
+* Access the map **Settings**, by clicking the <img src="../img/button/settings2.jpg" class="ms-docbutton"/> button, to configure the general map options. **Combine WMS requests (coalesce)** loads adjacent WMS layers from the same service with a single request instead of one per layer, which speeds up map loading; **Information sheet format** sets the general default format of the [Identify](identify.md) results (*TEXT*, *HTML* or *PROPERTIES*), and **Trigger event for the display of the information sheet** sets whether Identify runs on mouse *Click* or *Hover*.
 
-<img src="../img/menu-bar/settings-panel.jpg" class="ms-docimage" style="max-width:400px;"/>
+<img src="../img/menu-bar/settings-panel.jpg" class="ms-docimage" style="max-width:600px;"/>
 
 !!!Note
     When the [3D navigation](navigation-toolbar.md#3d-navigation) is enabled, opening the **Settings** panel, the editor is allowed to configure some options related to the *Cesium viewer*.

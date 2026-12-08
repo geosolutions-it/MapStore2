@@ -91,6 +91,7 @@ compose(
             return {
                 backgroundSelectorOffset,
                 isSingleWidgetLayout,
+                gridKey: isSingleWidgetLayout ? 'single' : 'desktop',
                 viewWidth,
                 rightOffset,
                 leftOffset,
@@ -168,6 +169,8 @@ compose(
             return {
                 ...commonProps,
                 ...defaultLayoutProps,
+                // the map does not scroll, so the grid has to end where the visible area ends
+                maxRows: rowsCount,
                 rowHeight: rowHeight || rowHeightRecalculated,
                 breakpoints: { md: 0 },
                 style: { ...baseStyle, height: baseHeight }
@@ -273,6 +276,7 @@ compose(
                                     ...(layouts.xxs.map(el => ({...el, h: 1, w: 1, x: 0, y: 0})))
                                 ]
                             },
+                            onLayoutChange: () => {},
                             widgets: [widget]
                         };
                     }

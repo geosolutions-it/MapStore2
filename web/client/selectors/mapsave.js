@@ -25,6 +25,8 @@ import { backgroundListSelector } from '../selectors/backgroundselector';
 import { textSearchConfigSelector, bookmarkSearchConfigSelector } from './searchconfig';
 import { customAttributesSettingsSelector } from "./featuregrid";
 import { dynamicProjectionDefsSelector } from './projections';
+import { stripWidgetsLayerVersions } from '../utils/LayerRefreshUtils';
+import { autoRefreshConfigSelector } from './autorefresh';
 
 const customSaveHandlers = {};
 
@@ -40,12 +42,13 @@ export const getRegisterHandlers = () => {
 };
 
 export const basicMapOptionsToSaveSelector = createStructuredSelector({
+    autoRefresh: autoRefreshConfigSelector,
     catalogServices: createStructuredSelector({
         services: servicesSelector,
         selectedService: selectedServiceSelector
     }),
     widgetsConfig: createStructuredSelector({
-        widgets: getFloatingWidgets,
+        widgets: createSelector(getFloatingWidgets, stripWidgetsLayerVersions),
         layouts: getFloatingWidgetsLayout,
         collapsed: getCollapsedState
     }),

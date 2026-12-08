@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { addRefreshParameter } from '../../../../utils/LayerRefreshUtils';
 import Layers from '../../../../utils/openlayers/Layers';
 import isEqual from 'lodash/isEqual';
 import get from 'lodash/get';
@@ -15,20 +16,20 @@ import TileLayer from 'ol/layer/WebGLTile.js';
 import { isProjectionAvailable } from '../../../../utils/ProjectionUtils';
 import { getRequestConfigurationByUrl } from '../../../../utils/SecurityUtils';
 import { updateUrlParams } from '../../../../utils/URLUtils';
+import { isGlobalCOG } from '../../../../utils/cog/LayerUtils';
 
 function getSource(options) {
     let sources = [];
     let sourceOptions = {};
     if (options.sources && options.sources.length > 0) {
-        const firstSource = options.sources[0];
-        const {headers, params} = getRequestConfigurationByUrl(firstSource.url, null, options.security?.sourceId);
+        const {headers, params} = getRequestConfigurationByUrl(options.sources.map(source => source.url), null, options.security?.sourceId);
         if (headers) {
             sourceOptions.headers = headers;
         }
         sources = options.sources.map((source) => {
             return {
                 ...source,
-                url: updateUrlParams(source.url, params)
+                url: addRefreshParameter(updateUrlParams(source.url, params), options._v_)
             };
         });
     }
@@ -36,7 +37,7 @@ function getSource(options) {
         convertToRGB: 'auto', // CMYK, YCbCr, CIELab, and ICCLab images will automatically be converted to RGB
         sourceOptions,
         sources,
-        wrapX: true
+        wrapX: isGlobalCOG(options?.sourceMetadata) // enable wrapX only in case of global coverage COGs to avoid #13064
     });
 }
 
@@ -74,6 +75,7 @@ Layers.registerType('cog', {
         if (newOptions.srs !== oldOptions.srs
             || !isEqual(newOptions.style, oldOptions.style)
             || !isEqual(newOptions.security, oldOptions.security)
+            || newOptions._v_ !== oldOptions._v_
             || !isEqual(newOptions.sources, oldOptions.sources) // min/max source data value can change
             || !isEqual(oldOptions.requestRuleRefreshHash, newOptions.requestRuleRefreshHash)
         ) {

@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import toBbox from 'turf-bbox';
+import toBbox from '@turf/bbox';
 import { v1 as uuidv1 } from 'uuid';
 import isString from 'lodash/isString';
 import isObject from 'lodash/isObject';
@@ -300,6 +300,16 @@ export const extractTileMatrixFromSources = (sources, layer) => {
     const newTileMatrixOptions = updateAvailableTileMatrixSetsOptions((tileMatrixSet && matrixIds) ? { tileMatrixSet, matrixIds } : {});
     return newTileMatrixOptions;
 };
+
+/**
+ * Restores inline tile matrix definitions for layers using the map sources.
+ * @param {object} sources sources from a saved map configuration
+ * @param {object[]} layers map layers
+ * @return {object[]} layers with tile matrix definitions, or the original layers when sources are absent
+ */
+export const addTileMatrixFromSourcesToLayers = (sources, layers) => sources && layers
+    ? layers.map(layer => ({ ...layer, ...extractTileMatrixFromSources(sources, { ...layer }) }))
+    : layers;
 
 /**
  * It extracts tile matrix set from layers and add them to sources map object
@@ -687,15 +697,17 @@ export const geoJSONToLayer = (geoJSON, id) => {
         id,
         name: geoJSON.fileName,
         hideLoading: true,
-        bbox: {
-            bounds: {
-                minx: bbox[0],
-                miny: bbox[1],
-                maxx: bbox[2],
-                maxy: bbox[3]
-            },
-            crs: "EPSG:4326"
-        },
+        ...(bbox.every(Number.isFinite) && {
+            bbox: {
+                bounds: {
+                    minx: bbox[0],
+                    miny: bbox[1],
+                    maxx: bbox[2],
+                    maxy: bbox[3]
+                },
+                crs: "EPSG:4326"
+            }
+        }),
         features,
         ...(['geostyler'].includes(geoJSON?.style?.format) && geoJSON?.style?.body && {
             style: geoJSON.style
@@ -755,7 +767,8 @@ export const saveLayer = (layer) => {
         legendOptions: layer.legendOptions,
         tileSize: layer.tileSize,
         version: layer.version,
-        expanded: layer.expanded || false
+        expanded: layer.expanded || false,
+        ...(layer.autoRefreshInterval !== undefined ? { autoRefreshInterval: layer.autoRefreshInterval } : {})
     },
     layer?.enableInteractiveLegend !== undefined ? { enableInteractiveLegend: layer?.enableInteractiveLegend } : {},
     layer?.enableDynamicLegend !== undefined ? { enableDynamicLegend: layer?.enableDynamicLegend } : {},
@@ -785,13 +798,22 @@ export const saveLayer = (layer) => {
 };
 
 /**
- * constants to specify whether we can use some geoserver vendor extensions of if they
- * should rather be avoided
+ * Server types used to select supported vendor extensions.
 */
 export const ServerTypes = {
     GEOSERVER: 'geoserver',
+    QGIS: 'qgis',
     NO_VENDOR: 'no-vendor'
 };
+
+/**
+ * Checks whether a layer supports GeoServer vendor extensions.
+ * An omitted server type defaults to GeoServer for backward compatibility.
+ * @param {object} layer the layer configuration
+ * @returns {boolean} true for GeoServer or an undefined server type
+ */
+export const isGeoServer = (layer = {}) =>
+    layer?.serverType === undefined || layer.serverType === ServerTypes.GEOSERVER;
 
 /**
  * default initial constant regex rule for searching for a /geoserver/ string in a url
@@ -916,8 +938,8 @@ export const setCustomUtils = (type, fun) => {
 
 export const getAuthenticationParam = options => {
     const urls = getURLs(isArray(options.url) ? options.url : [options.url]);
-    // Use first URL since all URLs in array should have same auth config
-    return addAuthenticationParameter(urls[0] || '', {}, options.securityToken, options.security?.sourceId);
+    // the layer shares one request configuration, so the rule must apply to all of its URLs
+    return addAuthenticationParameter(urls, {}, options.securityToken, options.security?.sourceId);
 };
 /**
  * Removes google backgrounds and select an alternative one as visible
@@ -1018,7 +1040,7 @@ export const removeWorkspace = (layer) => {
  * @param {layer} the layer object
  */
 export const getWMSVendorParams = (layer) =>  {
-    if (layer?.serverType === ServerTypes.NO_VENDOR) {
+    if (!isGeoServer(layer)) {
         return {};
     }
     return { TILED: layer.singleTile ? false : (!isNil(layer.tiled) ? layer.tiled : true)};

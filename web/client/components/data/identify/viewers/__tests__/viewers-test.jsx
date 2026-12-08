@@ -11,6 +11,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 
 import HTMLViewer from '../HTMLViewer';
+import { HTML_FRAME_SANDBOX } from '../../../../misc/SandboxedHtmlFrame';
 import JSONViewer from '../JSONViewer';
 import TemplateViewer from '../TemplateViewer';
 import TextViewer from '../TextViewer';
@@ -44,11 +45,11 @@ describe('Identity Viewers', () => {
         const cmpDom = ReactDOM.findDOMNode(cmp);
         expect(cmpDom).toExist();
 
-        // content is rendered inside a shadow root, so it is not reachable via the
-        // host's normal DOM queries — query the shadow root instead.
+        // content is rendered inside a shadow root nested in the one of the host, so it is
+        // not reachable via the host's normal DOM queries — query that shadow root instead.
         expect(cmpDom.getElementsByClassName("testclass").length).toBe(0);
         expect(cmpDom.shadowRoot).toExist();
-        expect(cmpDom.shadowRoot.querySelectorAll(".testclass").length).toBe(1);
+        expect(cmpDom.shadowRoot.firstElementChild.shadowRoot.querySelectorAll(".testclass").length).toBe(1);
     });
 
     it('HTMLViewer scopes the response <style> block inside the shadow root', () => {
@@ -56,15 +57,47 @@ describe('Identity Viewers', () => {
         const cmp = ReactDOM.render(<HTMLViewer response={response} />, document.getElementById("container"));
         const cmpDom = ReactDOM.findDOMNode(cmp);
         expect(cmpDom.shadowRoot).toExist();
+        const fragmentRoot = cmpDom.shadowRoot.firstElementChild.shadowRoot;
         // <style> preserved (regression #12618) but confined to the shadow root
-        expect(cmpDom.shadowRoot.querySelector("style")).toExist();
-        expect(cmpDom.shadowRoot.querySelector("table.featureInfo")).toExist();
+        expect(fragmentRoot.querySelector("style")).toExist();
+        expect(fragmentRoot.querySelector("table.featureInfo")).toExist();
         // and it does NOT leak into the main document (light DOM has no style,
         // and no document stylesheet carries the WMS rule)
         expect(cmpDom.querySelector("style")).toNotExist();
         const leaked = Array.from(document.querySelectorAll("style"))
             .some((s) => s.textContent.indexOf("table.featureInfo") !== -1);
         expect(leaked).toBe(false);
+    });
+
+    describe('HTMLViewer frame rendering', () => {
+        const RESPONSE = '<html><head><style>@import url("https://example.com/a.css");</style></head>'
+            + '<body><button onclick="run()">Run</button></body></html>';
+        const render = (layer) => ReactDOM.findDOMNode(ReactDOM.render(<HTMLViewer response={RESPONSE} layer={layer} />, document.getElementById("container")));
+
+        it('renders the whole response in a sandboxed frame when the view asks for it', () => {
+            render({ featureInfo: { format: 'HTML', htmlFrame: true } });
+            const frame = document.querySelector('#container iframe');
+            expect(frame).toExist();
+            expect(frame.getAttribute('sandbox')).toBe(HTML_FRAME_SANDBOX);
+            expect(frame.getAttribute('title')).toBe('identifyTitle');
+            const doc = new DOMParser().parseFromString(frame.getAttribute('srcdoc'), 'text/html');
+            expect(doc.querySelector('style').textContent).toContain('@import');
+            expect(doc.querySelector('button').getAttribute('onclick')).toBe('run()');
+            expect(document.querySelector('#container button')).toNotExist();
+        });
+
+        it('sanitizes the response when the view does not ask for the frame', () => {
+            const host = render({ featureInfo: { format: 'HTML' } });
+            expect(document.querySelector('#container iframe')).toNotExist();
+            expect(host.shadowRoot.querySelector('button')).toNotExist();
+            expect(host.shadowRoot.innerHTML).toNotContain('@import');
+        });
+
+        it('requires the exact value true', () => {
+            const host = render({ featureInfo: { format: 'HTML', htmlFrame: 'true' } });
+            expect(document.querySelector('#container iframe')).toNotExist();
+            expect(host.shadowRoot).toExist();
+        });
     });
 
     it('test TextViewer', () => {
