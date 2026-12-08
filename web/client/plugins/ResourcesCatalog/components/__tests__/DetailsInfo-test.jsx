@@ -223,6 +223,7 @@ describe('DetailsInfo component', () => {
                 expect(document.querySelector('[data-ms-id="custom-tab"]').innerText).toBe('Info2');
                 expect(document.querySelector('[data-ms-id="resource-details-name"]').innerText).toBe('Resource Name');
                 expect(document.querySelector('[data-ms-id="resource-details-link"]').tagName).toBe('A');
+                expect(document.querySelector('[data-ms-id="resource-details-tab-info-content"] [data-ms-id="resource-details-fields"]').tagName).toBe('DIV');
                 expect(document.querySelector('[datamsid]')).toBe(null);
                 done();
             })

@@ -45,6 +45,16 @@ describe('MetadataExplorer Plugin', () => {
         expect(actions.length).toBeTruthy();
         expect(actions.map(a => a.type).includes("CATALOG:CATALOG_CLOSE")).toBeTruthy();
     });
+    it('renders the catalog panel with the data-ms-id attribute', () => {
+        const { Plugin } = getPluginForTest(MetadataExplorerPlugin, { controls: { metadataexplorer: { enabled: true } } });
+        ReactDOM.render(<Plugin/>, document.getElementById("container"));
+        const panels = document.querySelectorAll('[data-ms-id="catalog-panel"]');
+        expect(panels.length).toBe(1);
+        expect(panels[0].tagName).toBe('DIV');
+        expect(panels[0].className).toContain('panel');
+        // dataMsId on the react-bootstrap Panel would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
     it('renders the TOC add layer button with the data-ms-id attribute', () => {
         const { Component: AddLayerButton } = MetadataExplorerPlugin.MetadataExplorerPlugin.TOC;
         ReactDOM.render(
