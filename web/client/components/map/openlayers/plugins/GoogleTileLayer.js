@@ -8,6 +8,7 @@
 
 import TileLayer from 'ol/layer/Tile';
 import Google from 'ol/source/Google';
+import TileImage from 'ol/source/TileImage';
 
 import Layers from '../../../../utils/openlayers/Layers';
 import {
@@ -21,7 +22,10 @@ import googleOnNonWhiteLogo from '../../cesium/img/google_on_non_white_hdpi.png'
 /**
  * Background layer based on the Google Map Tiles API (`ol/source/Google`).
  * The source manages the session token (creation and renewal) and the viewport attributions.
- * The session is requested only when the layer is visible, to avoid requests for hidden backgrounds.
+ * The session is requested only when the layer is visible, to avoid requests for hidden backgrounds:
+ * hidden layers use an empty placeholder source, because openlayers/Layer.jsx needs a source to listen the loading events.
+ * When the layer becomes visible or the session options change, `update` returns a new layer,
+ * so openlayers/Layer.jsx replaces it and listens the events of the new source.
  */
 
 const isVisible = (options) => options.visibility !== false;
@@ -75,6 +79,15 @@ export const createSource = (options) => {
     return source;
 };
 
+// empty source for hidden layers, it does not request any tile
+const createPlaceholderSource = () => {
+    const source = new TileImage({});
+    source.set('googlePlaceholder', true);
+    return source;
+};
+
+const isPlaceholder = (layer) => !!layer?.getSource()?.get('googlePlaceholder');
+
 const disposeSource = (layer) => {
     const source = layer && layer.getSource();
     if (source) {
@@ -82,33 +95,33 @@ const disposeSource = (layer) => {
     }
 };
 
-Layers.registerType('googletile', {
-    create: (options) => {
-        if (!getGoogleMapTilesAPIKey()) {
-            console.error('Google Map Tiles layer: missing API key, set apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
-            if (options.onError) {
-                options.onError();
-            }
-            return null;
+const createLayer = (options) => {
+    if (!getGoogleMapTilesAPIKey()) {
+        console.error('Google Map Tiles layer: missing API key, set apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
+        if (options.onError) {
+            options.onError();
         }
-        return new TileLayer({
-            msId: options.id,
-            opacity: options.opacity !== undefined ? options.opacity : 1,
-            visible: isVisible(options),
-            zIndex: options.zIndex,
-            // the source (and so the session) is created only for visible layers
-            source: isVisible(options) ? createSource(options) : null,
-            minResolution: options.minResolution,
-            maxResolution: options.maxResolution
-        });
-    },
+        return null;
+    }
+    return new TileLayer({
+        msId: options.id,
+        opacity: options.opacity !== undefined ? options.opacity : 1,
+        visible: isVisible(options),
+        zIndex: options.zIndex,
+        // the Google source (and so the session) is created only for visible layers
+        source: isVisible(options) ? createSource(options) : createPlaceholderSource(),
+        minResolution: options.minResolution,
+        maxResolution: options.maxResolution
+    });
+};
+
+Layers.registerType('googletile', {
+    create: createLayer,
     update: (layer, newOptions, oldOptions) => {
-        const source = layer.getSource();
-        if (source && isSessionChanged(newOptions, oldOptions)) {
+        const placeholder = isPlaceholder(layer);
+        if (placeholder && isVisible(newOptions) || !placeholder && isSessionChanged(newOptions, oldOptions)) {
             disposeSource(layer);
-            layer.setSource(isVisible(newOptions) ? createSource(newOptions) : null);
-        } else if (!source && isVisible(newOptions)) {
-            layer.setSource(createSource(newOptions));
+            return createLayer(newOptions);
         }
         if (oldOptions.minResolution !== newOptions.minResolution) {
             layer.setMinResolution(newOptions.minResolution === undefined ? 0 : newOptions.minResolution);
