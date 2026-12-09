@@ -8,10 +8,12 @@
 
 import isEqual from 'lodash/isEqual';
 import isNil from 'lodash/isNil';
+import isString from 'lodash/isString';
 import omitBy from 'lodash/omitBy';
 
 import axios from '../libs/ajax';
 import { getConfigProp } from './ConfigUtils';
+import { getRequestConfigurationByUrl } from './SecurityUtils';
 
 /**
  * Utilities shared by the `googletile` layer plugins (Google Map Tiles API)
@@ -38,14 +40,29 @@ export const GOOGLE_MAP_TILES_PRESETS = {
 const SESSION_OPTIONS = ['mapType', 'language', 'region', 'layerTypes', 'overlay', 'styles', 'scale', 'highDpi', 'imageFormat', 'apiOptions'];
 
 /**
- * Returns the API key for the Google Map Tiles API from `localConfig.json`.
+ * Returns the API key set by the request configuration rule that matches the Google Map Tiles API,
+ * e.g. `{ "urlPattern": "^https://tile\\.googleapis\\.com/", "params": { "key": "<API key>" } }`.
+ * The rule can come from `requestsConfigurationRules` in `localConfig.json` or from the state (e.g. GeoNode `/api/v2/reqrules`).
+ * Values with unresolved placeholders (`${...}`) are ignored.
+ * @return {string|undefined} the API key
+ */
+export const getGoogleMapTilesAPIKeyFromRules = () => {
+    const key = getRequestConfigurationByUrl(GOOGLE_MAP_TILES_URL)?.params?.key;
+    return isString(key) && key && !key.includes('${') ? key : undefined;
+};
+
+/**
+ * Returns the API key for the Google Map Tiles API.
  * The key is never read from the layer options, to avoid to save it in the map configuration.
- * Order of priority: `apiKeys.googleMapTilesAPIKey`, `apiKeys.googleAPIKey`.
+ * Order of priority:
+ * - `params.key` of the request configuration rule that matches `https://tile.googleapis.com/`
+ * - `apiKeys.googleMapTilesAPIKey` in `localConfig.json`
+ * - `apiKeys.googleAPIKey` in `localConfig.json`
  * @return {string|undefined} the API key
  */
 export const getGoogleMapTilesAPIKey = () => {
     const apiKeys = getConfigProp('apiKeys') || {};
-    return apiKeys.googleMapTilesAPIKey || apiKeys.googleAPIKey || undefined;
+    return getGoogleMapTilesAPIKeyFromRules() || apiKeys.googleMapTilesAPIKey || apiKeys.googleAPIKey || undefined;
 };
 
 /**
@@ -72,6 +89,15 @@ export const getSessionOptions = (options = {}) => {
  * @return {boolean} true if a new session is needed
  */
 export const isSessionChanged = (newOptions, oldOptions) => !isEqual(getSessionOptions(newOptions), getSessionOptions(oldOptions));
+
+/**
+ * Checks if the request configuration rules changed for the layer (`requestRuleRefreshHash` set by `refreshLayersOnRulesUpdateEpic`),
+ * so the API key has to be read again and a new session is needed
+ * @param {object} newOptions new layer options
+ * @param {object} oldOptions old layer options
+ * @return {boolean} true if the rules changed
+ */
+export const isGoogleKeyRefreshed = (newOptions, oldOptions) => newOptions?.requestRuleRefreshHash !== oldOptions?.requestRuleRefreshHash;
 
 /**
  * Requests a new session token to the Google Map Tiles API

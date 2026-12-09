@@ -13,6 +13,7 @@ import Layers from '../../../../utils/cesium/Layers';
 import {
     createSession,
     getGoogleMapTilesAPIKey,
+    isGoogleKeyRefreshed,
     isSessionChanged
 } from '../../../../utils/GoogleMapTilesUtils';
 import googleOnWhiteLogo from '../img/google_on_white_hdpi.png';
@@ -40,13 +41,16 @@ export const getGoogleCredit = () => {
     return new Cesium.Credit(`<img src="${src}" alt="Google" title="Google" style="padding:0 0.5rem"/>`, true);
 };
 
-export const createLayer = (options) => {
-    const key = getGoogleMapTilesAPIKey();
-    if (!key) {
-        console.error('Google Map Tiles layer: missing API key, set apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
-        return null;
-    }
-    return createSession(options, key)
+/**
+ * Creates the imagery provider.
+ * Without API key it returns `undefined`: cesium/Layer.jsx handles `null` as creation error, while
+ * the key can arrive later with the request configuration rules (e.g. GeoNode `/api/v2/reqrules`).
+ * When the rules change (`requestRuleRefreshHash`), `update` creates the provider with the new key.
+ * @param {object} options layer options
+ * @return {Promise<Cesium.Google2DImageryProvider>|undefined} the provider, or undefined without API key
+ */
+const createProvider = (options, key) =>
+    createSession(options, key)
         .then(({ session, tileWidth, tileHeight }) => new Cesium.Google2DImageryProvider({
             key,
             session,
@@ -58,13 +62,20 @@ export const createLayer = (options) => {
             console.error('Google Map Tiles layer error:', e); // eslint-disable-line no-console
             throw e;
         });
+
+export const createLayer = (options) => {
+    const key = getGoogleMapTilesAPIKey();
+    if (!key) {
+        console.warn('Google Map Tiles layer: missing API key, waiting for a request configuration rule for https://tile.googleapis.com/ (params.key) or apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
+    }
+    return key ? createProvider(options, key) : undefined;
 };
 
 Layers.registerType('googletile', {
     create: createLayer,
     update: (layer, newOptions, oldOptions) => {
-        if (isSessionChanged(newOptions, oldOptions)) {
-            return createLayer(newOptions);
+        if (isGoogleKeyRefreshed(newOptions, oldOptions) || layer && isSessionChanged(newOptions, oldOptions)) {
+            return createLayer(newOptions) || null;
         }
         return null;
     }

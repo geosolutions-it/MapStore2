@@ -937,12 +937,25 @@ export const getAuthenticationParam = options => {
     return addAuthenticationParameter(urls, {}, options.securityToken, options.security?.sourceId);
 };
 /**
+ * Layer types of the Google backgrounds: `googletile` (Google Map Tiles API)
+ * and the removed `google` type, still possible in maps saved with older versions
+ */
+export const GOOGLE_LAYER_TYPES = ['google', 'googletile'];
+
+/**
+ * Checks if a layer is a Google background, whose tiles cannot be cached, printed or exported
+ * @param {object} layer the layer configuration
+ * @returns {boolean} true for Google layers
+ */
+export const isGoogleLayer = (layer) => GOOGLE_LAYER_TYPES.includes(layer?.type);
+
+/**
  * Removes google backgrounds and select an alternative one as visible
  * returns a new list of layers modified accordingly
  */
 export const excludeGoogleBackground = ll => {
-    const hasVisibleGoogleBackground = ll.filter(({ type, group, visibility } = {}) => group === 'background' && type === 'google' && visibility).length > 0;
-    const layers = ll.filter(({ type } = {}) => type !== 'google');
+    const hasVisibleGoogleBackground = ll.filter((layer = {}) => layer.group === 'background' && isGoogleLayer(layer) && layer.visibility).length > 0;
+    const layers = ll.filter((layer = {}) => !isGoogleLayer(layer));
     const backgrounds = layers.filter(({ group } = {}) => group === 'background');
 
     // check if the selection of a new background is required

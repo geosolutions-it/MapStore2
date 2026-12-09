@@ -11,28 +11,42 @@ import AxiosMockAdapter from 'axios-mock-adapter';
 
 import axios from '../../libs/ajax';
 import { getConfigProp, setConfigProp, removeConfigProp } from '../ConfigUtils';
+import { setStore } from '../StateUtils';
 import {
     getGoogleMapTilesAPIKey,
+    getGoogleMapTilesAPIKeyFromRules,
     getSessionOptions,
     isSessionChanged,
+    isGoogleKeyRefreshed,
     createSession,
     GOOGLE_MAP_TILES_URL
 } from '../GoogleMapTilesUtils';
 
+const GOOGLE_RULE_PATTERN = '^https://tile\\.googleapis\\.com/';
+
+const restoreConfigProp = (name, value) => {
+    if (value === undefined) {
+        removeConfigProp(name);
+    } else {
+        setConfigProp(name, value);
+    }
+};
+
 describe('GoogleMapTilesUtils', () => {
     let previousApiKeys;
+    let previousRules;
     let mockAxios;
     beforeEach(() => {
         previousApiKeys = getConfigProp('apiKeys');
+        previousRules = getConfigProp('requestsConfigurationRules');
+        removeConfigProp('requestsConfigurationRules');
         mockAxios = new AxiosMockAdapter(axios);
     });
     afterEach(() => {
         mockAxios.restore();
-        if (previousApiKeys === undefined) {
-            removeConfigProp('apiKeys');
-        } else {
-            setConfigProp('apiKeys', previousApiKeys);
-        }
+        setStore({});
+        restoreConfigProp('apiKeys', previousApiKeys);
+        restoreConfigProp('requestsConfigurationRules', previousRules);
     });
 
     describe('getGoogleMapTilesAPIKey', () => {
@@ -47,6 +61,53 @@ describe('GoogleMapTilesUtils', () => {
         it('falls back to googleAPIKey', () => {
             setConfigProp('apiKeys', { googleAPIKey: 'GENERIC_KEY' });
             expect(getGoogleMapTilesAPIKey()).toBe('GENERIC_KEY');
+        });
+        it('prefers the key of the request configuration rule in localConfig over apiKeys', () => {
+            setConfigProp('apiKeys', { googleMapTilesAPIKey: 'TILES_KEY', googleAPIKey: 'GENERIC_KEY' });
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: '.*geoserver.*', params: { authkey: '${securityToken}' } },
+                { urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }
+            ]);
+            expect(getGoogleMapTilesAPIKeyFromRules()).toBe('RULE_KEY');
+            expect(getGoogleMapTilesAPIKey()).toBe('RULE_KEY');
+        });
+        it('reads the key of the request configuration rule from the state (e.g. GeoNode reqrules)', () => {
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'CONFIG_RULE_KEY' } }
+            ]);
+            setStore({
+                getState: () => ({
+                    security: { rules: [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'STATE_RULE_KEY' } }] }
+                })
+            });
+            expect(getGoogleMapTilesAPIKey()).toBe('STATE_RULE_KEY');
+        });
+        it('ignores rules without key, with unresolved placeholders or not matching the Google Map Tiles API', () => {
+            setConfigProp('apiKeys', { googleMapTilesAPIKey: 'TILES_KEY' });
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: '^https://other\\.example\\.com/', params: { key: 'OTHER_KEY' } }
+            ]);
+            expect(getGoogleMapTilesAPIKeyFromRules()).toBe(undefined);
+            expect(getGoogleMapTilesAPIKey()).toBe('TILES_KEY');
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: GOOGLE_RULE_PATTERN, params: { key: '${apiKey}' } }
+            ]);
+            expect(getGoogleMapTilesAPIKeyFromRules()).toBe(undefined);
+            expect(getGoogleMapTilesAPIKey()).toBe('TILES_KEY');
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: GOOGLE_RULE_PATTERN, params: { apikey: 'ALIAS_KEY' } }
+            ]);
+            expect(getGoogleMapTilesAPIKeyFromRules()).toBe(undefined);
+            expect(getGoogleMapTilesAPIKey()).toBe('TILES_KEY');
+        });
+    });
+
+    describe('isGoogleKeyRefreshed', () => {
+        it('is true only when requestRuleRefreshHash changes', () => {
+            expect(isGoogleKeyRefreshed({ name: 'SATELLITE' }, { name: 'SATELLITE' })).toBe(false);
+            expect(isGoogleKeyRefreshed({ requestRuleRefreshHash: 'A' }, { requestRuleRefreshHash: 'A' })).toBe(false);
+            expect(isGoogleKeyRefreshed({ requestRuleRefreshHash: 'B' }, { requestRuleRefreshHash: 'A' })).toBe(true);
+            expect(isGoogleKeyRefreshed({ requestRuleRefreshHash: 'A' }, {})).toBe(true);
         });
     });
 
@@ -105,6 +166,20 @@ describe('GoogleMapTilesUtils', () => {
                     const request = mockAxios.history.post[0];
                     expect(request.params.key).toBe('TILES_KEY');
                     expect(JSON.parse(request.data)).toEqual({ mapType: 'satellite', layerTypes: ['layerRoadmap'], language: 'it-IT', region: 'IT' });
+                    done();
+                })
+                .catch(done);
+        });
+        it('uses the key of the request configuration rule, sent only once as key parameter', (done) => {
+            setConfigProp('apiKeys', { googleMapTilesAPIKey: 'TILES_KEY' });
+            setConfigProp('requestsConfigurationRules', [
+                { urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }
+            ]);
+            mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(200, { session: 'SESSION' });
+            createSession({ name: 'ROADMAP' })
+                .then(() => {
+                    const request = mockAxios.history.post[0];
+                    expect(request.params).toEqual({ key: 'RULE_KEY' });
                     done();
                 })
                 .catch(done);

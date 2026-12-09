@@ -14,6 +14,7 @@ import Layers from '../../../../utils/openlayers/Layers';
 import {
     getGoogleMapTilesAPIKey,
     getSessionOptions,
+    isGoogleKeyRefreshed,
     isSessionChanged
 } from '../../../../utils/GoogleMapTilesUtils';
 import googleOnWhiteLogo from '../../cesium/img/google_on_white_hdpi.png';
@@ -26,6 +27,9 @@ import googleOnNonWhiteLogo from '../../cesium/img/google_on_non_white_hdpi.png'
  * hidden layers use an empty placeholder source, because openlayers/Layer.jsx needs a source to listen the loading events.
  * When the layer becomes visible or the session options change, `update` returns a new layer,
  * so openlayers/Layer.jsx replaces it and listens the events of the new source.
+ * The API key can come from a request configuration rule loaded after the map (e.g. GeoNode `/api/v2/reqrules`):
+ * without key a visible layer uses the placeholder source and waits for the rule, without creation error.
+ * When the rules change (`requestRuleRefreshHash`) the layer is created again with the new key.
  */
 
 const isVisible = (options) => options.visibility !== false;
@@ -79,14 +83,16 @@ export const createSource = (options) => {
     return source;
 };
 
-// empty source for hidden layers, it does not request any tile
-const createPlaceholderSource = () => {
+// empty source for hidden layers and for layers waiting for the API key, it does not request any tile
+const createPlaceholderSource = (missingKey = false) => {
     const source = new TileImage({});
     source.set('googlePlaceholder', true);
+    source.set('googleMissingKey', missingKey);
     return source;
 };
 
 const isPlaceholder = (layer) => !!layer?.getSource()?.get('googlePlaceholder');
+const isMissingKey = (layer) => !!layer?.getSource()?.get('googleMissingKey');
 
 const disposeSource = (layer) => {
     const source = layer && layer.getSource();
@@ -95,31 +101,50 @@ const disposeSource = (layer) => {
     }
 };
 
-const createLayer = (options) => {
-    if (!getGoogleMapTilesAPIKey()) {
-        console.error('Google Map Tiles layer: missing API key, set apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
-        if (options.onError) {
-            options.onError();
-        }
-        return null;
+const getLayerSource = (options) => {
+    // the Google source (and so the session) is created only for visible layers
+    if (!isVisible(options)) {
+        return createPlaceholderSource();
     }
-    return new TileLayer({
-        msId: options.id,
-        opacity: options.opacity !== undefined ? options.opacity : 1,
-        visible: isVisible(options),
-        zIndex: options.zIndex,
-        // the Google source (and so the session) is created only for visible layers
-        source: isVisible(options) ? createSource(options) : createPlaceholderSource(),
-        minResolution: options.minResolution,
-        maxResolution: options.maxResolution
-    });
+    if (!getGoogleMapTilesAPIKey()) {
+        // the key can arrive later with the request configuration rules: no creation error, the layer waits for them
+        console.warn('Google Map Tiles layer: missing API key, waiting for a request configuration rule for https://tile.googleapis.com/ (params.key) or apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
+        return createPlaceholderSource(true);
+    }
+    return createSource(options);
+};
+
+const createLayer = (options) => new TileLayer({
+    msId: options.id,
+    opacity: options.opacity !== undefined ? options.opacity : 1,
+    visible: isVisible(options),
+    zIndex: options.zIndex,
+    source: getLayerSource(options),
+    minResolution: options.minResolution,
+    maxResolution: options.maxResolution
+});
+
+/**
+ * Checks if the layer has to be created again:
+ * - the rules changed, so the API key could be different
+ * - a hidden layer becomes visible (it uses the placeholder source)
+ * - the session options of a layer with the Google source change
+ */
+const needsNewLayer = (layer, newOptions, oldOptions) => {
+    if (!layer || isGoogleKeyRefreshed(newOptions, oldOptions)) {
+        return true;
+    }
+    if (isPlaceholder(layer)) {
+        // a layer waiting for the key is created again only when the rules change
+        return !isMissingKey(layer) && isVisible(newOptions);
+    }
+    return isSessionChanged(newOptions, oldOptions);
 };
 
 Layers.registerType('googletile', {
     create: createLayer,
     update: (layer, newOptions, oldOptions) => {
-        const placeholder = isPlaceholder(layer);
-        if (placeholder && isVisible(newOptions) || !placeholder && isSessionChanged(newOptions, oldOptions)) {
+        if (needsNewLayer(layer, newOptions, oldOptions)) {
             disposeSource(layer);
             return createLayer(newOptions);
         }

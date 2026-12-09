@@ -45,12 +45,17 @@ const waitForState = (source) => new Promise((resolve) => {
     check();
 });
 
+const GOOGLE_RULE_PATTERN = '^https://tile\\.googleapis\\.com/';
+
 describe('Openlayers googletile layer', () => {
     let previousApiKeys;
+    let previousRules;
     let originalFetch;
     let fetchCalls;
     beforeEach(() => {
         previousApiKeys = getConfigProp('apiKeys');
+        previousRules = getConfigProp('requestsConfigurationRules');
+        removeConfigProp('requestsConfigurationRules');
         setConfigProp('apiKeys', { googleMapTilesAPIKey: 'TILES_KEY' });
         originalFetch = window.fetch;
         fetchCalls = [];
@@ -63,21 +68,87 @@ describe('Openlayers googletile layer', () => {
         };
     });
     afterEach(() => {
+        expect.restoreSpies();
         window.fetch = originalFetch;
-        if (previousApiKeys === undefined) {
-            removeConfigProp('apiKeys');
-        } else {
-            setConfigProp('apiKeys', previousApiKeys);
-        }
+        [['apiKeys', previousApiKeys], ['requestsConfigurationRules', previousRules]].forEach(([name, value]) => {
+            if (value === undefined) {
+                removeConfigProp(name);
+            } else {
+                setConfigProp(name, value);
+            }
+        });
     });
 
-    it('returns null and calls onError without API key', () => {
+    it('waits for the API key without creation error', () => {
         removeConfigProp('apiKeys');
+        const warn = expect.spyOn(console, 'warn');
         let errors = 0;
         const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true, onError: () => errors++ });
-        expect(layer).toBe(null);
-        expect(errors).toBe(1);
+        expect.restoreSpies();
+        expect(layer).toBeTruthy();
+        expect(layer.getSource() instanceof Google).toBe(false);
+        expect(layer.getSource().get('googlePlaceholder')).toBe(true);
+        expect(layer.getSource().get('googleMissingKey')).toBe(true);
+        expect(warn.calls.length).toBe(1);
+        expect(errors).toBe(0);
         expect(fetchCalls.length).toBe(0);
+    });
+
+    it('keeps a layer waiting for the API key until the rules change', () => {
+        removeConfigProp('apiKeys');
+        const warn = expect.spyOn(console, 'warn');
+        const options = { name: 'ROADMAP', visibility: true };
+        const layer = Layers.createLayer('googletile', options);
+        expect(Layers.updateLayer('googletile', layer, { ...options, opacity: 0.5 }, options)).toBe(null);
+        expect(Layers.updateLayer('googletile', layer, { ...options, name: 'SATELLITE' }, options)).toBe(null);
+        expect.restoreSpies();
+        expect(warn.calls.length).toBe(1);
+        expect(fetchCalls.length).toBe(0);
+    });
+
+    it('creates the Google source with the key of the rule when the rules change', () => {
+        removeConfigProp('apiKeys');
+        const warn = expect.spyOn(console, 'warn');
+        const options = { name: 'ROADMAP', visibility: true };
+        const layer = Layers.createLayer('googletile', options);
+        expect.restoreSpies();
+        expect(warn.calls.length).toBe(1);
+        setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
+        const newLayer = Layers.updateLayer('googletile', layer, { ...options, requestRuleRefreshHash: 'hash-1' }, options);
+        expect(newLayer).toBeTruthy();
+        expect(newLayer).toNotBe(layer);
+        expect(newLayer.getSource() instanceof Google).toBe(true);
+        expect(fetchCalls.length).toBe(1);
+        expect(fetchCalls[0].url).toContain('v1/createSession?key=RULE_KEY');
+        newLayer.getSource().dispose();
+    });
+
+    it('creates a new session with the new key when the rules change', () => {
+        setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
+        const options = { name: 'ROADMAP', visibility: true, requestRuleRefreshHash: 'hash-1' };
+        const layer = Layers.createLayer('googletile', options);
+        const oldSource = layer.getSource();
+        let disposed = false;
+        oldSource.dispose = ((dispose) => function() {
+            disposed = true;
+            return dispose.apply(this, arguments);
+        })(oldSource.dispose);
+        setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'NEW_RULE_KEY' } }]);
+        const newLayer = Layers.updateLayer('googletile', layer, { ...options, requestRuleRefreshHash: 'hash-2' }, options);
+        expect(newLayer).toNotBe(layer);
+        expect(disposed).toBe(true);
+        expect(fetchCalls.length).toBe(2);
+        expect(fetchCalls[0].url).toContain('key=RULE_KEY');
+        expect(fetchCalls[1].url).toContain('key=NEW_RULE_KEY');
+        newLayer.getSource().dispose();
+    });
+
+    it('creates the layer on update when there is no layer', () => {
+        const options = { name: 'ROADMAP', visibility: true };
+        const newLayer = Layers.updateLayer('googletile', null, { ...options, opacity: 0.5 }, options);
+        expect(newLayer).toBeTruthy();
+        expect(newLayer.getSource() instanceof Google).toBe(true);
+        newLayer.getSource().dispose();
     });
 
     it('does not create the session for hidden layers', () => {
@@ -244,6 +315,28 @@ describe('Openlayers googletile layer', () => {
             expect(map.getLayers().getLength()).toBe(1);
             expect(map.getLayers().item(0)).toBe(cmp.layer);
             expect(fetchCalls.length).toBe(1);
+        });
+        it('waits for the API key of the rules without creation error (rules loaded after the map)', () => {
+            removeConfigProp('apiKeys');
+            const warn = expect.spyOn(console, 'warn');
+            const errors = [];
+            const options = { id: 'google', type: 'googletile', name: 'ROADMAP', group: 'background', visibility: true };
+            const cmp = ReactDOM.render(<OpenlayersLayer type="googletile" options={options} map={map}
+                onCreationError={(opts) => errors.push(opts)} />, document.getElementById('container'));
+            expect.restoreSpies();
+            expect(warn.calls.length).toBe(1);
+            expect(cmp.layer.getSource() instanceof Google).toBe(false);
+            expect(map.getLayers().getLength()).toBe(1);
+            // the rules arrive: refreshLayersOnRulesUpdateEpic sets requestRuleRefreshHash
+            setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
+            ReactDOM.render(<OpenlayersLayer type="googletile" options={{ ...options, requestRuleRefreshHash: 'hash-1' }} map={map}
+                onCreationError={(opts) => errors.push(opts)} />, document.getElementById('container'));
+            expect(cmp.layer.getSource() instanceof Google).toBe(true);
+            expect(map.getLayers().getLength()).toBe(1);
+            expect(map.getLayers().item(0)).toBe(cmp.layer);
+            expect(fetchCalls.length).toBe(1);
+            expect(fetchCalls[0].url).toContain('key=RULE_KEY');
+            expect(errors.length).toBe(0);
         });
     });
 });
