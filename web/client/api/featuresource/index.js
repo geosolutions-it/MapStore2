@@ -13,8 +13,13 @@ import { isAnnotationLayer } from '../../utils/AnnotationsLayerUtils';
 /**
  * Registry of the services able to feed the attribute table.
  * A feature source exposes:
- * - `describe(layer, options)` promise of `{schema, attributes, geometry, jsonSchema, original}`
+ * - `describe(layer, options)` promise of the feature type info `{schema, attributes, geometry, attributesJSONSchema, original}`
+ * - `toInfo(original, fields)` the feature type info rebuilt from a cached `original` description
  * - `getFeatures(layer, filter, options)` observable of a feature collection
+ * - `saveFeatures(layer, {inserts, updates, deletes, describe, url})` observable of the write result, `{layer}` when the write is local and the caller commits it
+ * - `getTypeName(layer)` name the feature type is cached and queried by
+ * - `getUrl(layer)` url of the service, undefined when the source carries its own data
+ * - `capabilities(layer)` the {@link FeatureSourceCapabilities} of the layer
  * @name featuresource
  * @memberof api
  */
