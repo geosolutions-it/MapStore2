@@ -20,7 +20,7 @@ describe('layerFilter Epics', () => {
 
         // State need a selected layers
         const state = {layers: {
-            flat: [{id: "topp:states__5", name: "topp:states", search: {url: "searchUrl"}, url: "url"}],
+            flat: [{id: "topp:states__5", type: "wms", name: "topp:states", search: {url: "searchUrl"}, url: "url"}],
             selected: ["topp:states__5"]}
         };
         testEpic(handleLayerFilterPanel, 6, action, (actions) => {
@@ -40,7 +40,7 @@ describe('layerFilter Epics', () => {
 
         // State need a selected layers
         const state = {layers: {
-            flat: [{id: "topp:states__5", name: "topp:states", url: "url", fields: [{name: "STATE_NAME", type: "string", alias: "State Name"}]}],
+            flat: [{id: "topp:states__5", type: "wms", name: "topp:states", url: "url", fields: [{name: "STATE_NAME", type: "string", alias: "State Name"}]}],
             selected: ["topp:states__5"]}
         };
         testEpic(handleLayerFilterPanel, 6, action, ([featureTypeSelected, loadFilter, initLayerFilter, setControlProperty, toggleLayerFilter, changeLayerProperties]) => {
