@@ -53,6 +53,28 @@
       "descriptionAdmin": "Veuillez contacter l'administrateur"
     },
     "autorefresh": {
+      "selector": "Définir l'intervalle de rafraîchissement automatique des couches",
+      "label": {
+        "default": "Activer le rafraîchissement automatique",
+        "lastUpdated": "Dernier rafraîchissement",
+        "refreshNow": "Actualiser maintenant",
+        "paused": "En pause pendant la modification",
+        "addLayer": "Actualisation - configuration des couches",
+        "addLayerPlaceholder": "Sélectionner...",
+        "removeLayer": "Supprimer la couche",
+        "layersSummary": "Couches rafraîchies automatiquement",
+        "noLayers": "Aucune trouvée",
+        "informations": "Quelles couches sont configurées",
+        "add": {
+          "clearValueText": "Effacer",
+          "noResultsText": "Aucune couche trouvée",
+          "placeholder": "Sélectionner une couche..."
+        },
+        "filter": {
+          "placeholder": "Filtrer les couches...",
+          "clearFilter": "Effacer le filtre"
+        }
+      },
       "of": "de",
       "updating": "Rafraîchissement...",
       "layers": "Couches"
@@ -123,6 +145,10 @@
       "noIdentifyView": "Aucune vue d'identification n'est configurée, le format des Paramètres de la carte est utilisé.",
       "disableIdentify": "Désactiver l'identification",
       "addIdentifyView": "Ajouter une nouvelle vue d'identification",
+      "htmlFrame": "Afficher comme une page séparée",
+      "htmlFrameTheme": "Appliquer le thème MapStore",
+      "htmlFrameThemeHelp": "La page séparée ne reçoit pas les styles de MapStore. Activez cette option si la page en dépend, par exemple pour des boutons, des icônes ou des tableaux utilisant les classes MapStore, afin de conserver la même apparence et le même style que MapStore.",
+      "htmlFrameHelp": "Affiche la page telle que le serveur l'envoie, en conservant ses styles et scripts. La page s'exécute séparément de la carte et ne peut pas interagir avec elle.",
       "featureInfoFormatLbl": "Information, format de la réponse",
       "featureInfoRequestOptions": {
         "title": "Options de requête",
@@ -130,7 +156,7 @@
         "maxItems": "Nombre d'entités",
         "maxItemsTooltip": "Nombre maximum d'entités renvoyées par une requête d'identification. La valeur par défaut est 10.",
         "buffer": "Tampon (px)",
-        "bufferTooltip": "Paramètre fournisseur GeoServer qui étend le rayon de recherche d'identification autour du point cliqué, mesuré en pixels d'écran."
+        "bufferTooltip": "Étend le rayon de recherche d'identification autour du point cliqué, mesuré en pixels d'écran. Disponible pour les couches GeoServer et QGIS Server."
       },
       "guideText": "Dans l'URL de l'image, vous pouvez utiliser des espaces réservés comme $\\{properties.YOUR_ATTRIBUTE\\} pour rendre l'URL paramétrique, en fonction des attributs de la fonctionnalité. Il prend en charge à la fois les URL ou les « Data URI » codés en base64.",
       "imageNotFound": "Cette image peut nécessiter une demande d\\'informations sur les fonctionnalités pour être rendue correctement",
@@ -189,6 +215,7 @@
       "serverType": "Type de serveur",
       "formatError": "Il n'a pas été possible de récupérer le format et le format de la fiche d'information à partir du service configuré. Vous utilisez probablement un service No Vendor et celui-ci n'est pas pris en charge (par exemple GeoNetwork)",
       "serverTypeOption": {
+        "qgis": "QGIS Server",
         "noVendor": "No Vendor",
         "geoserver": "GeoServer"
       },
@@ -389,18 +416,13 @@
       "statistics": "Statistiques",
       "marketing": "Marketing",
       "unused": "Non utilisés",
-      "on": "Activés",
-      "off": "Désactivés",
-      "reject": "Refuser les optionnels",
-      "accept": "Accepter les optionnels",
-      "customize": "Personnaliser",
-      "save": "Enregistrer les choix",
+      "reject": "Tout refuser",
+      "accept": "Tout accepter",
       "close": "Fermer",
-      "withdraw": "Retirer tous les consentements optionnels",
       "baseline": "Cette configuration n'utilise que des outils techniques nécessaires, qui ne requièrent pas de consentement. Fermer cet avis ne vaut pas consentement.",
       "optional": "Les outils optionnels restent désactivés jusqu'à votre choix. Vous pouvez les refuser et continuer à utiliser MapStore.",
       "required": "Authentification lors de la connexion, sécurité et mémorisation de vos paramètres de confidentialité. Les finalités et la durée sont indiquées dans la Politique de cookies.",
-      "status": "Vous pouvez modifier ou retirer votre consentement à tout moment depuis la barre inférieure. Le retrait arrête les intégrations enregistrées ; il ne récupère pas les données déjà envoyées et ne supprime pas les cookies tiers.",
+      "status": "Vous pouvez modifier ou retirer votre consentement à tout moment depuis les paramètres de confidentialité (icône d'un bouclier avec un utilisateur). Le retrait arrête les intégrations enregistrées ; il ne récupère pas les données déjà envoyées et ne supprime pas les cookies tiers.",
       "storageError": "Votre choix n'a pas pu être enregistré. Les outils optionnels restent désactivés. Vérifiez le stockage du navigateur et réessayez.",
       "fixture": "ENVIRONNEMENT DE TEST LOCAL : outils optionnels synthétiques, non inclus dans Vanilla.",
       "templateWarning": "Les politiques doivent encore être configurées ! Les pages actuelles sont encore les modèles de MapStore : l'exploitant de cette installation n'a pas encore configuré ses propres pages.",
@@ -1104,6 +1126,9 @@
       "s_layer": "Couche",
       "s_attributes": "Les attributs",
       "s_sort": "Trier par",
+      "s_request_crs": "SCR de la requête",
+      "s_request_crs_info": "Choisissez le SCR utilisé pour demander la géométrie des résultats de recherche. EPSG:4326 est la valeur par défaut. Le SCR de la carte suit la projection active ; lorsque celle-ci change, les recherches qui l’utilisent sont effacées. Un SCR fixe reste inchangé lorsque la projection de la carte change. La liste comprend les projections enregistrées dans MapStore.",
+      "s_map_crs": "SCR de la carte",
       "s_max_features": "Nb d'enregistrements max",
       "s_max_zoom": "Niveau de zoom max",
       "s_wfs_props_label": "Propriétés du service WFS",
@@ -1892,6 +1917,7 @@
       "reset": "Effacer",
       "options": "Options",
       "srs_not_allowed": "Le système de coordonnées géographiques de la carte n'est pas supporté par ce service",
+      "cog_crs_not_identified": "Le système de coordonnées du fichier COG ne peut pas être identifié par un code, la couche ne peut pas être ajoutée",
       "add": "Ajouter",
       "service": "Service",
       "servicePlaceholder": "Tapez un service",
@@ -1909,6 +1935,7 @@
         "model": "e.g. https://mydomain.com/filename.ifc",
         "arcgis": "e.g. https://mydomain.com/arcgis/rest/services",
         "flatgeobuf": "e.g. https://mydomain.com/filename.fgb",
+        "geojson": "e.g. https://mydomain.com/filename.geojson",
         "geonode": "e.g https://mydomaingeonode.com"
       },
       "type": "Type",
@@ -1944,6 +1971,7 @@
         "errorTitle": "Erreur",
         "errorSearchingRecords": "Certains enregistrements n'ont pas été trouvés: {records} . Veuillez vérifier l'URL de la requête et ses paramètres.",
         "warningAddCatalogService": "Insérer une URL et un titre valides",
+        "invalidGeoJSON": "L'URL fournie ne contient pas de données GeoJSON valides",
         "addCatalogService": "Service ajouté correctement",
         "duplicatedServiceTitle": "Un service avec ce titre existe déjà, veuillez modifier le titre",
         "serviceDeletedCorrectly": "Le service a été correctement supprimé",
@@ -4087,6 +4115,10 @@
       "Isochrone": {
         "description": "Ce plugin permet de calculer les isochrones et les isodistances",
         "title": "Isochrone"
+      },
+      "AutoRefresh": {
+        "description": "Ce plugin permet de définir un intervalle de temps de rafraîchissement automatique sur les couches",
+        "title": "Rafraîchissement automatique"
       }
     },
     "contextCreator": {

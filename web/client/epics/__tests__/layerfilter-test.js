@@ -9,8 +9,9 @@
 import expect from 'expect';
 
 import { openQueryBuilder, discardCurrentFilter, applyFilter } from '../../actions/layerFilter';
-import { QUERY_FORM_SEARCH, loadFilter as loadQueryFilter, reset } from '../../actions/queryform';
+import { QUERY_FORM_SEARCH, loadFilter as loadQueryFilter, reset, upsertFilters, removeFilters } from '../../actions/queryform';
 import queryformReducer from '../../reducers/queryform';
+import { INTERACTIVE_LEGEND_ID } from '../../utils/LegendUtils';
 import { testEpic } from './epicTestUtils';
 import { handleLayerFilterPanel, restoreSavedFilter, onApplyFilter } from '../layerfilter';
 
@@ -133,6 +134,96 @@ describe('layerFilter Epics', () => {
         }, () => state, done);
         state = { ...state, layers: { ...state.layers, selected: ["other"] } };
         store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: {} });
+    });
+    describe("filters set by custom panels of the query form", () => {
+        const getCQLFilter = (id, body, properties) => ({
+            id,
+            format: "logic",
+            version: "1.0.0",
+            logic: "OR",
+            filters: [{ format: "cql", version: "1.0.0", body }],
+            ...properties
+        });
+        // the filter as a custom panel sets it, and as the query form keeps and applies it
+        const customFilter = getCQLFilter("custom-panel", "STATE_ABBR = 'AZ'");
+        const appliedFilter = { ...customFilter, appliedFromQueryPanel: true };
+        const widgetFilter = getCQLFilter("selector", "SUB_REGION = 'Mtn'", { appliedFromWidget: "filter-widget-1" });
+        const legendFilter = getCQLFilter(INTERACTIVE_LEGEND_ID, "LAND_KM > 100000");
+        const otherToolFilter = getCQLFilter("other-tool", "PERSONS > 1000");
+        const getLayer = (layerFilter) => ({ id: "states", name: "topp:states", search: { url: "searchUrl" }, layerFilter });
+        // the state after the query form has loaded the filter of the layer
+        const getState = (layer) => ({
+            layers: { flat: [layer], selected: [layer.id] },
+            queryform: queryformReducer(undefined, loadQueryFilter(layer.layerFilter))
+        });
+
+        it("applies the filter added by a custom panel to a layer without filter", (done) => {
+            const state = getState(getLayer());
+            const store = testEpic(handleLayerFilterPanel, 6, openQueryBuilder(), (actions) => {
+                expect(actions[5].type).toBe("CHANGE_LAYER_PROPERTIES");
+                expect(actions[5].layer).toBe("states");
+                expect(actions[5].newProperties.layerFilter.filters).toEqual([appliedFilter]);
+                expect(actions[5].newProperties.layerFilter.filterFields).toEqual([]);
+            }, () => state, done);
+            state.queryform = queryformReducer(state.queryform, upsertFilters(customFilter));
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+        });
+        it("adds, updates and removes the filter of a custom panel, keeping the filters of the other tools", (done) => {
+            const updatedFilter = getCQLFilter("custom-panel", "STATE_ABBR = 'UT'");
+            const others = [widgetFilter, legendFilter, otherToolFilter];
+            const state = getState(getLayer({ filterFields: [], filters: others }));
+            const store = testEpic(handleLayerFilterPanel, 8, openQueryBuilder(), (actions) => {
+                expect(actions.slice(5).map(({ type }) => type)).toEqual(["CHANGE_LAYER_PROPERTIES", "CHANGE_LAYER_PROPERTIES", "CHANGE_LAYER_PROPERTIES"]);
+                expect(actions[5].newProperties.layerFilter.filters).toEqual([...others, appliedFilter]);
+                expect(actions[6].newProperties.layerFilter.filters).toEqual([...others, { ...updatedFilter, appliedFromQueryPanel: true }]);
+                expect(actions[7].newProperties.layerFilter.filters).toEqual(others);
+            }, () => state, done);
+            state.queryform = queryformReducer(state.queryform, upsertFilters(customFilter));
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+            state.queryform = queryformReducer(state.queryform, upsertFilters(updatedFilter));
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+            state.queryform = queryformReducer(state.queryform, removeFilters({ id: customFilter.id }));
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+        });
+        it("keeps the filter of a custom panel saved in the layer when the query form is applied again", (done) => {
+            const saved = [widgetFilter, appliedFilter];
+            const state = getState(getLayer({ filterFields: [], filters: saved }));
+            const store = testEpic(handleLayerFilterPanel, 6, openQueryBuilder(), (actions) => {
+                expect(actions[5].type).toBe("CHANGE_LAYER_PROPERTIES");
+                expect(actions[5].newProperties.layerFilter.filters).toEqual(saved);
+            }, () => state, done);
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+        });
+        it("reset removes the filter of a custom panel and keeps the filters of the other tools", (done) => {
+            const state = getState(getLayer({ filterFields: [], filters: [appliedFilter, widgetFilter, legendFilter, otherToolFilter] }));
+            const store = testEpic(handleLayerFilterPanel, 6, openQueryBuilder(), (actions) => {
+                expect(actions[5].type).toBe("CHANGE_LAYER_PROPERTIES");
+                expect(actions[5].newProperties.layerFilter.filters).toEqual([widgetFilter, legendFilter, otherToolFilter]);
+            }, () => state, done);
+            state.queryform = queryformReducer(state.queryform, reset());
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: {} });
+        });
+        it("reset clears the layer filter when only a custom panel filter was set", (done) => {
+            const state = getState(getLayer({ filterFields: [], filters: [appliedFilter] }));
+            const store = testEpic(handleLayerFilterPanel, 6, openQueryBuilder(), (actions) => {
+                expect(actions[5].type).toBe("CHANGE_LAYER_PROPERTIES");
+                expect(actions[5].newProperties.layerFilter).toBe(undefined);
+            }, () => state, done);
+            state.queryform = queryformReducer(state.queryform, reset());
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: {} });
+        });
+        it("takes the filters of the other tools from the layer, not from the copy loaded in the query form", (done) => {
+            const changedWidgetFilter = getCQLFilter("selector", "SUB_REGION = 'Pacific'", { appliedFromWidget: "filter-widget-1" });
+            const state = getState(getLayer({ filterFields: [], filters: [widgetFilter, legendFilter] }));
+            const store = testEpic(handleLayerFilterPanel, 6, openQueryBuilder(), (actions) => {
+                expect(actions[5].type).toBe("CHANGE_LAYER_PROPERTIES");
+                expect(actions[5].newProperties.layerFilter.filters).toEqual([changedWidgetFilter, appliedFilter]);
+            }, () => state, done);
+            // while the panel is open the widget changes its filter and the legend removes its one
+            state.layers = { ...state.layers, flat: [getLayer({ filterFields: [], filters: [changedWidgetFilter] })] };
+            state.queryform = queryformReducer(state.queryform, upsertFilters(customFilter));
+            store.dispatch({ type: QUERY_FORM_SEARCH, filterObj: state.queryform });
+        });
     });
     it('handleLayerFilterPanel with fields', () => {
 

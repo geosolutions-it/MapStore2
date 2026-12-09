@@ -28,10 +28,11 @@ import { getCapabilitiesUrl } from '../../../../utils/LayersUtils';
 import FeatureInfoEditor from './FeatureInfoEditor';
 import localizedProps from '../../../misc/enhancers/localizedProps';
 import FeatureInfoRequestOptions from '../../../misc/FeatureInfoRequestOptions';
-import { isGeoServerLayer } from '../../../../utils/FeatureInfoRequestUtils';
+import { isFeatureInfoBufferSupported } from '../../../../utils/FeatureInfoRequestUtils';
 import ExternalDataEditor from './ExternalDataEditor';
 import PropertiesEditor from './PropertiesEditor';
 import { EXTERNAL_DATA, validateExternalDataConfiguration } from '../../../../utils/mapinfo/ExternalDataUtils';
+import InfoPopover from '../../../widgets/widget/InfoPopover';
 
 const FormControl = localizedProps('placeholder')(FormControlRB);
 const GlyphiconWithTitle = localizedProps('title')(Glyphicon);
@@ -194,8 +195,7 @@ export default class extends React.Component {
 
     componentDidMount() {
         const getSupportedFormat = supportedFormatRequests[this.props.element.type];
-        // we dont know supported infoFormats yet
-        if (getSupportedFormat && this.props.element.url && !this.props.element.infoFormats || this.props.element.infoFormats?.length === 0) {
+        if (getSupportedFormat && this.props.element.url && !this.props.element.infoFormats?.length) {
             this.setState({ loading: true }); // eslint-disable-line -- TODO: need to be fixed
             getSupportedFormat(getCapabilitiesUrl(this.props.element), true)
                 .then(({ infoFormats }) => {
@@ -316,14 +316,14 @@ export default class extends React.Component {
     }
 
     renderView = (view, views, index, isDisabled) => {
-        const canEdit = ['TEMPLATE', 'PROPERTIES', EXTERNAL_DATA].includes(view.type);
+        const canEdit = ['TEMPLATE', 'PROPERTIES', EXTERNAL_DATA, 'HTML'].includes(view.type);
         return (
             <div key={view.id}>
                 <DraggableFeatureInfoView
                     index={index}
                     isDisabled={isDisabled}
                     isDraggable={!isDisabled && views.length > 1}
-                    isEditing={[EXTERNAL_DATA, 'PROPERTIES'].includes(view.type)
+                    isEditing={[EXTERNAL_DATA, 'PROPERTIES', 'HTML'].includes(view.type)
                         && this.state.editingViewId === view.id}
                     isInvalid={view.type === EXTERNAL_DATA && !!validateExternalDataConfiguration(view.featuresService)}
                     view={view}
@@ -343,6 +343,22 @@ export default class extends React.Component {
                         currentLocale={this.props.currentLocale}
                         value={view.featuresService}
                         onChange={(featuresService) => this.updateView(view.id, { featuresService })}/>
+                ) : null}
+                {!isDisabled && this.state.editingViewId === view.id && view.type === 'HTML' ? (
+                    <div className="ms-html-view-editor">
+                        <Checkbox
+                            className="ms-feature-info-view-html-frame"
+                            checked={view.htmlFrame === true}
+                            onChange={(event) => this.updateView(view.id, { htmlFrame: event.target.checked })}>
+                            <Message msgId="layerProperties.htmlFrame"/>&nbsp;<InfoPopover text={<Message msgId="layerProperties.htmlFrameHelp"/>}/>
+                        </Checkbox>
+                        {view.htmlFrame === true && <Checkbox
+                            className="ms-feature-info-view-apply-mapstore-theme"
+                            checked={view.applyMapstoreTheme === true}
+                            onChange={(event) => this.updateView(view.id, { applyMapstoreTheme: event.target.checked })}>
+                            <Message msgId="layerProperties.htmlFrameTheme"/>&nbsp;<InfoPopover text={<Message msgId="layerProperties.htmlFrameThemeHelp"/>}/>
+                        </Checkbox>}
+                    </div>
                 ) : null}
                 {!isDisabled && this.state.editingViewId === view.id && view.type === 'PROPERTIES' ? (
                     <PropertiesEditor
@@ -377,7 +393,7 @@ export default class extends React.Component {
                     <div style={{ padding: "15px 15px 0 15px" }}>
                         <FeatureInfoRequestOptions
                             featureInfo={this.props.element.featureInfo || {}}
-                            showBuffer={isGeoServerLayer(this.props.element)}
+                            showBuffer={isFeatureInfoBufferSupported(this.props.element)}
                             onChange={(featureInfo) => this.props.onChange("featureInfo", featureInfo)} />
                     </div>
                 ) : null}

@@ -53,6 +53,28 @@
       "descriptionAdmin": "Please contact the administrator"
     },
     "autorefresh": {
+      "selector": "Set layers auto refresh interval",
+      "label": {
+        "default": "Activate AutoRefresh",
+        "lastUpdated": "Last Refresh",
+        "refreshNow": "Refresh now",
+        "paused": "Paused while editing",
+        "addLayer": "AutoRefresh - layer configuration",
+        "addLayerPlaceholder": "Select...",
+        "removeLayer": "Remove layer",
+        "layersSummary": "Layers automatically refreshed",
+        "noLayers": "None found",
+        "informations": "Which layers are configured",
+        "add": {
+          "clearValueText": "Clear value",
+          "noResultsText": "No layers found",
+          "placeholder": "Select a layer..."
+        },
+        "filter": {
+          "placeholder": "Filter layers...",
+          "clearFilter": "Clear filter"
+        }
+      },
       "of": "of",
       "updating": "Updating...",
       "layers": "layers"
@@ -123,6 +145,10 @@
       "noIdentifyView": "No identify view is configured, the format from Map Settings is used.",
       "disableIdentify": "Disable Identify",
       "addIdentifyView": "Add new identify view",
+      "htmlFrame": "Show as a separate page",
+      "htmlFrameTheme": "Apply MapStore theme",
+      "htmlFrameThemeHelp": "The separate page does not receive the MapStore styles. Enable this option if the page relies on them, for example buttons, icons or tables that use MapStore classes, to keep the same look and feel of MapStore.",
+      "htmlFrameHelp": "Shows the page as the server sends it, keeping its styles and scripts. The page runs separately from the map and cannot interact with it.",
       "featureInfoFormatLbl": "Identify response format",
       "featureInfoRequestOptions": {
         "title": "Request options",
@@ -130,7 +156,7 @@
         "maxItems": "Feature count",
         "maxItemsTooltip": "Maximum number of features returned by an Identify request. The default value is 10.",
         "buffer": "Buffer (px)",
-        "bufferTooltip": "GeoServer vendor parameter that expands the Identify search radius around the clicked point, measured in screen pixels."
+        "bufferTooltip": "Expands the Identify search radius around the clicked point, measured in screen pixels. Available for GeoServer and QGIS Server layers."
       },
       "guideText": "In the URL of the image you can use placeholders like $\\{properties.YOUR_ATTRIBUTE\\} to make the URL parametric, depending by the feature attributes. It supports both URLs or \"Data URIs\" encoded in base64",
       "imageNotFound": "This image may need a feature info request to be rendered correctly",
@@ -189,6 +215,7 @@
       "serverType": "Server Type",
       "formatError": "It was not possible to fetch format and information sheet format from the service configured. Probably you are using a No Vendor service and this is not supported (e.g. GeoNetwork)",
       "serverTypeOption": {
+        "qgis": "QGIS Server",
         "noVendor": "No Vendor",
         "geoserver": "GeoServer"
       },
@@ -389,18 +416,13 @@
       "statistics": "Statistics",
       "marketing": "Marketing",
       "unused": "Not used",
-      "on": "On",
-      "off": "Off",
-      "reject": "Reject optional",
-      "accept": "Accept optional",
-      "customize": "Customize",
-      "save": "Save choices",
+      "reject": "Reject all",
+      "accept": "Accept all",
       "close": "Close",
-      "withdraw": "Withdraw all optional consent",
       "baseline": "This configuration uses only necessary technical tools, which do not require consent. Closing this notice does not express consent.",
       "optional": "Optional tools stay off until you choose. You can refuse them and continue using MapStore.",
       "required": "Authentication when you sign in, security and remembering your privacy settings. See the Cookie Policy for purposes and duration.",
-      "status": "Change or withdraw consent at any time from the bottom bar. Withdrawal stops registered integrations; it cannot undo data already sent or remove third-party cookies.",
+      "status": "Change or withdraw consent at any time from Privacy settings (icon of a shield with a user). Withdrawal stops registered integrations; it cannot undo data already sent or remove third-party cookies.",
       "storageError": "Your choice could not be saved. Optional tools remain off. Check browser storage and try again.",
       "fixture": "LOCAL TEST FIXTURE: synthetic optional tools, not included in Vanilla.",
       "templateWarning": "The policy pages still need to be configured! Current pages are still referring to the MapStore templates: the operator of this installation has not configured its own pages yet.",
@@ -1104,6 +1126,9 @@
       "s_layer": "Layer",
       "s_attributes": "Attributes",
       "s_sort": "Sort by",
+      "s_request_crs": "Request CRS",
+      "s_request_crs_info": "Choose the CRS used to request search geometry. EPSG:4326 is the default. Map CRS follows the active map projection; changing the map CRS clears searches that use it. A fixed CRS stays the same when the map projection changes. The list includes projections registered in MapStore.",
+      "s_map_crs": "Map CRS",
       "s_max_features": "Max features",
       "s_max_zoom": "Max zoom level",
       "s_wfs_props_label": "WFS service properties",
@@ -1892,6 +1917,7 @@
       "reset": "Clear",
       "options": "Options",
       "srs_not_allowed": "The map coordinate system is not supported by this service",
+      "cog_crs_not_identified": "The coordinate reference system of the COG file cannot be identified by code, the layer cannot be added",
       "add": "Add",
       "service": "Service",
       "servicePlaceholder": "type a service",
@@ -1909,6 +1935,7 @@
         "model": "e.g. https://mydomain.com/filename.ifc",
         "arcgis": "e.g. https://mydomain.com/arcgis/rest/services",
         "flatgeobuf": "e.g. https://mydomain.com/filename.fgb",
+        "geojson": "e.g. https://mydomain.com/filename.geojson",
         "geonode": "e.g https://mydomaingeonode.com"
       },
       "type": "Type",
@@ -1944,6 +1971,7 @@
         "errorTitle": "Error",
         "errorSearchingRecords": "Some records have not been found: {records} Please check the query URL and its parameters.",
         "warningAddCatalogService": "Insert a valid URL and title",
+        "invalidGeoJSON": "The provided URL does not contain valid GeoJSON data",
         "addCatalogService": "Service added correctly",
         "duplicatedServiceTitle": "A service with that title already exists. Please, change title",
         "serviceDeletedCorrectly": "The service was deleted correctly",
@@ -4095,6 +4123,10 @@
       "Isochrone": {
         "description": "This plugin allows to calculate isochrones and isodistances",
         "title": "Isochrone"
+      },
+      "AutoRefresh": {
+        "description": "This plugin allows to set an auto refresh time interval on layers",
+        "title": "Auto Refresh"
       }
     },
     "contextCreator": {

@@ -85,6 +85,11 @@ Here the user can choose:
 
 * The text to be inserted as **tooltip** in the **Service Menu** is visible by moving the mouse over the search service
 
+* The **Request CRS** defines the coordinate reference system used to request feature geometries from the WFS service. By default, `EPSG:4326` is used, but users can select another registered fixed CRS or choose *Map CRS* to use the current map projection.
+
+!!! Warning
+    When the map projection changes, any active search involving a service configured with *Map CRS* is cleared, including its results, nested selections, and highlighting. This also applies to searches that combine services configured with fixed CRS and *Map CRS*. Searches involving only services configured with a fixed CRS retain their results.
+
 After the <img src="../img/button/save-update-button.jpg" class="ms-docbutton"/> it is possible to see the custom WFS search service inside the *Available services* list:
 
 <img src="../img/menu-bar/wfs-services-list.jpg" class="ms-docimage"  style="max-width:500px;"/>

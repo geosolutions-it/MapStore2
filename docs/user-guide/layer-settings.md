@@ -28,7 +28,7 @@ The layer settings panel is composed of four sections:
 
 By default, as soon as the user opens the layer settings panel the General information section appears:
 
-<img src="../img/layer-setting/layer_general_settings.jpg" class="ms-docimage"  style="max-width:500px;"/>
+<img src="../img/layer-settings/layer_general_settings.jpg" class="ms-docimage"  style="max-width:500px;"/>
 
 In this page it is possible to:
 
@@ -39,6 +39,9 @@ In this page it is possible to:
 <video class="ms-docimage" controls><source src="../img/layer-settings/lacalize-layer-title.mp4"/></video>
 
 * View or edit the **Name** of the layer
+
+!!! note
+    The ability to change layer *Title* and *Name* is available for supported ArcGIS, WFS and WMS layers.
 
 * Edit the layer's **Description**
 
@@ -58,9 +61,6 @@ Setting a tooltip that shows the Title and the Description on the Right, for exa
     The *WFS linked service* option is available only for WMS layers.
 
 * **Disable editing on attribute table**. This option allows to disable [the editing function](attributes-table.md#editing-and-removing-existing-features) in Attribute Table. In case a layer has been set as read-only through this option, the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> icon will not be available in the Attribute Table and in the [Identify](navigation-toolbar.md#identify-tool) panel for the selected layer. This option is unchecked by default and it can be controlled only by users with editing permissions on the map.
-
-!!! note
-    The ability to change layer Title and Name is available for supported ArcGIS, WFS and WMS layers.
 
 ## Display
 
@@ -598,7 +598,7 @@ The user can click on <img src="../img/button/add-new-identify-view.jpg" class="
 
 * Select a format: `TEXT`, `HTML`, `PROPERTIES`, `TEMPLATE`, or `EXTERNAL DATA`
 
-* Use the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button to configure `PROPERTIES`, `TEMPLATE`, and `EXTERNAL DATA` views
+* Use the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button to configure `PROPERTIES`, `TEMPLATE`, and `EXTERNAL DATA` views, and `HTML` views (see [Show HTML as a separate page](layer-settings.md#show-html-as-a-separate-page))
 
 * Remove a view thought the <img src="../img/button/remove-button.jpg" class="ms-docbutton"/> button
 
@@ -620,6 +620,16 @@ The `HTML` format displays the HTML content returned by the server. The image be
 
 !!! note
     Feature Info settings are available for `WMS` and `WFS` layers. The `TEXT` format is available only for `WMS` layers. For `WFS` layers, the `HTML` format requires GeoServer with the [`wfs-freemarker`](https://docs.geoserver.org/main/en/user/community/wfs-freemarker/index.html) extension installed.
+
+#### Show HTML as a separate page
+
+By default, MapStore cleans the HTML returned by the server before showing it: scripts, buttons and stylesheets loaded from other files are removed. The <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button of an `HTML` view shows the **Show as a separate page** option.
+
+With this option selected, the Identify Tool shows the page as the server sends it, keeping its styles and scripts. The page runs separately from the map and cannot interact with it. Links and windows opened by the page open in a new browser tab.
+
+Enable this option only for trusted services, as the server controls the page content.
+
+Select **Apply MapStore theme** to load the current MapStore theme in the separate page. This can style template elements that use MapStore classes. Template styles may override the theme.
 
 ### Properties format
 
@@ -757,4 +767,6 @@ For `WMS` layers, the Feature Info section also provides settings that control h
 * **Buffer (px)**: the search radius, in pixels, around the clicked point. Increasing the buffer makes it easier to identify points and lines.
 
 !!! note
-    **Buffer (px)** uses the GeoServer `BUFFER` vendor parameter and is available only for layers served by GeoServer.
+    **Buffer (px)** uses the `BUFFER` vendor parameter for GeoServer layers. Layers configured with the `QGIS Server` server type use the same value for `FI_POINT_TOLERANCE`, `FI_LINE_TOLERANCE`, and `FI_POLYGON_TOLERANCE`. The field is hidden for **No Vendor** layers. Leave it blank to use the server's default tolerance.
+
+Select `QGIS Server` in the WMS source's advanced catalog settings before adding layers. For existing map configurations, set the layer's `serverType` to `qgis`. Saving the map preserves the server type and Buffer value.

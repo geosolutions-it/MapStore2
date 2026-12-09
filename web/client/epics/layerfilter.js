@@ -28,7 +28,7 @@ import { featureTypeSelected, toggleLayerFilter, initQueryPanel } from '../actio
 import { getLayerFeatureType } from '../api/featuresource';
 import { getLayerFromId, getSelectedLayer } from '../selectors/layers';
 import { changeDrawingStatus } from '../actions/draw';
-import {setupCrossLayerFilterDefaults} from '../utils/FilterUtils';
+import { isQueryPanelFilter, setupCrossLayerFilterDefaults } from '../utils/FilterUtils';
 
 const isNotEmptyFilter = ({crossLayerFilter, spatialField, filterFields, filters } = {}) => {
     return !!(filterFields && head(filterFields)
@@ -72,8 +72,13 @@ export const handleLayerFilterPanel = (action$, {getState}) =>
                 Rx.Observable.of(toggleLayerFilter()).filter(() => !get(getState(), "query.isLayerFilter")),
                 action$.ofType(QUERY_FORM_SEARCH)
                     .switchMap( ({filterObj}) => {
-                        // Keep filters managed by other tools from the layer being edited.
-                        const filters = getLayerFromId(getState(), layer.id)?.layerFilter?.filters ?? [];
+                        // The query panel replaces its own filters and keeps the ones other tools set on the layer being edited.
+                        const layerFilters = getLayerFromId(getState(), layer.id)?.layerFilter?.filters ?? [];
+                        const formFilters = get(getState(), "queryform.filters") ?? [];
+                        const filters = [
+                            ...layerFilters.filter(filter => !isQueryPanelFilter(filter)),
+                            ...formFilters.filter(isQueryPanelFilter)
+                        ];
                         let newFilter = isNotEmptyFilter({...filterObj, filters})
                             ? {...get(getState(), "queryform", {}), filters}
                             : undefined;

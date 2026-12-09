@@ -53,6 +53,28 @@
       "descriptionAdmin": "Bitte wenden Sie sich an den Administrator"
     },
     "autorefresh": {
+      "selector": "Intervall für die automatische Aktualisierung der Ebenen festlegen",
+      "label": {
+        "default": "Automatische Aktualisierung aktivieren",
+        "lastUpdated": "Letzte Aktualisierung",
+        "refreshNow": "Jetzt aktualisieren",
+        "paused": "Während der Bearbeitung pausiert",
+        "addLayer": "Automatische Aktualisierung - Ebenenkonfiguration",
+        "addLayerPlaceholder": "Auswählen...",
+        "removeLayer": "Ebene entfernen",
+        "layersSummary": "Ebenen werden automatisch aktualisiert",
+        "noLayers": "Keine gefunden",
+        "informations": "Welche Ebenen konfiguriert sind",
+        "add": {
+          "clearValueText": "Wert löschen",
+          "noResultsText": "Keine Ebenen gefunden",
+          "placeholder": "Ebene auswählen..."
+        },
+        "filter": {
+          "placeholder": "Ebenen filtern...",
+          "clearFilter": "Filter löschen"
+        }
+      },
       "of": "of",
       "updating": "Lade...",
       "layers": "layers"
@@ -123,6 +145,10 @@
       "noIdentifyView": "Keine Identify-Ansicht konfiguriert, es wird das Format aus den Karteneinstellungen verwendet.",
       "disableIdentify": "Identifizierung deaktivieren",
       "addIdentifyView": "Neue Identifikationsansicht hinzufügen",
+      "htmlFrame": "Als eigene Seite anzeigen",
+      "htmlFrameTheme": "MapStore-Design anwenden",
+      "htmlFrameThemeHelp": "Die separate Seite erhält die MapStore-Stile nicht. Aktivieren Sie diese Option, wenn die Seite diese benötigt, zum Beispiel für Schaltflächen, Symbole oder Tabellen mit MapStore-Klassen, um das gleiche Erscheinungsbild wie MapStore beizubehalten.",
+      "htmlFrameHelp": "Zeigt die Seite so an, wie der Server sie sendet, mit ihren Stilen und Skripten. Die Seite läuft getrennt von der Karte und kann nicht mit ihr interagieren.",
       "featureInfoFormatLbl": "Antwortformat festlegen",
       "featureInfoRequestOptions": {
         "title": "Anfrageoptionen",
@@ -130,7 +156,7 @@
         "maxItems": "Anzahl der Features",
         "maxItemsTooltip": "Maximale Anzahl von Features, die von einer Identify-Anfrage zurückgegeben werden. Der Standardwert ist 10.",
         "buffer": "Puffer (px)",
-        "bufferTooltip": "GeoServer-Anbieterparameter, der den Identify-Suchradius um den angeklickten Punkt erweitert, gemessen in Bildschirmpixeln."
+        "bufferTooltip": "Erweitert den Identify-Suchradius um den angeklickten Punkt, gemessen in Bildschirmpixeln. Verfügbar für GeoServer-Layer und QGIS-Server-Layer."
       },
       "guideText": "In der URL des Bildes können Sie Platzhalter wie $\\{properties.YOUR_ATTRIBUTE\\} verwenden, um die URL abhängig von den Feature-Attributen parametrisch zu machen. Es unterstützt sowohl URLs als auch „Data URI“, die in Base64 codiert sind",
       "imageNotFound": "Für die korrekte Darstellung dieses Bildes ist möglicherweise eine Feature-Info-Anfrage erforderlich",
@@ -189,6 +215,7 @@
       "serverType": "Servertyp",
       "formatError": "Es war nicht möglich, Format und Informationsblattformat vom konfigurierten Dienst abzurufen. Wahrscheinlich verwenden Sie einen No-Vendor-Dienst und dieser wird nicht unterstützt (z. B. GeoNetwork).",
       "serverTypeOption": {
+        "qgis": "QGIS Server",
         "noVendor": "No Vendor",
         "geoserver": "GeoServer"
       },
@@ -389,18 +416,13 @@
       "statistics": "Statistik",
       "marketing": "Marketing",
       "unused": "Nicht verwendet",
-      "on": "An",
-      "off": "Aus",
-      "reject": "Optionale ablehnen",
-      "accept": "Optionale akzeptieren",
-      "customize": "Anpassen",
-      "save": "Auswahl speichern",
+      "reject": "Alle ablehnen",
+      "accept": "Alle akzeptieren",
       "close": "Schließen",
-      "withdraw": "Alle optionalen Einwilligungen widerrufen",
       "baseline": "Diese Konfiguration verwendet nur notwendige technische Mittel, für die keine Einwilligung erforderlich ist. Das Schließen dieses Hinweises ist keine Einwilligung.",
       "optional": "Optionale Mittel bleiben deaktiviert, bis Sie eine Wahl treffen. Sie können sie ablehnen und MapStore weiter verwenden.",
       "required": "Authentifizierung bei der Anmeldung, Sicherheit und Speicherung Ihrer Datenschutzeinstellungen. Zwecke und Dauer finden Sie in der Cookie-Richtlinie.",
-      "status": "Sie können Ihre Einwilligung jederzeit über die untere Leiste ändern oder widerrufen. Der Widerruf beendet registrierte Integrationen; bereits gesendete Daten oder Cookies Dritter werden dadurch nicht entfernt.",
+      "status": "Sie können Ihre Einwilligung jederzeit über die Datenschutzeinstellungen (Symbol eines Schilds mit einer Person) ändern oder widerrufen. Der Widerruf beendet registrierte Integrationen; bereits gesendete Daten oder Cookies Dritter werden dadurch nicht entfernt.",
       "storageError": "Ihre Auswahl konnte nicht gespeichert werden. Optionale Mittel bleiben deaktiviert. Prüfen Sie den Browserspeicher und versuchen Sie es erneut.",
       "fixture": "LOKALE TESTUMGEBUNG: synthetische optionale Mittel, nicht in Vanilla enthalten.",
       "templateWarning": "Die Richtlinienseiten müssen noch konfiguriert werden! Die aktuellen Seiten sind noch die Vorlagen von MapStore: Der Betreiber dieser Installation hat noch keine eigenen Seiten konfiguriert.",
@@ -1143,6 +1165,9 @@
       "s_layer": "Ebenen",
       "s_attributes": "Attribute",
       "s_sort": "Sortiere nach",
+      "s_request_crs": "Anfrage-CRS",
+      "s_request_crs_info": "Wählen Sie das CRS für die Anfrage der Suchgeometrie. EPSG:4326 ist der Standard. Das Karten-CRS folgt der aktiven Kartenprojektion; bei einem Wechsel werden Suchen gelöscht, die es verwenden. Ein festes CRS bleibt bei einem Wechsel der Kartenprojektion unverändert. Die Liste enthält die in MapStore registrierten Projektionen.",
+      "s_map_crs": "Karten-CRS",
       "s_max_features": "Max. Objekte",
       "s_max_zoom": "Max. Zoomstufe",
       "s_wfs_props_label": "WFS-Dienst-Eigenschaften",
@@ -1931,6 +1956,7 @@
       "reset": "Zurücksetzen",
       "options": "Optionen",
       "srs_not_allowed": "Das Koordinatensystem der Karte wird von dieser Anwendung nicht unterstützt",
+      "cog_crs_not_identified": "Das Koordinatenreferenzsystem der COG-Datei kann nicht anhand eines Codes identifiziert werden, Der Layer kann nicht hinzugefügt werden",
       "add": "Hinzufügen",
       "service": "Service",
       "servicePlaceholder": "Geben Sie einen Service ein",
@@ -1948,6 +1974,7 @@
         "model": "z.B. https://mydomain.com/filename.ifc",
         "arcgis": "z.B. https://mydomain.com/arcgis/rest/services",
         "flatgeobuf": "e.g. https://mydomain.com/filename.fgb",
+        "geojson": "z.B. https://mydomain.com/filename.geojson",
         "geonode": "e.g https://mydomaingeonode.com"
       },
       "type": "Typ",
@@ -1983,6 +2010,7 @@
         "errorTitle": "Error",
         "errorSearchingRecords": "Einige Datensätze wurden nicht gefunden: {records} . Bitte überprüfen Sie die URL des Abfrageparameters",
         "warningAddCatalogService": "Geben Sie eine gültige URL und einen Titel ein",
+        "invalidGeoJSON": "Die angegebene URL enthält keine gültigen GeoJSON-Daten",
         "addCatalogService": "Service wurde korrekt hinzugefügt",
         "duplicatedServiceTitle": "Ein Service mit diesem Titel existiert bereits, bitte ändere den Titel",
         "serviceDeletedCorrectly": "Der Service wurde korrekt gelöscht",
@@ -4126,6 +4154,10 @@
       "Isochrone": {
         "description": "Dieses Plugin ermöglicht die Berechnung von Isochronen und Isodistanzen",
         "title": "Isochrone"
+      },
+      "AutoRefresh": {
+        "description": "Mit diesem Plugin lässt sich ein Zeitintervall für die automatische Aktualisierung von Ebenen festlegen.",
+        "title": "Auto Refresh"
       }
     },
     "contextCreator": {

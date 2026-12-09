@@ -848,7 +848,7 @@ describe('Cesium layer', () => {
             group: "Meteo",
             format: "image/png",
             opacity: 1.0,
-            url: "http://sample.server/geoserver/wms"
+            url: "/geoserver/wms"
         };
         ConfigUtils.setConfigProp('useAuthenticationRules', true);
         ConfigUtils.setConfigProp('authenticationRules', [
@@ -887,7 +887,7 @@ describe('Cesium layer', () => {
             group: "Meteo",
             format: "image/png",
             opacity: 1.0,
-            url: "http://sample.server/geoserver/wms"
+            url: "/geoserver/wms"
         };
         ConfigUtils.setConfigProp('useAuthenticationRules', true);
         ConfigUtils.setConfigProp('authenticationRules', [
@@ -1010,7 +1010,7 @@ describe('Cesium layer', () => {
                     }
                 }]
             },
-            "url": "http://sample.server/geoserver/gwc/service/wmts"
+            "url": "/geoserver/gwc/service/wmts"
         };
         ConfigUtils.setConfigProp('useAuthenticationRules', true);
         ConfigUtils.setConfigProp('authenticationRules', [
@@ -1704,6 +1704,72 @@ describe('Cesium layer', () => {
         expect(cmp.layer.styledFeatures._msId).toBe('ws:layer_id');
         expect(cmp.layer.styledFeatures._queryable).toBe(true);
         expect(cmp.layer.detached).toBe(true);
+    });
+    ['qgis', 'no-vendor'].forEach(serverType => {
+        ['all', 'bbox'].forEach(strategy => {
+            it(`uses standard WFS filters for ${serverType} with the ${strategy} strategy`, async() => {
+                mockAxios.onPost('/ows').reply(200, { type: 'FeatureCollection', features: [] });
+                // without rendering Cesium does not raise its own moveEnd, that would restart the bbox debounce
+                map.useDefaultRenderLoop = false;
+                map.camera.setView({
+                    destination: Cesium.Cartesian3.fromDegrees(0, 0, 1000000),
+                    orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }
+                });
+                ReactDOM.render(<CesiumLayer
+                    type="wfs"
+                    options={{
+                        type: 'wfs',
+                        url: '/ows',
+                        name: 'trees',
+                        id: 'qgis-wfs',
+                        visibility: true,
+                        serverType,
+                        strategy,
+                        layerFilter: { filters: [{ format: 'cql', body: 'height > 5' }] }
+                    }}
+                    map={map}/>, document.getElementById('container'));
+                if (strategy === 'bbox') {
+                    map.camera.moveEnd.raiseEvent();
+                }
+                await waitFor(() => expect(mockAxios.history.post.length).toBeGreaterThan(0));
+                const request = mockAxios.history.post[0];
+                expect(request.data).toContain('<wfs:GetFeature');
+                expect(request.data).toContain('<wfs:Query typeName="trees"');
+                expect(request.data).toContain('<ogc:PropertyIsGreaterThan>');
+                expect(request.data.includes('<ogc:BBOX>')).toBe(strategy === 'bbox');
+                expect(mockAxios.history.get.length).toBe(0);
+            });
+        });
+    });
+    it('does not request features after a wfs layer with the bbox strategy is removed', (done) => {
+        mockAxios.onPost('/ows').reply(200, { type: 'FeatureCollection', features: [] });
+        map.camera.setView({
+            destination: Cesium.Cartesian3.fromDegrees(0, 0, 1000000),
+            orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }
+        });
+        ReactDOM.render(<CesiumLayer
+            type="wfs"
+            options={{
+                type: 'wfs',
+                url: '/ows',
+                name: 'trees',
+                id: 'qgis-wfs',
+                visibility: true,
+                serverType: 'no-vendor',
+                strategy: 'bbox'
+            }}
+            map={map}/>, document.getElementById('container'));
+        map.camera.moveEnd.raiseEvent();
+        ReactDOM.unmountComponentAtNode(document.getElementById('container'));
+        // the bbox request is debounced by 300ms after the camera stops
+        setTimeout(() => {
+            try {
+                expect(mockAxios.history.post.length).toBe(0);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        }, 500);
     });
     it('recreates a wfs layer when its URL changes', () => {
         const options = {
