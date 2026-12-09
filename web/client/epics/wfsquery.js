@@ -75,8 +75,9 @@ export const featureTypeSelectedEpic = (action$, store) =>
         .filter(action => !!action.typeName)
         .switchMap(action => {
             const state = store.getState();
-            const selectedLayer = selectedLayerSelector(state);
-            const source = sourceOf(selectedLayer);
+            // the attribute table selection can belong to another layer, e.g. when the query builder opens from the TOC
+            const layer = action.layer ?? selectedLayerSelector(state);
+            const source = sourceOf(layer);
             const toActions = (data, owner) => {
                 const info = {...data, url: action.url};
                 const geometry = info.geometry[0]?.attribute ?? 'the_geom';
@@ -89,7 +90,7 @@ export const featureTypeSelectedEpic = (action$, store) =>
                 return Rx.Observable.of(loaded, spatialAttribute, Rx.Scheduler.async);
             }
 
-            return Rx.Observable.defer(() => source.describe(selectedLayer, {
+            return Rx.Observable.defer(() => source.describe(layer, {
                 url: action.url,
                 typeName: action.typeName,
                 fields: action.fields,

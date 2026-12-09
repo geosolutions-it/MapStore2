@@ -517,6 +517,44 @@ describe('wfsquery Epics', () => {
                 }, mockState);
         });
 
+        it('describes the layer of the action, not the attribute table selected one', (done) => {
+            const mockState = {
+                query: {
+                    data: {},
+                    featureTypes: [],
+                    typeName: 'layer1'
+                },
+                featuregrid: {
+                    open: false,
+                    // the attribute table was last opened on the vector layer
+                    selectedLayer: "layer1",
+                    changes: [],
+                    mode: 'VIEW'
+                },
+                layers: {
+                    flat: [...flatLayers, ...wmsLayer]
+                }
+            };
+            const wmsWithSearch = {...wmsLayer[0], search: {type: 'wfs', url: '/dummy'}};
+            const wfsResults = require('../../test-resources/wfs/describe-pois.json');
+            mockAxios.onGet().reply((config) => {
+                expect(config.url).toContain('request=DescribeFeatureType');
+                expect(config.url).toContain('typeName=poi');
+                return [200, wfsResults];
+            });
+            testEpic(featureTypeSelectedEpic, 2,
+                featureTypeSelected('/dummy', 'poi', wmsWithSearch.fields, undefined, wmsWithSearch), ([, featureTypeLoaded]) => {
+                    try {
+                        expect(featureTypeLoaded.type).toBe(FEATURE_TYPE_LOADED);
+                        expect(featureTypeLoaded.typeName).toBe('poi');
+                        expect(featureTypeLoaded.featureType.attributes.map(({attribute}) => attribute)).toEqual(['NAME', 'THUMBNAIL', 'MAINPAGE']);
+                        done();
+                    } catch (error) {
+                        done(error);
+                    }
+                }, mockState);
+        });
+
         it('wfs layer with a xsd geometry type', (done) => {
             const mockState = {
                 query: {

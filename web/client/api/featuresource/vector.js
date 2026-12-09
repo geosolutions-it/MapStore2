@@ -147,6 +147,12 @@ export const saveFeatures = (layer, { inserts = [], updates = {}, deletes = [] }
 export const getTypeName = (layer) => layer?.id ?? layer?.name;
 
 /**
+ * Url of the service of a vector layer, none: the features live on the layer
+ * @returns {undefined} no url
+ */
+export const getUrl = () => undefined;
+
+/**
  * Capabilities of a vector layer. The features are filtered and edited in memory,
  * which covers attribute equality only, and there is no service to export them from.
  * @returns {object} the capabilities

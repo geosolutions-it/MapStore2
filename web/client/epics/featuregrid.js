@@ -11,7 +11,7 @@ import {get, head, isEmpty, find, castArray, includes, reduce} from 'lodash';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import bbox from '@turf/bbox';
 import { getDefaultFeatureProjection, getPagesToLoad, gridUpdateToQueryUpdate, updatePages  } from '../utils/FeatureGridUtils';
-import { getCapabilities, getFeatureSource, getFeatureSourceByType, getFeatureTypeName } from '../api/featuresource';
+import { getCapabilities, getFeatureSource, getFeatureSourceByType, getFeatureTypeName, getLayerFeatureType } from '../api/featuresource';
 import { getGeometryAttribute } from '../utils/FeatureSchemaUtils';
 
 import {
@@ -166,7 +166,6 @@ import {dockPanelsSelector} from "../selectors/maplayout";
 import {shutdownToolOnAnotherToolDrawing} from "../utils/ControlUtils";
 import {mapTypeSelector} from "../selectors/maptype";
 import { MapLibraries } from '../utils/MapTypeUtils';
-import { getSearchUrl } from '../utils/LayersUtils';
 
 const sourceOf = (layer) => getFeatureSource(layer) ?? getFeatureSourceByType('wfs');
 
@@ -255,9 +254,8 @@ const createLoadPageFlow = (store) => ({page, size, reason} = {}) => {
 };
 
 const createInitialQueryFlow = (action$, store, layer = {}) => {
-    const {id, fields} = layer;
-    const url = getSearchUrl(layer);
-    const name = getFeatureTypeName(layer);
+    const {id} = layer;
+    const { url, typeName: name, fields } = getLayerFeatureType(layer);
     const filterObj = get(store.getState(), `featuregrid.advancedFilters["${id}"]`);
     const createInitialQuery = (action) => createQuery(url, filterObj || {
         featureTypeName: name,
@@ -265,7 +263,7 @@ const createInitialQueryFlow = (action$, store, layer = {}) => {
         ogcVersion: '1.1.0'
     }, action.owner);
 
-    return Rx.Observable.of(featureTypeSelected(url, name, fields)).merge(
+    return Rx.Observable.of(featureTypeSelected(url, name, fields, undefined, layer)).merge(
         action$.ofType(FEATURE_TYPE_LOADED).filter(({typeName} = {}) => typeName === name)
             .map(createInitialQuery)
     );

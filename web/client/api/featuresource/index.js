@@ -67,6 +67,24 @@ export const getFeatureSource = (layer) => getFeatureSourceByType(getFeatureSour
 export const getFeatureTypeName = (layer) => getFeatureSource(layer)?.getTypeName?.(layer) ?? layer?.name;
 
 /**
+ * Url of the service a layer's features come from, as its own source names it
+ * @param {object} layer the layer
+ * @returns {string} the url, undefined when the source carries its own data
+ */
+export const getFeatureSourceUrl = (layer) => getFeatureSource(layer)?.getUrl?.(layer);
+
+/**
+ * Get what identifies the feature type of a layer: its service url, type name and fields
+ * @param {object} layer the layer
+ * @returns {object} `{url, typeName, fields}`
+ */
+export const getLayerFeatureType = (layer) => ({
+    url: getFeatureSourceUrl(layer),
+    typeName: getFeatureTypeName(layer),
+    fields: layer?.fields
+});
+
+/**
  * What the attribute table can offer for a layer. A flag is `false` when the source
  * does not support it, `true` when it does, and an object when the support is partial.
  * @typedef {object} FeatureSourceCapabilities

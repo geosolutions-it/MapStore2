@@ -15,7 +15,9 @@ import {
     areLayerFeaturesEditable,
     canBrowseFeatures,
     getCapabilities,
+    getFeatureSourceUrl,
     getFeatureTypeName,
+    getLayerFeatureType,
     getFeatureSource,
     getFeatureSourceByType,
     getFeatureSourceType,
@@ -50,6 +52,30 @@ describe('featuresource registry', () => {
         expect(getFeatureTypeName({type: 'wms', name: 'states', search: {type: 'wfs'}})).toBe('states');
         expect(getFeatureTypeName({type: 'vector', id: 'layer-01', name: 'my file'})).toBe('layer-01');
         expect(getFeatureTypeName({type: 'vector', name: 'my file'})).toBe('my file');
+    });
+    it('getFeatureSourceUrl follows the source of the layer', () => {
+        expect(getFeatureSourceUrl({type: 'wms', url: '/geoserver/wms', search: {type: 'wfs', url: '/geoserver/wfs'}})).toBe('/geoserver/wfs');
+        expect(getFeatureSourceUrl({type: 'wfs', url: '/geoserver/wfs'})).toBe('/geoserver/wfs');
+        expect(getFeatureSourceUrl({type: 'vector', url: '/data.json', features: []})).toBe(undefined);
+    });
+    it('getFeatureSourceUrl of an unregistered type is undefined', () => {
+        expect(getFeatureSourceUrl({type: 'wmts', url: '/geoserver/gwc', search: {url: '/geoserver/wfs'}})).toBe(undefined);
+        expect(getFeatureSourceUrl()).toBe(undefined);
+    });
+    it('getLayerFeatureType of a wms layer linked to a wfs', () => {
+        const fields = [{name: 'name', alias: 'alias'}];
+        expect(getLayerFeatureType({id: 'layer1', type: 'wms', name: 'states', fields, search: {type: 'wfs', url: '/geoserver/wfs', typeName: 'topp:states'}})).toEqual({
+            url: '/geoserver/wfs',
+            typeName: 'topp:states',
+            fields
+        });
+    });
+    it('getLayerFeatureType of a vector layer is named by the layer id', () => {
+        expect(getLayerFeatureType({id: 'layer1', type: 'vector', name: 'my file', features: []})).toEqual({
+            url: undefined,
+            typeName: 'layer1',
+            fields: undefined
+        });
     });
     it('getFeatureTypeName of an unregistered type falls back to the layer name', () => {
         expect(getFeatureTypeName({type: 'wmts', name: 'tiles'})).toBe('tiles');
