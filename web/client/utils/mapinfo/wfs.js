@@ -137,7 +137,7 @@ export default {
             });
         }
         const geometry = getIdentifyGeometry(point);
-        return Observable.defer( () => describeFeatureType(layer.url, layer.name) // TODO: cache this
+        return Observable.defer( () => describeFeatureType(layer.url, layer.name, getWFSVersion(layer)) // TODO: cache this
             .then(describe => {
                 const attribute = extractGeometryAttributeName(describe);
                 const params = optionsToVendorParams({
