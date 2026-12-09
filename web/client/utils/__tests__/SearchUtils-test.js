@@ -6,11 +6,30 @@
  * LICENSE file in the root directory of this source tree.
  */
 import expect from 'expect';
+import pointOnSurface from '@turf/point-on-surface';
+import { reprojectGeoJson } from '../CoordinatesUtils';
 
-import { defaultIconStyle, getSearchResultCrs, getSearchServiceOptions, searchServiceUsesMapCrs, showGFIForService, layerIsVisibleForGFI } from '../SearchUtils';
+import { defaultIconStyle, getSearchResultCrs, getSearchResultLatLng, getSearchServiceOptions, searchServiceUsesMapCrs, showGFIForService, layerIsVisibleForGFI } from '../SearchUtils';
 
 
 describe('SearchUtils test', () => {
+    it('uses the configured CRS by default and retains it as the opt-in fallback', () => {
+        const service = { type: 'wfs', options: { srsName: 'EPSG:4326', useCurrentMapCRS: false } };
+        expect(getSearchServiceOptions(service, 'EPSG:3857').srsName).toBe('EPSG:4326');
+        service.options.useCurrentMapCRS = true;
+        expect(getSearchServiceOptions(service, 'EPSG:3857').srsName).toBe('EPSG:3857');
+        expect(getSearchServiceOptions(service, 'EPSG:3857', false).srsName).toBe('EPSG:4326');
+        expect(getSearchResultCrs({ featuresCrs: 'EPSG:3857', __CRS__: 'EPSG:4326' })).toBe('EPSG:3857');
+    });
+    it('calculates a projected polygon feature info point in degrees', () => {
+        const feature = {
+            type: 'Feature', featuresCrs: 'EPSG:3857', properties: {},
+            geometry: { type: 'Polygon', coordinates: [[[0, 0], [2000000, 0], [2000000, 3000000], [0, 0]]] }
+        };
+        const expected = pointOnSurface(reprojectGeoJson(feature, 'EPSG:3857', 'EPSG:4326')).geometry.coordinates;
+        expect(getSearchResultLatLng(feature)).toEqual({ lng: expected[0], lat: expected[1] });
+        expect(feature.geometry.coordinates[0][2]).toEqual([2000000, 3000000]);
+    });
     it('preserves legacy request options and assumes 4326 for old results', () => {
         const options = { typeName: 'test:layer' };
         expect(getSearchServiceOptions({ type: 'wfs', options })).toBe(options);

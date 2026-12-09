@@ -13,6 +13,7 @@ export const TEXT_SEARCH_PERFORMED = 'TEXT_SEARCH_PERFORMED';
 export const TEXT_SEARCH_RESULTS_PURGE = 'TEXT_SEARCH_RESULTS_PURGE';
 export const TEXT_SEARCH_RESET = 'TEXT_SEARCH_RESET';
 export const TEXT_SEARCH_ADD_MARKER = 'TEXT_SEARCH_ADD_MARKER';
+export const TEXT_SEARCH_UPDATE_MARKER = 'TEXT_SEARCH_UPDATE_MARKER';
 export const TEXT_SEARCH_TEXT_CHANGE = 'TEXT_SEARCH_TEXT_CHANGE';
 export const TEXT_SEARCH_LOADING = 'TEXT_SEARCH_LOADING';
 export const TEXT_SEARCH_NESTED_SERVICES_SELECTED = 'TEXT_SEARCH_NESTED_SERVICE_SELECTED';
@@ -27,6 +28,14 @@ export const ZOOM_ADD_POINT = 'SEARCH:ZOOM_ADD_POINT';
 export const CHANGE_FORMAT = 'SEARCH:CHANGE_FORMAT';
 export const CHANGE_COORD = 'SEARCH:CHANGE_COORD';
 export const HIDE_MARKER = 'SEARCH:HIDE_MARKER';
+
+/**
+ * Updates the selected search result's geometry without triggering feature info again.
+ * @memberof actions.search
+ * @param {geojsonFeature} markerPosition the selected search result with updated geometry and CRS metadata
+ * @return {object} the action that updates the search marker
+ */
+export const updateSearchMarker = (markerPosition) => ({ type: TEXT_SEARCH_UPDATE_MARKER, markerPosition });
 
 /**
  * change the format for coordinate editor tool

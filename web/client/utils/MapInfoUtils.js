@@ -9,6 +9,7 @@
 import { INFO_FORMATS, INFO_FORMATS_BY_MIME_TYPE, JSON_MIME_TYPE, GEOJSON_MIME_TYPE, validator } from './FeatureInfoUtils';
 
 import pointOnSurface from 'turf-point-on-surface';
+import { reprojectGeoJson } from './CoordinatesUtils';
 import { findIndex, omit } from 'lodash';
 import iconUrl from '../components/map/openlayers/img/marker-icon.png';
 import JSONViewer from '../components/data/identify/viewers/JSONViewer';
@@ -274,12 +275,15 @@ export const getLayerFeatureInfoViewer = (layer) => {
     }
     return {};
 };
-export const clickedPointToGeoJson = (clickedPoint) => {
+export const clickedPointToGeoJson = (clickedPoint, featuresCrs = 'EPSG:4326') => {
     if (!clickedPoint) {
         return [];
     }
     if (clickedPoint.type === "Feature") {
-        let features = [pointOnSurface(clickedPoint)];
+        const projected = featuresCrs !== 'EPSG:4326' && clickedPoint.geometry?.type !== 'Point';
+        const geographic = projected ? reprojectGeoJson(clickedPoint, featuresCrs, 'EPSG:4326') : clickedPoint;
+        const pin = pointOnSurface(geographic);
+        let features = [projected ? reprojectGeoJson(pin, 'EPSG:4326', featuresCrs) : pin];
         if (clickedPoint && clickedPoint.geometry && clickedPoint.geometry.type !== "Point") {
             features.push(clickedPoint);
         }
@@ -325,7 +329,7 @@ export const getMarkerLayer = (name, clickedMapPoint, styleName, otherParams, ma
         name: name || "GetFeatureInfo",
         styleName: styleName || "marker",
         label: markerLabel,
-        features: MapInfoUtils.clickedPointToGeoJson(clickedMapPoint),
+        features: MapInfoUtils.clickedPointToGeoJson(clickedMapPoint, otherParams?.featuresCrs),
         ...otherParams
     };
 };
