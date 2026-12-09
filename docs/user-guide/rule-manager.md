@@ -40,6 +40,9 @@ To **Add a Rule**, the user can click the <img src="../img/button/++++.jpg" clas
 
 * Select the **Layer**: choose from the layers available on the selected GeoServer instance.
 
+!!! note
+    The Layer dropdowns for filtering rules and creating or editing a rule can also include non-advertised layers. This requires a GeoServer CSW module supporting the [includeUnadvertised parameter](https://docs.geoserver.org/2.28.x/en/user/services/csw/features.html#includeunadvertised), available in GeoServer 2.28.6, and requests authenticated with GeoServer administrator permissions. Workspace administrators can use this feature only through the virtual CSW service of a workspace they administer.
+
 * Add the **Validity Period**: specify the start and end dates for access to the service, workspace, and/or layer. The rule thus defined is be applied at run time only within the date period defined.
 
 * Select the **Access** type: choose between `ALLOW` o `DENY`
