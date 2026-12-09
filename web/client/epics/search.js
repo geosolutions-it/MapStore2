@@ -29,13 +29,13 @@ import {ADD_LAYER, changeLayerProperties} from '../actions/layers';
 import {
     addMarker,
     nonQueriableLayerError,
-    resetSearch,
     resultsPurge, SCHEDULE_SEARCH_LAYER_WITH_FILTER,
     SEARCH_LAYER_WITH_FILTER, searchLayerWithFilter,
     searchResultError,
     searchResultLoaded,
     searchTextChanged,
     searchTextLoading,
+    updateSearchMarker,
     selectNestedService,
     serverError,
     TEXT_SEARCH_ADD_MARKER,
@@ -48,7 +48,7 @@ import {
 } from '../actions/search';
 
 import CoordinatesUtils, { reproject } from '../utils/CoordinatesUtils';
-import {defaultIconStyle, getSearchResultCrs, getSearchResultLatLng, getSearchServiceOptions, layerIsVisibleForGFI, searchServiceUsesMapCrs, showGFIForService} from '../utils/SearchUtils';
+import {defaultIconStyle, getSearchResultCrs, getSearchResultLatLng, getSearchServiceOptions, layerIsVisibleForGFI, searchServiceUsesMapCrs, showGFIForService, wfsSearchUsesMapCrs} from '../utils/SearchUtils';
 import {generateTemplateString} from '../utils/TemplateUtils';
 
 import {API} from '../api/searchText';
@@ -60,6 +60,45 @@ import { IDENTIFY_POPUP } from '../components/map/popups';
 import { projectionSelector } from '../selectors/map';
 
 const getInfoFormat = (layerObj, state) => getDefaultInfoFormatValueFromLayer(layerObj, {...identifyOptionsSelector(state)});
+
+/**
+ * Requests search results and records their service, priority and effective WFS CRS.
+ * If a WFS request using the map CRS fails, retries with the configured fallback CRS.
+ * @memberof epics.search
+ * @param {object} service the search service configuration
+ * @param {string} text the search text passed to the service
+ * @param {string} mapCrs the current map CRS used by services configured to follow it
+ * @param {object} [overrides={}] request options that override the resolved service options
+ * @return {external:Observable} an observable emitting an array of annotated search results
+ */
+const requestSearch = (service, text, mapCrs, overrides = {}) => {
+    const request = (useMapCrs) => Rx.Observable.defer(() => {
+        const options = { ...getSearchServiceOptions(service, mapCrs, useMapCrs), ...overrides };
+        return API.Utils.getService(service.type)(text, options)
+            .then((response = []) => response.map(result => ({
+                ...result,
+                ...(service.type === 'wfs' ? { featuresCrs: result.featuresCrs || options.srsName || 'EPSG:4326' } : {}),
+                __SERVICE__: service,
+                __PRIORITY__: service.priority || 0
+            })));
+    });
+    return request(true).catch(error => {
+        const fallback = service.options?.srsName === 'map' ? 'EPSG:4326' : service.options?.srsName || 'EPSG:4326';
+        return wfsSearchUsesMapCrs(service) && mapCrs !== fallback ? request(false) : Rx.Observable.throw(error);
+    });
+};
+
+const requestGeometry = (item, mapCrs) => Rx.Observable.defer(() => {
+    const service = item.__SERVICE__.geomService;
+    const staticFilter = generateTemplateString(service.options?.staticFilter || '')(item);
+    return requestSearch(service, '', mapCrs, { staticFilter }).map(results => {
+        if (!results.length || !results.every(result => result.geometry)) {
+            throw new Error('No search geometry returned');
+        }
+        const feature = { ...item, geometry: CoordinatesUtils.mergeToPolyGeom(results), featuresCrs: getSearchResultCrs(results[0]) };
+        return { ...feature, bbox: toBbox(feature) };
+    });
+});
 
 /**
  * Gets every `TEXT_SEARCH_STARTED` event.
@@ -88,16 +127,7 @@ export const searchEpic = (action$, store = { getState: () => ({}) }) =>
                             err.serviceType = service.type;
                             stream$ = Rx.Observable.of(err).do((e) => {throw e; });
                         } else {
-                            stream$ = Rx.Observable.defer(() => {
-                                const options = getSearchServiceOptions(service, mapCrs);
-                                return serviceInstance(action.searchText, options)
-                                    .then((response = []) => response.map(result => ({
-                                        ...result,
-                                        ...(service.type === 'wfs' ? { __CRS__: options?.srsName || 'EPSG:4326' } : {}),
-                                        __SERVICE__: service,
-                                        __PRIORITY__: service.priority || 0
-                                    })));
-                            })
+                            stream$ = requestSearch(service, action.searchText, mapCrs)
                                 .retryWhen(errors => errors.delay(200).scan((count, err) => {
                                     if ( count >= 2) {
                                         throw err;
@@ -132,29 +162,43 @@ export const searchEpic = (action$, store = { getState: () => ({}) }) =>
                     return Rx.Observable.of(searchResultError(err));
                 });
         })
-            .takeUntil(action$.ofType(TEXT_SEARCH_RESULTS_PURGE, TEXT_SEARCH_RESET, TEXT_SEARCH_ITEM_SELECTED))
+            .takeUntil(action$.ofType(TEXT_SEARCH_RESULTS_PURGE, TEXT_SEARCH_RESET, TEXT_SEARCH_ITEM_SELECTED)
+                .merge(action$.ofType(CHANGE_MAP_CRS).filter(() => (action.services || []).some(searchServiceUsesMapCrs))))
             .concat(Rx.Observable.of(searchTextLoading(false))));
 
-/** Reset a map-dependent search, including mixed and nested services, on a CRS switch. */
-export const resetSearchOnMapCrsChange = (action$, store) =>
-    action$.ofType(TEXT_SEARCH_STARTED, TEXT_SEARCH_ITEM_SELECTED, TEXT_SEARCH_SHOW_GFI)
-        .switchMap(action => {
+/** Refresh the selected geometry without changing the search text, zoom or info panel. */
+export const refreshSearchOnMapCrsChange = (action$, store) =>
+    action$.ofType(CHANGE_MAP_CRS)
+        .switchMap(({ crs }) => {
             const state = store.getState();
-            const services = [
-                ...(action.services || []),
-                action.item?.__SERVICE__,
-                state.search?.markerPosition?.__SERVICE__,
-                ...(state.search?.selectedServices || [])
-            ];
-            if (!services.some(searchServiceUsesMapCrs)) {
-                return Rx.Observable.empty();
+            const item = state.search?.markerPosition;
+            const service = item?.__SERVICE__;
+            let refresh$ = Rx.Observable.empty();
+            if (getSearchResultCrs(item) !== crs) {
+                if (wfsSearchUsesMapCrs(service?.geomService)) {
+                    refresh$ = requestGeometry(item, crs);
+                } else if (!service?.geomService && wfsSearchUsesMapCrs(service) && !isNil(item.id)) {
+                    refresh$ = requestSearch(service, '', crs, {
+                        featureID: item.id,
+                        cql_filter: undefined,
+                        filter: undefined,
+                        startIndex: undefined,
+                        propertyName: undefined
+                    }).map(results => {
+                        const result = results.find(feature => feature.id === item.id && feature.geometry);
+                        if (!result) throw new Error('Selected search feature was not returned');
+                        return { ...item, ...result, bbox: toBbox(result) };
+                    });
+                }
             }
-            const crs = projectionSelector(state);
-            return action$.ofType(CHANGE_MAP_CRS)
-                .filter(next => next.crs !== crs)
-                .take(1)
-                .mapTo(resetSearch())
-                .takeUntil(action$.ofType(TEXT_SEARCH_RESET));
+            const purge = (state.search?.results || []).some(result => searchServiceUsesMapCrs(result.__SERVICE__));
+            return Rx.Observable.of(...(purge ? [resultsPurge()] : [])).concat(
+                refresh$
+                    .map(marker => updateSearchMarker(marker))
+                    // Keep the old geometry for client-side reprojection when offline.
+                    .catch(() => Rx.Observable.empty())
+                    .takeUntil(action$.ofType(TEXT_SEARCH_RESET, TEXT_SEARCH_ITEM_SELECTED, TEXT_SEARCH_SHOW_GFI, TEXT_SEARCH_ADD_MARKER, TEXT_SEARCH_STARTED))
+            );
         });
 
 /**
@@ -177,17 +221,15 @@ export const searchItemSelected = (action$, store = { getState: () => ({}) }) =>
             let itemSelectionStream = Rx.Observable.of(action.item)
                 .concatMap((item) => {
                     if (item && item.__SERVICE__ && item.__SERVICE__.geomService) {
-                        let staticFilter = generateTemplateString(item.__SERVICE__.geomService.options?.staticFilter || "")(item);
                         // retrieve geometry from geomService or pass the item directly
-                        return Rx.Observable.defer(() => {
-                            const service = item.__SERVICE__.geomService;
-                            const options = getSearchServiceOptions(service, projectionSelector(store.getState()) || 'EPSG:4326');
-                            return API.Utils.getService(service.type)('', { ...options, staticFilter })
-                                .then(res => {
-                                    const feature = { ...item, geometry: CoordinatesUtils.mergeToPolyGeom(res) };
-                                    return { ...feature, bbox: toBbox(feature), __CRS__: options?.srsName || 'EPSG:4326' };
-                                });
-                        });
+                        const mapCrs = projectionSelector(store.getState()) || 'EPSG:4326';
+                        return Rx.Observable.of(mapCrs)
+                            .merge(action$.ofType(CHANGE_MAP_CRS)
+                                .filter(() => wfsSearchUsesMapCrs(item.__SERVICE__.geomService))
+                                .map(({ crs }) => crs))
+                            .distinctUntilChanged()
+                            .switchMap(crs => requestGeometry(item, crs))
+                            .take(1);
                     }
                     return Rx.Observable.of(action.item);
                 }).concatMap((item) => {

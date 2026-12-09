@@ -12,6 +12,7 @@ import {
     TEXT_SEARCH_RESULTS_PURGE,
     TEXT_SEARCH_RESET,
     TEXT_SEARCH_ADD_MARKER,
+    TEXT_SEARCH_UPDATE_MARKER,
     TEXT_SEARCH_TEXT_CHANGE,
     TEXT_SEARCH_LOADING,
     TEXT_SEARCH_ERROR,
@@ -114,6 +115,8 @@ function search(state = null, action) {
     case TEXT_SEARCH_ADD_MARKER:
         const latlng = action.markerPosition.latlng ? {latlng: action.markerPosition.latlng, lat: action.markerPosition.latlng.lat,  lng: action.markerPosition.latlng.lng} : action.markerPosition;
         return Object.assign({}, state, { markerPosition: latlng, markerLabel: action.markerLabel });
+    case TEXT_SEARCH_UPDATE_MARKER:
+        return { ...state, markerPosition: action.markerPosition };
     case TEXT_SEARCH_SET_HIGHLIGHTED_FEATURE:
         return Object.assign({}, state, {highlightedFeature: action.highlightedFeature});
     case TEXT_SEARCH_RESET:

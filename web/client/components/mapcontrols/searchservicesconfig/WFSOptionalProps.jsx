@@ -36,7 +36,7 @@ class WFSOptionalProps extends React.Component {
         const {service} = this.props;
         const {options = {}} = service;
         const projections = getAvailableCRS();
-        const srsName = options.srsName || 'EPSG:4326';
+        const srsName = options.useCurrentMapCRS ? 'map' : options.srsName || 'EPSG:4326';
         return (
             <form>
                 <span className="wfs-required-props-title"><Message msgId="search.s_wfs_opt_props_label" /></span>
@@ -109,7 +109,7 @@ class WFSOptionalProps extends React.Component {
                         id="wfs-search-request-crs"
                         componentClass="select"
                         value={srsName}
-                        onChange={this.updateProp.bind(null, "srsName")}>
+                        onChange={this.updateRequestCrs}>
                         <Message msgId="search.s_map_crs">{label => <option value="map">{label}</option>}</Message>
                         {srsName !== 'map' && !projections[srsName] && <option value={srsName}>{srsName}</option>}
                         {Object.keys(projections).map(code => <option key={code} value={code}>{code}</option>)}
@@ -122,6 +122,18 @@ class WFSOptionalProps extends React.Component {
         const value = event.target.value;
         const options = Object.assign({}, this.props.service.options, {[prop]: value});
         this.props.onPropertyChange("service", Object.assign({}, this.props.service, {options}));
+    };
+
+    updateRequestCrs = (event) => {
+        const useCurrentMapCRS = event.target.value === 'map';
+        const configuredCrs = this.props.service.options?.srsName;
+        const fallbackCrs = configuredCrs && configuredCrs !== 'map' ? configuredCrs : 'EPSG:4326';
+        const options = {
+            ...this.props.service.options,
+            srsName: useCurrentMapCRS ? fallbackCrs : event.target.value,
+            useCurrentMapCRS
+        };
+        this.props.onPropertyChange('service', { ...this.props.service, options });
     };
 
     updateSliderProps = (props, val) => {
