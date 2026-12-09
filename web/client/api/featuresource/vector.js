@@ -44,7 +44,9 @@ const propertyType = (features, name) => {
  */
 export const featuresToFeatureType = (features = [], typeName) => {
     const names = uniq(features.reduce((acc, feature) => [...acc, ...Object.keys(feature?.properties || {})], []));
-    const geometryType = features.find((feature) => feature?.geometry?.type)?.geometry?.type;
+    const geometryTypes = uniq(features.map((feature) => feature?.geometry?.type).filter(Boolean));
+    // mixed types become a generic Geometry, as in WFS, which disables editing
+    const geometryType = geometryTypes.length > 1 ? 'Geometry' : geometryTypes[0];
     return {
         featureTypes: [{
             typeName,

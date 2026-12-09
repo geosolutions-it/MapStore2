@@ -225,6 +225,24 @@ describe('vector feature source', () => {
         const properties = vector.featuresToFeatureType([{type: 'Feature', properties: {name: 'a'}}]).featureTypes[0].properties;
         expect(properties.map(({name}) => name)).toEqual(['name']);
     });
+    it('featuresToFeatureType with mixed geometries describes a generic geometry', () => {
+        const featureType = vector.featuresToFeatureType([
+            ...features,
+            {type: 'Feature', geometry: {type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]]}, properties: {name: 'c'}}
+        ]);
+        const [geometry] = featureType.featureTypes[0].properties;
+        expect(geometry.name).toBe('geometry');
+        expect(geometry.type).toBe('xsd:Geometry');
+        expect(geometry.localType).toBe('Geometry');
+        expect(vector.toInfo(featureType).schema.geometryType).toBe('Geometry');
+    });
+    it('featuresToFeatureType ignores the features with no geometry when typing it', () => {
+        const [geometry] = vector.featuresToFeatureType([
+            ...features,
+            {type: 'Feature', geometry: null, properties: {name: 'c'}}
+        ]).featureTypes[0].properties;
+        expect(geometry.localType).toBe('Point');
+    });
     it('featuresToFeatureType with no features', () => {
         expect(vector.featuresToFeatureType().featureTypes[0].properties).toEqual([]);
     });
