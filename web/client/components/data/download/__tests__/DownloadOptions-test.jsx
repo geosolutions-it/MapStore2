@@ -9,6 +9,7 @@
 import expect from 'expect';
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { Simulate } from 'react-dom/test-utils';
 
 import DownloadOptions from '../DownloadOptions';
 
@@ -62,5 +63,18 @@ describe('Test for DownloadOptions component', () => {
         const onClearDownloadOptionsSpy = expect.spyOn(action, 'onClearDownloadOptions');
         ReactDOM.render(<DownloadOptions service="wfs" defaultSelectedService="wps" onClearDownloadOptions={action.onClearDownloadOptions} />, document.getElementById("container"));
         expect(onClearDownloadOptionsSpy).toHaveBeenCalledWith('wfs');
+    });
+    it('should render data-ms-id as html attribute on the native inputs and buttons', () => {
+        ReactDOM.render(<DownloadOptions />, document.getElementById("container"));
+        // react-select forwards inputProps to the native input
+        expect(document.querySelector('input[data-ms-id="layer-download-format"]')).toBeTruthy();
+        const advancedToggle = document.querySelector('button[data-ms-id="layer-download-advanced-toggle"]');
+        expect(advancedToggle).toBeTruthy();
+        // the srs selector is rendered only when the advanced options are opened
+        expect(document.querySelector('[data-ms-id="layer-download-srs"]')).toBe(null);
+        Simulate.click(advancedToggle);
+        expect(document.querySelector('input[data-ms-id="layer-download-srs"]')).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
     });
 });

@@ -248,4 +248,23 @@ describe('Test Catalog panel', () => {
         expect(editEl).toBeFalsy();
         expect(addEl).toBeFalsy();
     });
+    it('should render data-ms-id as html attribute on the native elements', () => {
+        ReactDOM.render(<Catalog
+            services={{ "csw": {
+                type: "csw",
+                url: "url",
+                title: "csw"
+            }}}
+            canEdit
+            selectedService="csw"
+            isNewServiceAdded={false}
+            result={{numberOfRecordsMatched: 4, numberOfRecordsReturned: 10}}
+            searchOptions={{startPosition: 1}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('button[data-ms-id="catalog-search-button"]')).toBeTruthy();
+        expect(document.querySelector('input[data-ms-id="catalog-search"]')).toBeTruthy();
+        expect(document.querySelector('.input-group-addon[data-ms-id="catalog-add-service"]')).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

@@ -27,4 +27,11 @@ describe('ResourceStatus component', () => {
         const container = document.getElementById('container');
         expect(container.children.length).toBe(0);
     });
+    it('should render item.dataMsId as data-ms-id attribute of icon items', () => {
+        ReactDOM.render(<ResourceStatus statusItems={[{ type: 'icon', glyph: 'heart', dataMsId: 'resource-status-icon' }]} />, document.getElementById('container'));
+        const icon = document.querySelector('[data-ms-id="resource-status-icon"]');
+        expect(icon).toBeTruthy();
+        expect(icon.querySelector('.glyphicon-heart')).toBeTruthy();
+        expect(document.querySelector('[datamsid]')).toBe(null);
+    });
 });

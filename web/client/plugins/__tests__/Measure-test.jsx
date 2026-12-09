@@ -42,4 +42,12 @@ describe('Measure Plugin', () => {
         const measureToolbarNode = document.querySelector('.ms-measure-toolbar');
         expect(measureToolbarNode).toBeTruthy();
     });
+    it('should render data-ms-id as html attribute on the measure container', () => {
+        const { Plugin } = getPluginForTest(Measure, { controls: { measure: { enabled: true } } });
+        ReactDOM.render(<Plugin />, document.getElementById("container"));
+        const measureContainerNode = document.querySelector('div.measure-container[data-ms-id="measure-container"]');
+        expect(measureContainerNode).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

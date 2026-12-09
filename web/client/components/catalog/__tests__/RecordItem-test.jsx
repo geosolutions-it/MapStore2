@@ -1045,4 +1045,12 @@ describe('This test for RecordItem', () => {
         expect(button).toBeTruthy();
         button.click();
     });
+    it('should render data-ms-id as html attribute on the add to map button', () => {
+        ReactDOM.render(<RecordItem record={sampleRecord}/>, document.getElementById("container"));
+        const buttons = document.querySelectorAll('button');
+        expect(buttons.length).toBe(1);
+        expect(buttons[0].getAttribute('data-ms-id')).toBe('catalog-add-result');
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

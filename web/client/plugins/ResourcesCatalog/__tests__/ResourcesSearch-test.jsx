@@ -37,6 +37,13 @@ describe('ResourcesSearch Plugin', () => {
         const buttons = document.querySelectorAll('.square-button');
         expect(buttons.length).toBe(0);
     });
+    it('should render data-ms-id as html attribute on the search input', () => {
+        const { Plugin } = getPluginForTest(ResourcesSearchPlugin, {});
+        ReactDOM.render(<Plugin />, document.getElementById("container"));
+        expect(document.querySelector('input[data-ms-id="resources-search"]')).toBeTruthy();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
     it('should render with query', () => {
         const { Plugin, store } = getPluginForTest(ResourcesSearchPlugin, {
             router: {

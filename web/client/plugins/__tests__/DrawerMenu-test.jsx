@@ -80,4 +80,15 @@ describe('DrawerMenu Plugin', () => {
         simulateMovementFromTo(drag, 300, 100, 400, 100);
         expect(store.getState().controls.drawer.resizedWidth).toBe(400);
     });
+    it('should render data-ms-id as html attribute on the toggle button', () => {
+        const { Plugin } = getPluginForTest(DrawerMenuPlugin, { controls: {
+            drawer: {}
+        } });
+        ReactDOM.render(<Plugin items={[SAMPLE_ITEM]} />, document.getElementById("container"));
+        const button = document.querySelector('button[data-ms-id="drawer-menu-toggle"]');
+        expect(button).toExist();
+        expect(button.id).toBe('drawer-menu-button');
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

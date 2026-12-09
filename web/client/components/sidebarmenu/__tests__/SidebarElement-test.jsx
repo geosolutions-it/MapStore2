@@ -35,4 +35,19 @@ describe("The SidebarElement component", () => {
         const domComp = document.getElementsByClassName('btn-primary')[0];
         expect(domComp).toExist();
     });
+
+    it('should render dataMsId as data-ms-id attribute of the native button', () => {
+        ReactDOM.render(<SidebarElement dataMsId="sidebar-btn-test" />, document.getElementById("container"));
+        const button = document.querySelector('button[data-ms-id="sidebar-btn-test"]');
+        expect(button).toExist();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
+
+    it('should not render data-ms-id without dataMsId', () => {
+        ReactDOM.render(<SidebarElement />, document.getElementById("container"));
+        expect(document.querySelector('button')).toExist();
+        expect(document.querySelector('[data-ms-id]')).toBe(null);
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
 });

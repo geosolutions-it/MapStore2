@@ -44,4 +44,24 @@ describe('Test for Cookie component', () => {
         expect(panel.parentNode).toBe(document.body);
     });
 
+    it('should render data-ms-id as html attribute on the native elements', () => {
+        ReactDOM.render(<Cookie show/>, document.getElementById("container"));
+        expect(document.body.querySelector('div[data-ms-id="cookie-overlay"]')).toExist();
+        expect(document.body.querySelector('div[data-ms-id="cookie-banner-maintext"]')).toExist();
+        expect(document.body.querySelector('button[data-ms-id="cookie-accept-button"]')).toExist();
+        // without externalCookieUrl the privacy link is not rendered
+        expect(document.body.querySelector('[data-ms-id="cookie-privacy-link"]')).toNotExist();
+        // dataMsId on a native element would be rendered as the invalid attribute datamsid
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
+
+    it('should render data-ms-id as html attribute on the privacy link with externalCookieUrl', () => {
+        ReactDOM.render(<Cookie show externalCookieUrl="http://localhost/privacy"/>, document.getElementById("container"));
+        const link = document.body.querySelector('a[data-ms-id="cookie-privacy-link"]');
+        expect(link).toExist();
+        expect(link.getAttribute('href')).toBe('http://localhost/privacy');
+        expect(link.querySelector('button[data-ms-id="cookie-privacy-text"]')).toExist();
+        expect(document.querySelectorAll('[datamsid]').length).toBe(0);
+    });
+
 });

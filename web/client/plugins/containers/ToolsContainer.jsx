@@ -43,6 +43,7 @@ const HelpBadge = connect((state) => ({
  *    exclusive: if true, gets a selector to make it active or not, setting active property of the tool. tool.toggleControl | tool.name is used from controls state to retrieve the status of the tool
  *    toggle: same as above, but sets also bsStyle
  *    action: if present, this action will be bind to the context and associated to the tool as eventSelector (default onClick)
+ *    dataMsId: optional test automation identifier, passed only when defined as `dataMsId` prop to the `tool` component, that is responsible to render it as `data-ms-id` attribute (e.g. `SidebarElement`)
  * }
  * ```
  *
@@ -96,7 +97,7 @@ class ToolsContainer extends React.Component {
         if (tool.tool) {
             return {};
         }
-        return this.props.toolCfg;
+        return tool.dataMsId ? { ...this.props.toolCfg, dataMsId: tool.dataMsId } : this.props.toolCfg;
     };
 
     getTool = (tool) => {

@@ -27,4 +27,17 @@ describe('ResourcesPanelWrapper component', () => {
         const container = document.getElementById('container');
         expect(container.children.length).toBe(0);
     });
+    it('should render dataMsId as data-ms-id attribute of the panel', () => {
+        ReactDOM.render(<ResourcesPanelWrapper enabled show dataMsId="resource-panel"><span id="content">content</span></ResourcesPanelWrapper>, document.getElementById('container'));
+        const panel = document.querySelector('[data-ms-id="resource-panel"]');
+        expect(panel).toBeTruthy();
+        expect(panel.classList.contains('ms-main-colors')).toBe(true);
+        expect(panel.querySelector('#content')).toBeTruthy();
+        expect(document.querySelector('[datamsid]')).toBeFalsy();
+    });
+    it('should not render data-ms-id attribute without dataMsId', () => {
+        ReactDOM.render(<ResourcesPanelWrapper enabled show><span id="content">content</span></ResourcesPanelWrapper>, document.getElementById('container'));
+        expect(document.querySelector('#content')).toBeTruthy();
+        expect(document.querySelector('[data-ms-id]')).toBeFalsy();
+    });
 });
