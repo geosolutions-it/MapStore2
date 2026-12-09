@@ -121,6 +121,11 @@ describe('featuresource registry', () => {
         expect(capabilities.download).toBe(true);
         expect(capabilities.attributeFilter.operators).toBe(true);
     });
+    it('getCapabilities of a wfs layer with the url on the layer only', () => {
+        const capabilities = getCapabilities({type: 'wfs', url: '/geoserver/wfs', search: {type: 'wfs'}});
+        expect(capabilities.browse).toBe(true);
+        expect(capabilities.download).toBe(true);
+    });
     it('getCapabilities of a wms layer with no search service', () => {
         const capabilities = getCapabilities({type: 'wms'});
         expect(capabilities.browse).toBe(false);

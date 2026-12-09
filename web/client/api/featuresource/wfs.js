@@ -128,7 +128,7 @@ export const capabilities = (layer) => ({
     spatialFilter: true,
     advancedFilter: true,
     mapFilterSync: true,
-    download: !!layer?.search?.url
+    download: !!getUrl(layer)
 });
 
 /**
