@@ -981,7 +981,8 @@
       "s_tooltip": "Descrizione comando del menu di servizio",
       "serviceslistempty": "Nessun servizio definito",
       "service_missing": "Il servizio {serviceType} non è configurato",
-      "generic_error": "Un errore e' occorso durante la ricerca: Dettagli errore: {message}",
+      "generic_error": "Un errore e' occorso durante la ricerca. Dettagli errore: {message}",
+      "services_error": "Si sono verificati alcuni errori durante la ricerca nei servizi: {message}",
       "showGFI": "Mostra GFI",
       "errors": {
         "nonQueriableLayers": "Il layer indicato nell'url non è queriable o non è visibile in mappa",
@@ -1234,6 +1235,7 @@
         }
       },
       "spatialfilter": {
+        "notAvailable": "Il filtro spaziale non è disponibile per questo livello.",
         "filterType": "Tipo di filtro",
         "geometric_operation": "Operazione Geometrica",
         "combo_placeholder": "Seleziona...",
