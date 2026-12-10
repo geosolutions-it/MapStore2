@@ -45,6 +45,7 @@ import {
     addService
 } from '../../actions/catalog';
 import MockAdapter from 'axios-mock-adapter';
+import DESCRIBE_LAYERS from 'raw-loader!../../test-resources/wms/DescribeLayers.xml';
 import axios from '../../libs/ajax';
 
 let mockAxios;
@@ -794,7 +795,8 @@ describe('catalog Epics', () => {
             links: [],
             search: {
                 typeName: 'workspace:configured_type',
-                custom: true
+                custom: true,
+                wfsVersion: '1.1.0'
             },
             params: {
                 CQL_FILTER: 'NAME=\'Test\''
@@ -824,6 +826,7 @@ describe('catalog Epics', () => {
                         expect(action.newProperties.search.type).toBe("wfs");
                         expect(action.newProperties.search.typeName).toBe("workspace:configured_type");
                         expect(action.newProperties.search.custom).toBe(true);
+                        expect(action.newProperties.search.wfsVersion).toBe('1.1.0');
                         break;
                     case TEST_TIMEOUT:
                         break;
@@ -845,6 +848,29 @@ describe('catalog Epics', () => {
                     pageSize: 2
                 }
             });
+    });
+    it('addLayerAndDescribeEpic stores the detected version of the linked WFS service', (done) => {
+        const mock = new MockAdapter(axios);
+        mock.onGet(/AcceptVersions/).reply(200, '<wfs:WFS_Capabilities version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0"/>');
+        mock.onGet(/DescribeLayer/).reply(200, DESCRIBE_LAYERS.replace(/some\.geoserver\.org:80/g, 'detect.geoserver.org'));
+        const layer = {
+            type: 'wms',
+            url: 'base/web/client/test-resources/wms/DescribeLayers.xml',
+            visibility: true,
+            name: 'workspace:vector_layer',
+            title: 'workspace:vector_layer'
+        };
+        testEpic(addLayerAndDescribeEpic, 2, addLayerAndDescribe(layer), (actions) => {
+            mock.restore();
+            expect(actions.map(({ type }) => type).sort()).toEqual([ADD_LAYER, CHANGE_LAYER_PROPERTIES].sort());
+            const { newProperties } = actions.find(({ type }) => type === CHANGE_LAYER_PROPERTIES);
+            expect(newProperties.search).toEqual({
+                url: 'http://detect.geoserver.org/geoserver/wfs',
+                type: 'wfs',
+                typeName: 'workspace:vector_layer',
+                wfsVersion: '2.0.0'
+            });
+        }, { catalog: {} }, done);
     });
     it('addLayerAndDescribeEpic for wms layer with remoteTileGrids = true', (done) => {
         const layer = {
@@ -1210,32 +1236,39 @@ describe('catalog Epics', () => {
                 visibility: true,
                 name: 'workspace:vector_layer',
                 title: 'workspace:vector_layer',
+                search: { wfsVersion: '2.0.0' },
                 bbox: {"crs": "EPSG:4326", "bounds": {"minx": "-103.87791475407893", "miny": "44.37246687108142", "maxx": "-103.62278893469492", "maxy": "44.50235105543566"}}
             };
-            mockAxios.onGet().reply(() => ([ 200, {
-                "elementFormDefault": "qualified",
-                "targetNamespace": "/geoserver/geoserver",
-                "targetPrefix": "gs",
-                "featureTypes": [
-                    {
-                        "typeName": "workspace:vector_layer",
-                        "properties": [
-                            {
-                                "name": "the_geom",
-                                "maxOccurs": 1,
-                                "minOccurs": 0,
-                                "nillable": true,
-                                "type": "gml:MultiPolygon",
-                                "localType": "MultiPolygon"
-                            }
-                        ]
-                    }
-                ]
-            } ]));
+            let requestUrl;
+            mockAxios.onGet().reply(({ url }) => {
+                requestUrl = url;
+                return [ 200, {
+                    "elementFormDefault": "qualified",
+                    "targetNamespace": "/geoserver/geoserver",
+                    "targetPrefix": "gs",
+                    "featureTypes": [
+                        {
+                            "typeName": "workspace:vector_layer",
+                            "properties": [
+                                {
+                                    "name": "the_geom",
+                                    "maxOccurs": 1,
+                                    "minOccurs": 0,
+                                    "nillable": true,
+                                    "type": "gml:MultiPolygon",
+                                    "localType": "MultiPolygon"
+                                }
+                            ]
+                        }
+                    ]
+                } ];
+            });
             const NUM_ACTIONS = 3;
             testEpic(addTimeoutEpic(addLayerAndDescribeEpic, 0), NUM_ACTIONS,
                 addLayerAndDescribe(layer),
                 (actions) => {
+                    expect(requestUrl).toContain('version=2.0.0');
+                    expect(requestUrl).toContain('typeNames=workspace%3Avector_layer');
                     expect(actions.length).toBe(NUM_ACTIONS);
                     actions.map((action) => {
                         switch (action.type) {

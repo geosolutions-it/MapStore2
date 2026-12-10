@@ -2193,6 +2193,7 @@
       "single": "Single Band"
     },
     "featuregrid": {
+      "errorQuery": "Der Dienst hat die Anfrage der Attributtabelle abgelehnt",
       "columns": "Spalten",
       "header": "Suchresultate",
       "tools": "Werkzeugpalette",
@@ -5233,6 +5234,11 @@
         "confirm": "Bestätigen",
         "cancel": "Abbrechen"
       }
+    },
+    "wfsVersion": {
+      "label": "WFS-Version",
+      "default": "Standard (WFS 1.1.0, bisherige Anfragen)",
+      "detect": "Vom Dienst ermitteln"
     }
   }
 }

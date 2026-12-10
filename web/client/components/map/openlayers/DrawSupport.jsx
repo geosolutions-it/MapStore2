@@ -52,7 +52,7 @@ import {fromCircle, circular} from 'ol/geom/Polygon';
 import {Snap} from "ol/interaction";
 import {bbox, all} from "ol/loadingstrategy";
 import {getFeatureURL} from "../../../api/WFS";
-import { getSearchUrl, getWFSLayerName } from '../../../utils/LayersUtils';
+import { getSearchUrl, getWFSLayerName, getWFSVersion } from '../../../utils/LayersUtils';
 
 const geojsonFormat = new GeoJSON();
 
@@ -182,15 +182,17 @@ export default class DrawSupport extends React.Component {
         const isLoading = this.props.toggleSnappingIsLoading;
         const url = getSearchUrl(snappingLayerInstance);
         const typeName = getWFSLayerName(snappingLayerInstance);
+        const version = getWFSVersion(snappingLayerInstance) || '1.1.0';
         if (this?.snapMetadata?.id !== snappingLayerInstance.id
             || this?.snapMetadata?.url !== url
-            || this?.snapMetadata?.typeName !== typeName) {
+            || this?.snapMetadata?.typeName !== typeName
+            || this?.snapMetadata?.version !== version) {
             const source = new VectorSource({
                 format: new GeoJSON(),
                 loader: function(extent, resolution, projection) {
                     const proj = projection.getCode();
                     const featureUrl = getFeatureURL(url, typeName, {
-                        version: '1.1.0',
+                        version,
                         outputFormat: 'application/json',
                         srsname: proj,
                         bbox: extent.join(',') + ',' + proj,
@@ -221,6 +223,7 @@ export default class DrawSupport extends React.Component {
                 id: snappingLayerInstance.id,
                 url,
                 typeName,
+                version,
                 source
             };
         }
@@ -1249,7 +1252,8 @@ export default class DrawSupport extends React.Component {
             const snappingConfigChanged = this.props.snapConfig !== newProps.snapConfig;
             const snappingLayerChanged = this.props.snappingLayerInstance?.id !== newProps.snappingLayerInstance?.id
                 || getSearchUrl(this.props.snappingLayerInstance) !== getSearchUrl(newProps.snappingLayerInstance)
-                || getWFSLayerName(this.props.snappingLayerInstance) !== getWFSLayerName(newProps.snappingLayerInstance);
+                || getWFSLayerName(this.props.snappingLayerInstance) !== getWFSLayerName(newProps.snappingLayerInstance)
+                || getWFSVersion(this.props.snappingLayerInstance) !== getWFSVersion(newProps.snappingLayerInstance);
             const snappingToggledOff = !newProps.snapping && this.props.snapping;
             const snappingToggledOn = newProps.snapping && !this.props.snapping;
             if (snappingToggledOn) {

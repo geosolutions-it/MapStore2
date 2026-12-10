@@ -46,13 +46,14 @@ export function initQueryPanel() {
         type: INIT_QUERY_PANEL
     };
 }
-export function featureTypeSelected(url, typeName, fields = [], owner) {
+export function featureTypeSelected(url, typeName, fields = [], owner, wfsVersion) {
     return {
         type: FEATURE_TYPE_SELECTED,
         url,
         typeName,
         fields,
-        owner
+        owner,
+        ...(wfsVersion && { wfsVersion })
     };
 }
 export function featureTypeLoaded(typeName, featureType, owner) {

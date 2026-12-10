@@ -8,6 +8,7 @@
 import Rx from 'rxjs';
 
 import axios from '../libs/ajax';
+import { toDescribeURL } from '../api/WFS';
 
 import {
     changeSpatialAttribute,
@@ -46,7 +47,7 @@ import {
 } from '../selectors/queryform';
 
 import { changeDrawingStatus } from '../actions/draw';
-import { getLayerJSONFeature } from '../observables/wfs';
+import { getLayerJSONFeature, getLayerRequestVersion } from '../observables/wfs';
 import {
     describeFeatureTypeToAttributes,
     describeFeatureTypeToJSONSchema
@@ -87,7 +88,7 @@ const getFirstAttribute = (state)=> {
 };
 
 const getDefaultSortOptions = (attribute) => {
-    return attribute ? { sortBy: attribute, sortOrder: 'A'} : {};
+    return attribute ? { sortBy: attribute, sortOrder: 'ASC'} : {};
 };
 
 /**
@@ -144,7 +145,7 @@ export const featureTypeSelectedEpic = (action$, store) =>
                     .mergeAll();
 
             }
-            return Rx.Observable.defer( () => axios.get(ConfigUtils.filterUrlParams(action.url, authkeyParamNameSelector(store.getState())) + '?service=WFS&version=1.1.0&request=DescribeFeatureType&typeName=' + action.typeName + '&outputFormat=application/json', {_msAuthSourceId: selectedLayer?.security?.sourceId}))
+            return Rx.Observable.defer( () => axios.get(toDescribeURL(ConfigUtils.filterUrlParams(action.url, authkeyParamNameSelector(store.getState())), action.typeName, action.wfsVersion), {_msAuthSourceId: selectedLayer?.security?.sourceId}))
                 .map((response) => {
                     if (typeof response.data === 'object' && response.data.featureTypes && response.data.featureTypes[0]) {
                         const info = {
@@ -196,7 +197,7 @@ export const wfsQueryEpic = (action$, store) =>
             // use original filter if the selected layer is vector type
             const ogcFilter = layer?.type === "vector" ?
                 action.filterObj
-                : mergeFiltersToOGC({ogcVersion: '1.1.0'}, cqlFilter, useLayerFilter ? layerFilter : null, action.filterObj);
+                : mergeFiltersToOGC({ogcVersion: getLayerRequestVersion(layer)}, cqlFilter, useLayerFilter ? layerFilter : null, action.filterObj);
             const { url, options: queryOptions } = addTimeParameter(searchUrl, action.queryOptions || {}, store.getState());
             const options = {
                 ...action.filterObj.pagination,
