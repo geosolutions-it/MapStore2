@@ -28,6 +28,7 @@ import {loginSuccess, LOGOUT} from '../../actions/security';
 import { toggleControl, setControlProperty, SET_CONTROL_PROPERTY } from '../../actions/controls';
 
 import ConfigUtils from '../../utils/ConfigUtils';
+import AuthenticationAPI from '../../api/GeoStoreDAO';
 
 describe('Login Plugin', () => {
     const stateMocker = createStateMocker({ controls, security });
@@ -121,6 +122,33 @@ describe('Login Plugin', () => {
             expect(buttons[1]).toBeTruthy();
             // click on confirm button
             TestUtils.Simulate.click(buttons[0]);
+        });
+        it('confirm on pending changes calls the server logout and closes the dialog', done => {
+            const logoutSpy = expect.spyOn(AuthenticationAPI, 'logout').andReturn(Promise.resolve());
+            const storeState = stateMocker(
+                loginSuccess({  User: { name: "Test", access_token: "some-token"}}),
+                setControlProperty('unsavedMap', 'enabled', true),
+                setControlProperty('unsavedMap', 'source', 'logout')
+            );
+            const { PluginImpl } = getPluginForTest(Login, storeState);
+            const { Plugin: OmniBarPlugin } = getPluginForTest(OmniBar, storeState, { LoginPlugin: Login }, [
+                (actions$, { getState }) => actions$.ofType(LOGOUT).switchMap(() => {
+                    try {
+                        expect(logoutSpy).toHaveBeenCalled();
+                        expect(getState().controls.unsavedMap.enabled).toBe(false);
+                        done();
+                    } catch (e) {
+                        done(e);
+                    } finally {
+                        logoutSpy.restore();
+                    }
+                    return Rx.Observable.empty();
+                })
+            ], { security, controls });
+            ReactDOM.render(<OmniBarPlugin items={[{ ...PluginImpl.OmniBar, plugin: PluginImpl}]} />, document.getElementById("container"));
+            expect(document.querySelector('.ms-resizable-modal')).toExist();
+            // click on confirm button
+            TestUtils.Simulate.click(document.querySelectorAll('.ms-resizable-modal .modal-footer button')[0]);
         });
         it('not confirm closes dialog', done => {
             const storeState = stateMocker(
