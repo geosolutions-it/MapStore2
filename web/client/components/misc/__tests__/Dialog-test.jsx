@@ -127,4 +127,11 @@ describe('Dialog component', () => {
 
         expect(spy).toNotHaveBeenCalled();
     });
+
+    it('renders dataMsId on the dialog root', () => {
+        ReactDOM.render(<Dialog id="dialog-test" dataMsId="dialog-ms-id" />, document.getElementById('container'));
+        const dialog = document.querySelector('[data-ms-id="dialog-ms-id"]');
+        expect(dialog).toExist();
+        expect(dialog.id).toBe('dialog-test');
+    });
 });

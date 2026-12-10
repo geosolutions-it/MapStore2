@@ -177,4 +177,49 @@ describe('CatalogCard component', () => {
         expect(spyOnTagClick.calls[0].arguments[0]).toBe('boundaries');
         expect(spyOnTagClick.calls[0].arguments[1]).toEqual(geonodeRecord);
     });
+
+    it('sets data-ms-id on the add button', () => {
+        ReactDOM.render(<CatalogCard
+            includeAddToMap
+            multiSelect={false}
+            loadingRecords={false}
+            filters={{}}
+            record={record}
+            onToggle={() => {}}
+            onAdd={() => {}}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const addButton = container.querySelector('[data-ms-id="catalog-add-result"]');
+        expect(addButton).toExist();
+        expect(addButton.classList.contains('square-button-md')).toBe(true);
+        expect(container.querySelector('[datamsidprefix]')).toNotExist();
+    });
+
+    it('sets data-ms-id on the split add button and its entries', () => {
+        const recordWithServices = {
+            ...record,
+            additionalOGCServices: {
+                wfs: { url: 'http://sample.service/wfs', type: 'wfs' }
+            }
+        };
+        ReactDOM.render(<CatalogCard
+            includeAddToMap
+            multiSelect={false}
+            loadingRecords={false}
+            filters={{}}
+            record={recordWithServices}
+            onToggle={() => {}}
+            onAdd={() => {}}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const mainButton = container.querySelector('.catalog-split-button [data-ms-id="catalog-add-result"]');
+        expect(mainButton).toExist();
+        const toggle = container.querySelector('.catalog-split-button .dropdown-toggle');
+        expect(toggle).toExist();
+        TestUtils.Simulate.click(toggle);
+        expect(container.querySelector('.catalog-split-button .open')).toExist();
+        expect(container.querySelector('[data-ms-id="catalog-add-result-wms"]')).toExist();
+        expect(container.querySelector('[data-ms-id="catalog-add-result-wfs"]')).toExist();
+        expect(container.querySelector('[datamsidprefix]')).toNotExist();
+    });
 });

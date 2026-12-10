@@ -35,4 +35,11 @@ describe("The SidebarElement component", () => {
         const domComp = document.getElementsByClassName('btn-primary')[0];
         expect(domComp).toExist();
     });
+
+    it('renders dataMsId as data-ms-id', () => {
+        ReactDOM.render(<SidebarElement dataMsId="sidebar-test" />, document.getElementById("container"));
+        const button = document.querySelector('[data-ms-id="sidebar-test"]');
+        expect(button).toExist();
+        expect(button.tagName).toBe('BUTTON');
+    });
 });
