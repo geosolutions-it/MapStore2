@@ -30,6 +30,7 @@ class CesiumLayer extends React.Component {
     };
 
     static defaultProps = {
+        onCreationError: () => {},
         onLayerLoading: () => {},
         onLayerLoad: () => {}
     };
@@ -319,19 +320,23 @@ class CesiumLayer extends React.Component {
             this.layer = Layers.createLayer(type, opts, map);
             const isPromise = this.layer && isFunction(this.layer.then);
             if (isPromise) {
+                // the imagery provider is added to the map only by addLayerInternal (visible layers),
+                // here the resolved layer is stored and the creation errors are handled
                 this.layer.then((resolvedLayer) => {
                     this.layer = resolvedLayer;
-                    this.layer.layerId = options.id;
-                    this.setLayerLoading(this.layer, options);
-                    this.provider = map.imageryLayers.addImageryProvider(resolvedLayer);
                     if (this.layer) {
                         this.layer.layerName = options.name;
                         this.layer.layerId = options.id;
-                    }
-                    if (this.layer === null) {
+                        this.setLayerLoading(this.layer, options);
+                    } else {
                         this.props.onCreationError(options);
                     }
-                    this.props.map.scene.requestRender();
+                    if (this._isMounted && !this.props.map.isDestroyed()) {
+                        this.props.map.scene.requestRender();
+                    }
+                }).catch(() => {
+                    this.layer = null;
+                    this.props.onCreationError(options);
                 });
                 return;
             }
@@ -382,12 +387,20 @@ class CesiumLayer extends React.Component {
                         this.props.onImageryLayersTreeUpdate();
                         newProps.map.scene.requestRender();
                     }
-                });
+                }, () => {});
                 return;
             }
 
             this.removeLayer();
             this.layer = newLayer;
+            if (isFunction(newLayer.then)) {
+                newLayer.catch(() => {
+                    if (this.layer === newLayer) {
+                        this.layer = null;
+                    }
+                    this.props.onCreationError(newProps.options);
+                });
+            }
             this.setLayerLoading(this.layer, newProps.options);
             if (newProps.options.visibility) {
                 this.addLayer(newProps);
@@ -405,7 +418,8 @@ class CesiumLayer extends React.Component {
             const isPromise = this.layer && isFunction(this.layer.then);
             if (isPromise) {
                 this.layer.then((resolvedLayer) => {
-                    if (this._isMounted) {
+                    // rejected or empty layers are handled where the promise is created (createLayer, updateLayer)
+                    if (this._isMounted && resolvedLayer && !this.props.map.isDestroyed()) {
                         this.layer = resolvedLayer;
 
                         this.provider = this.props.map.imageryLayers.addImageryProvider(resolvedLayer);
@@ -416,7 +430,7 @@ class CesiumLayer extends React.Component {
                         this.props.onImageryLayersTreeUpdate();
                         newProps.map.scene.requestRender();
                     }
-                });
+                }, () => {});
                 return;
             }
 
