@@ -147,7 +147,7 @@
       "addIdentifyView": "Ajouter une nouvelle vue d'identification",
       "htmlFrame": "Afficher comme une page séparée",
       "htmlFrameTheme": "Appliquer le thème MapStore",
-      "htmlFrameThemeHelp": "Applique les styles du thème MapStore à la page, notamment ceux des boutons, des icônes et de la mise en page. La page peut toujours utiliser ses propres styles.",
+      "htmlFrameThemeHelp": "La page séparée ne reçoit pas les styles de MapStore. Activez cette option si la page en dépend, par exemple pour des boutons, des icônes ou des tableaux utilisant les classes MapStore, afin de conserver la même apparence et le même style que MapStore.",
       "htmlFrameHelp": "Affiche la page telle que le serveur l'envoie, en conservant ses styles et scripts. La page s'exécute séparément de la carte et ne peut pas interagir avec elle.",
       "featureInfoFormatLbl": "Information, format de la réponse",
       "featureInfoRequestOptions": {
@@ -1127,7 +1127,7 @@
       "s_attributes": "Les attributs",
       "s_sort": "Trier par",
       "s_request_crs": "SCR de la requête",
-      "s_request_crs_info": "Choisissez le SCR utilisé pour demander la géométrie des résultats de recherche. EPSG:4326 est la valeur par défaut. Le SCR de la carte suit la projection active ; lorsque celle-ci change, les recherches qui l’utilisent sont effacées. Un SCR fixe reste inchangé lorsque la projection de la carte change. La liste comprend les projections enregistrées dans MapStore.",
+      "s_request_crs_info": "Choisissez le SCR utilisé pour demander la géométrie des résultats de recherche. EPSG:4326 est la valeur par défaut. Le SCR de la carte suit la projection active et actualise la géométrie sélectionnée lors de son changement, en conservant la géométrie actuelle si la requête échoue. Un SCR fixe reste inchangé lorsque la projection de la carte change. La liste comprend les projections enregistrées dans MapStore.",
       "s_map_crs": "SCR de la carte",
       "s_max_features": "Nb d'enregistrements max",
       "s_max_zoom": "Niveau de zoom max",

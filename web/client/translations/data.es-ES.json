@@ -147,7 +147,7 @@
       "addIdentifyView": "Añadir nueva vista de identificación",
       "htmlFrame": "Mostrar como página separada",
       "htmlFrameTheme": "Aplicar el tema de MapStore",
-      "htmlFrameThemeHelp": "Aplica los estilos del tema de MapStore a la página, incluidos los estilos de botones, iconos y diseño. La página puede seguir usando sus propios estilos.",
+      "htmlFrameThemeHelp": "La página separada no recibe los estilos de MapStore. Activa esta opción si la página depende de ellos, por ejemplo, para botones, iconos o tablas que usan clases de MapStore, para mantener la misma apariencia y estilo de MapStore.",
       "htmlFrameHelp": "Muestra la página tal como la envía el servidor, manteniendo sus estilos y scripts. La página se ejecuta separada del mapa y no puede interactuar con él.",
       "featureInfoFormatLbl": "Identificar el formato de respuesta",
       "featureInfoRequestOptions": {
@@ -1127,7 +1127,7 @@
       "s_attributes": "Atributos",
       "s_sort": "Ordenado por",
       "s_request_crs": "CRS de la solicitud",
-      "s_request_crs_info": "Elija el CRS utilizado para solicitar la geometría de búsqueda. El valor predeterminado es EPSG:4326. El CRS del mapa sigue la proyección activa; al cambiarla se borran las búsquedas que lo utilizan. Un CRS fijo no cambia con la proyección del mapa. La lista incluye las proyecciones registradas en MapStore.",
+      "s_request_crs_info": "Elija el CRS utilizado para solicitar la geometría de búsqueda. El valor predeterminado es EPSG:4326. El CRS del mapa sigue la proyección activa y actualiza la geometría seleccionada cuando cambia, conservando la actual si la solicitud falla. Un CRS fijo no cambia con la proyección del mapa. La lista incluye las proyecciones registradas en MapStore.",
       "s_map_crs": "CRS del mapa",
       "s_max_features": "Máximo de características",
       "s_max_zoom": "Nivel máximo de zoom",

@@ -147,7 +147,7 @@
       "addIdentifyView": "Add new identify view",
       "htmlFrame": "Show as a separate page",
       "htmlFrameTheme": "Apply MapStore theme",
-      "htmlFrameThemeHelp": "Applies MapStore theme styles to the page, including styles for buttons, icons, and layout. The page can still use its own styles.",
+      "htmlFrameThemeHelp": "The separate page does not receive the MapStore styles. Enable this option if the page relies on them, for example buttons, icons or tables that use MapStore classes, to keep the same look and feel of MapStore.",
       "htmlFrameHelp": "Shows the page as the server sends it, keeping its styles and scripts. The page runs separately from the map and cannot interact with it.",
       "featureInfoFormatLbl": "Identify response format",
       "featureInfoRequestOptions": {
@@ -1127,7 +1127,7 @@
       "s_attributes": "Attributes",
       "s_sort": "Sort by",
       "s_request_crs": "Request CRS",
-      "s_request_crs_info": "Choose the CRS used to request search geometry. EPSG:4326 is the default. Map CRS follows the active map projection; changing the map CRS clears searches that use it. A fixed CRS stays the same when the map projection changes. The list includes projections registered in MapStore.",
+      "s_request_crs_info": "Choose the CRS used to request search geometry. EPSG:4326 is the default. Map CRS follows the active map projection and refreshes the selected geometry when it changes, retaining the current highlight if the request fails. A fixed CRS stays the same when the map projection changes. The list includes projections registered in MapStore.",
       "s_map_crs": "Map CRS",
       "s_max_features": "Max features",
       "s_max_zoom": "Max zoom level",

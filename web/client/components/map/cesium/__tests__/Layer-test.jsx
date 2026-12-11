@@ -1709,6 +1709,8 @@ describe('Cesium layer', () => {
         ['all', 'bbox'].forEach(strategy => {
             it(`uses standard WFS filters for ${serverType} with the ${strategy} strategy`, async() => {
                 mockAxios.onPost('/ows').reply(200, { type: 'FeatureCollection', features: [] });
+                // without rendering Cesium does not raise its own moveEnd, that would restart the bbox debounce
+                map.useDefaultRenderLoop = false;
                 map.camera.setView({
                     destination: Cesium.Cartesian3.fromDegrees(0, 0, 1000000),
                     orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }

@@ -18,6 +18,18 @@ import VectorSource from 'ol/source/Vector';
 import VectorLayer from 'ol/layer/Vector';
 
 describe('Test Feature', () => {
+    it('reprojects existing geometry when only its source CRS changes', () => {
+        const props = { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [1, 2] }, crs: 'EPSG:3857', featuresCrs: 'EPSG:4326' };
+        const source = new VectorSource();
+        const container = new VectorLayer({ source });
+        const target = document.getElementById('container');
+        ReactDOM.render(<Feature {...props} container={container}/>, target);
+        expect(source.getFeatures()[0].getGeometry().getCoordinates()[0]).toBeGreaterThan(100000);
+        ReactDOM.render(<Feature {...props} container={container} featuresCrs="EPSG:3857"/>, target);
+        expect(source.getFeatures().length).toBe(1);
+        expect(source.getFeatures()[0].getGeometry().getCoordinates()).toEqual([1, 2]);
+        ReactDOM.unmountComponentAtNode(target);
+    });
     document.body.innerHTML = '<div id="map"></div>';
     let map;
 
