@@ -56,6 +56,8 @@ const Component = ({
         ...map?.mapOptions
     };
 
+    const coalesceWMSLayers = !!(mapOptions.coalesceWMSLayers ?? ConfigUtils.getConfigProp('miscSettings')?.coalesceWMSLayers);
+
     const handleConfigUpdate = (options, key) => {
         updateConfigAction({[key]: !options[key]});
     };
@@ -68,8 +70,8 @@ const Component = ({
                 </ControlLabel>
             </FormGroup>
             <Checkbox
-                checked={!!mapOptions.coalesceWMSLayers}
-                onChange={() => handleConfigUpdate(mapOptions, 'coalesceWMSLayers')}
+                checked={coalesceWMSLayers}
+                onChange={() => updateConfigAction({coalesceWMSLayers: !coalesceWMSLayers})}
             >
                 <Message msgId="map.settings.coalesceWMSLayers" />&nbsp;<InfoPopover text={<Message msgId="map.settings.coalesceWMSLayersTooltip" />} />
             </Checkbox>
