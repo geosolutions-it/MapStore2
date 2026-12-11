@@ -55,6 +55,7 @@ export default ({
                         onClick: () => onSearchReset()
                     }, {
                         glyph: searchIcon,
+                        tooltipId: 'search.addressSearch',
                         className: "square-button no-border " +
                             (isSearchClickable ? "magnifying-glass clickable" : "magnifying-glass"),
                         bsStyle: "default",

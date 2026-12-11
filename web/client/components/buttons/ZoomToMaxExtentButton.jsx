@@ -14,6 +14,7 @@ import Button from '../misc/Button';
 import OverlayTrigger from '../misc/OverlayTrigger';
 import { getZoomForExtent, getCenterForExtent, getBbox } from '../../utils/MapUtils';
 import { getCenter } from '../../utils/ConfigUtils';
+import { getMessageById } from '../../utils/LocaleUtils';
 
 
 /**
@@ -26,7 +27,12 @@ import { getCenter } from '../../utils/ConfigUtils';
  *  - btnSize: {string}       bootstrap button size ('large', 'small', 'xsmall')
  */
 class ZoomToMaxExtentButton extends React.Component {
+    static contextTypes = {
+        messages: PropTypes.object
+    };
+
     static propTypes = {
+        'aria-label': PropTypes.string,
         id: PropTypes.string,
         image: PropTypes.string,
         glyphicon: PropTypes.string,
@@ -61,6 +67,7 @@ class ZoomToMaxExtentButton extends React.Component {
         return this.addTooltip(
             <Button
                 id={this.props.id}
+                aria-label={this.props['aria-label'] || getMessageById(this.context.messages, 'zoombuttons.zoomAllTooltip')}
                 style={this.props.style}
                 bsSize={this.props.btnSize}
                 onClick={() => this.props.useInitialExtent ? this.zoomToInitialExtent() : this.zoomToMaxExtent()}
@@ -76,7 +83,7 @@ class ZoomToMaxExtentButton extends React.Component {
     }
 
     addTooltip = (btn) => {
-        let tooltip = <Tooltip id="locate-tooltip">{this.props.tooltip}</Tooltip>;
+        let tooltip = <Tooltip id={`${this.props.id}-tooltip`}>{this.props.tooltip}</Tooltip>;
         return (
             <OverlayTrigger placement={this.props.tooltipPlace} key={"overlay-trigger." + this.props.id} overlay={tooltip}>
                 {btn}

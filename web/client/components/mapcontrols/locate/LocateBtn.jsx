@@ -14,13 +14,19 @@ import Message from '../../I18N/Message';
 import OverlayTrigger from '../../misc/OverlayTrigger';
 import defaultIcon from '../../misc/spinners/InlineSpinner/img/spinner.gif';
 import Button from '../../misc/Button';
+import { getMessageById } from '../../../utils/LocaleUtils';
 import('./css/locate.css');
 
 let checkingGeoLocation = false;
 let geoLocationAllowed = false;
 
 class LocateBtn extends React.Component {
+    static contextTypes = {
+        messages: PropTypes.object
+    };
+
     static propTypes = {
+        'aria-label': PropTypes.string,
         id: PropTypes.string,
         hide: PropTypes.bool,
         btnConfig: PropTypes.object,
@@ -28,7 +34,7 @@ class LocateBtn extends React.Component {
         help: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
         locate: PropTypes.string,
         onClick: PropTypes.func,
-        tooltip: PropTypes.element,
+        tooltip: PropTypes.string,
         tooltipPlace: PropTypes.string,
         style: PropTypes.object,
         bsStyle: PropTypes.string,
@@ -74,7 +80,7 @@ class LocateBtn extends React.Component {
     renderButton = () => {
         const geoLocationDisabled = this.props.locate === "PERMISSION_DENIED";
         return (
-            <Button id={this.props.id} disabled={geoLocationDisabled} {...this.props.btnConfig} onClick={this.onClick} bsStyle={this.getBtnStyle()} style={this.props.style}>
+            <Button id={this.props.id} aria-label={this.getAriaLabel()} disabled={geoLocationDisabled} {...this.props.btnConfig} onClick={this.onClick} bsStyle={this.getBtnStyle()} style={this.props.style}>
                 <Glyphicon glyph={this.props.glyph}/>{this.props.text}{this.props.help}
             </Button>
         );
@@ -91,14 +97,14 @@ class LocateBtn extends React.Component {
             }} alt="..." />)
         ;
         return (
-            <Button id={this.props.id} onClick={this.onClick} {...this.props.btnConfig} bsStyle={this.getBtnStyle()} style={this.props.style}>
+            <Button id={this.props.id} aria-label={this.getAriaLabel()} onClick={this.onClick} {...this.props.btnConfig} bsStyle={this.getBtnStyle()} style={this.props.style}>
                 {img}
             </Button>
         );
     };
 
     addTooltip = (btn) => {
-        const tooltip = <Tooltip id="locate-tooltip"><Message msgId={this.props.tooltip} /></Tooltip>;
+        const tooltip = <Tooltip id={`${this.props.id}-tooltip`}><Message msgId={this.props.tooltip} /></Tooltip>;
         return (
             <OverlayTrigger placement={this.props.tooltipPlace} key={`{overlay-trigger.${this.props.id}-${this.props.tooltip}}`} overlay={tooltip}>
                 {btn}
@@ -149,6 +155,9 @@ class LocateBtn extends React.Component {
         }
         return style;
     };
+
+    getAriaLabel = () => this.props['aria-label'] || getMessageById(this.context.messages,
+        this.props.tooltip || (this.props.locate === 'FOLLOWING' ? 'locate.tooltipDeactivate' : 'locate.tooltip'));
 }
 
 export default LocateBtn;
