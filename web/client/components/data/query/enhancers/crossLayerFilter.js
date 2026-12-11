@@ -19,32 +19,35 @@ const createCrossLayerFunctionalitiesInspectionStream = ($props) => $props
         }
         return $props.filter( ({crossLayerExpanded} = {}) => crossLayerExpanded).take(1);
     })
-    .switchMap(({featureTypeName, searchUrl }) => getLayerWFSCapabilities({layer: {
-        name: featureTypeName,
-        url: searchUrl,
-        search: {
-            type: "wfs",
-            url: searchUrl
-        }
-    }})
-        .do(
-            (capabilities) => {
-                if (!hasCrossLayerFunctionalities(capabilities)) {
-                    throw new Error("nocrosslayerfunctionalities");
-                }
+    .switchMap(({featureTypeName, searchUrl }) => !searchUrl
+        // a source with no service (e.g. a vector layer) has no capabilities to inspect
+        ? Observable.of({ loadingCapabilities: false })
+        : Observable.defer(() => getLayerWFSCapabilities({layer: {
+            name: featureTypeName,
+            url: searchUrl,
+            search: {
+                type: "wfs",
+                url: searchUrl
+            }
+        }}))
+            .do(
+                (capabilities) => {
+                    if (!hasCrossLayerFunctionalities(capabilities)) {
+                        throw new Error("nocrosslayerfunctionalities");
+                    }
+                })
+            .map(() => ({
+                loadingCapabilities: false
+            }))
+            .catch( e => {
+                return Observable.of({
+                    errorObj: e,
+                    loadingAttributes: false,
+                    loadingCapabilities: false,
+                    featureTypeProperties: []
+                });
             })
-        .map(() => ({
-            loadingCapabilities: false
-        }))
-        .catch( e => {
-            return Observable.of({
-                errorObj: e,
-                loadingAttributes: false,
-                loadingCapabilities: false,
-                featureTypeProperties: []
-            });
-        })
-        .startWith({loadingCapabilities: true}))
+            .startWith({loadingCapabilities: true}))
     .startWith({});
 
 const retrieveCrossLayerAttributes = ($props, setQueryCollectionParameter) => $props

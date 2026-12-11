@@ -25,10 +25,10 @@ import {
 } from '../actions/layerFilter';
 
 import { featureTypeSelected, toggleLayerFilter, initQueryPanel } from '../actions/wfsquery';
+import { getLayerFeatureType } from '../api/featuresource';
 import { getLayerFromId, getSelectedLayer } from '../selectors/layers';
 import { changeDrawingStatus } from '../actions/draw';
 import { isQueryPanelFilter, setupCrossLayerFilterDefaults } from '../utils/FilterUtils';
-import { getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
 
 const isNotEmptyFilter = ({crossLayerFilter, spatialField, filterFields, filters } = {}) => {
     return !!(filterFields && head(filterFields)
@@ -59,9 +59,10 @@ const addFilterToLayer = (layer, filter) => {
 export const handleLayerFilterPanel = (action$, {getState}) =>
     action$.ofType(OPEN_QUERY_BUILDER).switchMap(() => {
         const layer = getSelectedLayer(getState());
-        const {layerFilter, fields} = layer || {};
+        const {layerFilter} = layer || {};
+        const { url, typeName, fields } = getLayerFeatureType(layer);
         return Rx.Observable.of(
-            featureTypeSelected(getSearchUrl(layer), getWFSLayerName(layer), fields),
+            featureTypeSelected(url, typeName, fields, undefined, layer),
             // Load the filter from the layer if it exist
             loadFilter(layerFilter),
             initLayerFilter(layerFilter),

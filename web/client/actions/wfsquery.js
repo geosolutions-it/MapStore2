@@ -46,13 +46,23 @@ export function initQueryPanel() {
         type: INIT_QUERY_PANEL
     };
 }
-export function featureTypeSelected(url, typeName, fields = [], owner) {
+/**
+ * Select the feature type to describe
+ * @param {string} url the search url
+ * @param {string} typeName the feature type name
+ * @param {object[]} [fields=[]] the `fields` of the layer
+ * @param {string} [owner] the tool requesting the feature type
+ * @param {object} [layer] the layer to describe, the attribute table selected layer when absent
+ * @returns {object} the action
+ */
+export function featureTypeSelected(url, typeName, fields = [], owner, layer) {
     return {
         type: FEATURE_TYPE_SELECTED,
         url,
         typeName,
         fields,
-        owner
+        owner,
+        layer
     };
 }
 export function featureTypeLoaded(typeName, featureType, owner) {
