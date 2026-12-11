@@ -44,6 +44,7 @@ export default class Feature extends React.Component {
             || !isEqual(nextProps.geometry, this.props.geometry)
             || !isEqual(nextProps.features, this.props.features)
             || !isEqual(nextProps.crs, this.props.crs)
+            || !isEqual(nextProps.featuresCrs, this.props.featuresCrs)
             || !isEqual(nextProps.style, this.props.style);
     }
 

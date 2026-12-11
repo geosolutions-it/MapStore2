@@ -11,7 +11,8 @@ import { createSelector } from 'reselect';
 import { getDashboardWidgets, getDashboardWidgetsLayout } from './widgets';
 import { originalDataSelector } from './dashboard';
 import { compareDashboardDataChanges } from '../utils/GeostoreUtils';
+import { autoRefreshConfigSelector } from './autorefresh';
 
-export const dashboardHasPendingChangesSelector = createSelector(originalDataSelector, getDashboardWidgets, getDashboardWidgetsLayout, (originalData, widgets, layouts) => {
-    return compareDashboardDataChanges({ widgets, layouts }, originalData);
+export const dashboardHasPendingChangesSelector = createSelector(originalDataSelector, getDashboardWidgets, getDashboardWidgetsLayout, autoRefreshConfigSelector, (originalData, widgets, layouts, autoRefresh) => {
+    return compareDashboardDataChanges({ widgets, layouts, autoRefresh }, originalData);
 });

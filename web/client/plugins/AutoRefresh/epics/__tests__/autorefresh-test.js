@@ -14,8 +14,11 @@ import { changeLayerProperties, CHANGE_LAYER_PROPERTIES, addLayer } from '../../
 import { UPDATE_LAYER_PROPERTIES, updateWidgetLayerProperties } from '../../../../actions/widgets';
 import layersReducer from '../../../../reducers/layers';
 import widgetsReducer from '../../../../reducers/widgets';
+import autorefresh from '../../reducers/autorefresh';
+import { configureMap, mapSaved } from '../../../../actions/config';
+import { dashboardLoaded, dashboardSaved } from '../../../../actions/dashboard';
 import { layersAutoRefreshEpic, refreshAutoRefreshEpic, configureAutoRefreshEpic, synchronizeAutoRefreshEpic } from '../autorefresh';
-import { autoRefreshNow, setAutoRefreshInterval } from '../../actions/autorefresh';
+import { autoRefreshNow, setAutoRefreshInterval, autoRefreshInit, autoRefreshDestroy } from '../../actions/autorefresh';
 import { allLayersSelector } from '../../selectors/autorefresh';
 
 const layer = { id: 'map', name: 'roads', type: 'wms', title: 'Roads', url: '/wms', visibility: true, autoRefreshInterval: 10 };
@@ -131,6 +134,63 @@ describe('AutoRefresh epics', () => {
         scheduler.flush();
         expect(times).toEqual([10, 35, 45]);
     });
+    it('stops timers while the control is unmounted and resumes without losing activation', () => {
+        let state = makeState();
+        const scheduler = new Rx.TestScheduler(() => {});
+        const input = new Rx.Subject();
+        const times = [];
+        const dispatch = action => {
+            state = { ...state, autorefresh: autorefresh(state.autorefresh, action) };
+            input.next(action);
+        };
+        const subscription = layersAutoRefreshEpic(new ActionsObservable(input), { getState: () => state }, { scheduler })
+            .subscribe(() => times.push(scheduler.frame));
+        scheduler.schedule(() => dispatch(autoRefreshDestroy()), 15);
+        scheduler.schedule(() => {
+            expect(state.autorefresh.enabled).toBe(true);
+            dispatch(autoRefreshInit(1));
+        }, 25);
+        scheduler.schedule(() => subscription.unsubscribe(), 46);
+        scheduler.flush();
+        expect(times).toEqual([10, 35, 45]);
+    });
+    [
+        { name: 'map', actions: [configureMap({ autoRefresh: { enabled: true } }, 1), mapSaved(1)] },
+        { name: 'dashboard', actions: [dashboardSaved(1), dashboardLoaded({ id: 1 }, { autoRefresh: { enabled: true } })] }
+    ].forEach(({ name, actions }) => it(`keeps automatic refresh timers running when saving a ${name}`, () => {
+        let state = makeState();
+        const scheduler = new Rx.TestScheduler(() => {});
+        const input = new Rx.Subject();
+        const times = [];
+        const subscription = layersAutoRefreshEpic(new ActionsObservable(input), { getState: () => state }, { scheduler })
+            .subscribe(() => times.push(scheduler.frame));
+        scheduler.schedule(() => actions.forEach(action => {
+            state = { ...state, autorefresh: autorefresh(state.autorefresh, action) };
+            input.next(action);
+        }), 15);
+        scheduler.schedule(() => subscription.unsubscribe(), 36);
+        scheduler.flush();
+        expect(times).toEqual([10, 20, 30]);
+    }));
+    [
+        configureMap({ autoRefresh: { enabled: true } }, 1),
+        dashboardLoaded({ id: 1 }, { autoRefresh: { enabled: true } })
+    ].forEach(action => it(`starts automatic timers when restoring saved activation (${action.type})`, () => {
+        let state = makeState();
+        state.autorefresh = { ...state.autorefresh, enabled: false };
+        const scheduler = new Rx.TestScheduler(() => {});
+        const input = new Rx.Subject();
+        const times = [];
+        const subscription = layersAutoRefreshEpic(new ActionsObservable(input), { getState: () => state }, { scheduler })
+            .subscribe(() => times.push(scheduler.frame));
+        scheduler.schedule(() => {
+            state = { ...state, autorefresh: autorefresh(state.autorefresh, action) };
+            input.next(action);
+        }, 5);
+        scheduler.schedule(() => subscription.unsubscribe(), 26);
+        scheduler.flush();
+        expect(times).toEqual([15, 25]);
+    }));
     it('ignores stale widget paths rather than recreating deleted widgets', () => {
         const state = makeState();
         const updated = widgetsReducer(state.widgets, updateWidgetLayerProperties([{ widgetId: 'deleted', path: ['layer'], properties: { _v_: 1 } }]));

@@ -19,15 +19,16 @@ import { CONTROL_NAME, AUTOREFRESH_DEFAULT_REFRESH_INTERVAL, AUTOREFRESH_MINIMUM
 import autorefresh from './reducers/autorefresh';
 import * as epics from './epics/autorefresh';
 import { isValidInterval } from './utils';
-import { autoRefreshStart, autoRefreshStop, autoRefreshInit, autoRefreshNow, setAutoRefreshInterval } from './actions/autorefresh';
+import { autoRefreshStart, autoRefreshStop, autoRefreshInit, autoRefreshDestroy, autoRefreshNow, setAutoRefreshInterval } from './actions/autorefresh';
 
 /**
  * Configure and control automatic refresh for map and dashboard datasets.
  * The map control is displayed in MapFooter and the dashboard control in SidebarMenu.
  * Refresh intervals are saved as autoRefreshInterval on each layer in milliseconds;
  * the settings form displays seconds. Copies of a dataset share the configured interval.
- * Hidden datasets and datasets being edited are excluded from refreshes. Activation,
- * pause state and last-refresh status are transient and reset when loading a resource.
+ * Hidden datasets and datasets being edited are excluded from refreshes. Activation is
+ * saved as autoRefresh.enabled on the map/dashboard configuration, including context maps.
+ * Pause state and last-refresh status are transient and reset when loading a resource.
  * Logged-in users with resource edit permission can configure intervals; other viewers
  * can activate configured refreshes and request an immediate refresh.
  * @memberof plugins
@@ -50,16 +51,19 @@ import { autoRefreshStart, autoRefreshStop, autoRefreshInit, autoRefreshNow, set
 export const AutoRefresh = ({
     defaultRefreshInterval = AUTOREFRESH_DEFAULT_REFRESH_INTERVAL,
     minimumRefreshInterval = AUTOREFRESH_MINIMUM_REFRESH_INTERVAL,
-    dashboard, sidebar, onInit, onStop, eligibleLayers = [], ...props
+    dashboard, sidebar, onInit, onDestroy, onStop, eligibleLayers = [], ...props
 }) => {
     const minimum = isValidInterval(minimumRefreshInterval)
         ? minimumRefreshInterval : AUTOREFRESH_MINIMUM_REFRESH_INTERVAL;
     const interval = isValidInterval(defaultRefreshInterval)
         ? Math.max(minimum, defaultRefreshInterval) : Math.max(minimum, AUTOREFRESH_DEFAULT_REFRESH_INTERVAL);
     useEffect(() => {
-        onInit(minimum);
-        return onStop;
-    }, [minimum, sidebar, onInit, onStop]);
+        const active = !!dashboard === !!sidebar;
+        if (active) onInit(minimum);
+        return () => {
+            if (active) onDestroy?.();
+        };
+    }, [minimum, dashboard, sidebar, onInit, onDestroy]);
     return dashboard && !sidebar ? null : <AutoRefreshContainer {...props} sidebar={sidebar}
         onStop={onStop} defaultRefreshInterval={interval} minimumRefreshInterval={minimum}
         eligibleCount={eligibleLayers.length}/>;
@@ -78,6 +82,7 @@ const AutoRefreshComponent = connect(createStructuredSelector({
     onStart: autoRefreshStart,
     onStop: autoRefreshStop,
     onInit: autoRefreshInit,
+    onDestroy: autoRefreshDestroy,
     onRefreshNow: autoRefreshNow,
     onUpdateNode: (key, nodeType, properties) => setAutoRefreshInterval(key, properties.autoRefreshInterval)
 })(AutoRefresh);

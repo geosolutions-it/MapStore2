@@ -1,11 +1,25 @@
 # Change Log
 
+## [2026.03.01](https://github.com/geosolutions-it/MapStore2/tree/v2026.03.01) (2026-12-2)
+
+- **[Full Changelog](https://github.com/geosolutions-it/MapStore2/compare/v2026.03.00...v2026.03.01)**
+- **[Implemented enhancements](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.01%22+is%3Aclosed+label%3Aenhancement)**
+- **[Fixed bugs](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.01%22+is%3Aclosed+label%3Abug)**
+- **[Closed issues](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.01%22+is%3Aclosed)**
+
 ## [2026.03.00](https://github.com/geosolutions-it/MapStore2/tree/v2026.03.00) (2026-11-3)
 
 - **[Full Changelog](https://github.com/geosolutions-it/MapStore2/compare/v2026.02.03...v2026.03.00)**
 - **[Implemented enhancements](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.00%22+is%3Aclosed+label%3Aenhancement)**
 - **[Fixed bugs](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.00%22+is%3Aclosed+label%3Abug)**
 - **[Closed issues](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.03.00%22+is%3Aclosed)**
+
+## [2026.02.04](https://github.com/geosolutions-it/MapStore2/tree/v2026.02.04) (2026-12-3)
+
+- **[Full Changelog](https://github.com/geosolutions-it/MapStore2/compare/v2026.02.03...v2026.02.04)**
+- **[Implemented enhancements](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.02.04%22+is%3Aclosed+label%3Aenhancement)**
+- **[Fixed bugs](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.02.04%22+is%3Aclosed+label%3Abug)**
+- **[Closed issues](https://github.com/geosolutions-it/MapStore2/issues?q=is%3Aissue+milestone%3A%222026.02.04%22+is%3Aclosed)**
 
 ## [2026.02.03](https://github.com/geosolutions-it/MapStore2/tree/v2026.02.03) (2026-10-21)
 
