@@ -203,7 +203,7 @@ const createLoader = (source, options, getLayer, map) => (extent, resolution, pr
     const mySession = getLoadSession(source);
     const isCancelled = () => getLoadSession(source) !== mySession;
 
-    return getFlatGeobufGeojson().then((flatgeobuf) => {
+    getFlatGeobufGeojson().then((flatgeobuf) => {
         if (isCancelled()) {
             return null;
         }

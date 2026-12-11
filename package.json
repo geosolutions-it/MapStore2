@@ -190,7 +190,7 @@
     "md5": "2.3.0",
     "moment": "2.31.0",
     "node-geo-distance": "1.2.0",
-    "ol": "7.4.0",
+    "ol": "10.11.0",
     "pannellum": "2.5.7",
     "pdfmake": "0.2.7",
     "plotly.js-cartesian-dist": "2.35.2",
