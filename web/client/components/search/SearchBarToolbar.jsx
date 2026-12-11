@@ -6,10 +6,13 @@
  * LICENSE file in the root directory of this source tree.
 */
 
-import React from 'react';
+import React, { useRef } from 'react';
+import PropTypes from 'prop-types';
 import Spinner from 'react-spinkit';
+import { uniqueId } from 'lodash';
 
 import Toolbar from '../misc/toolbar/Toolbar';
+import { getMessageById } from '../../utils/LocaleUtils';
 
 const getSpinnerStyle = (splitTools) => {
     const nonSplittedStyle = {
@@ -25,18 +28,36 @@ const getSpinnerStyle = (splitTools) => {
     return Object.assign({}, {position: "absolute"}, splitTools ? {...splittedStyle} : {...nonSplittedStyle});
 };
 
-export default ({
+const SearchBarToolbar = ({
     loading,
     splitTools,
     toolbarProps = {},
     toolbarButtons = [],
     children
-}) => <span className="search-toolbar-options">
-    {loading && <Spinner style={getSpinnerStyle(splitTools)} spinnerName="pulse" noFadeIn/>}
-    <Toolbar
-        btnGroupProps = {{ className: 'btn-group-menu-options'}}
-        btnDefaultProps = {{ className: 'square-button', bsStyle: 'primary' }}
-        {...toolbarProps}
-        buttons={toolbarButtons}/>
-    {children}
-</span>;
+}, context) => {
+    const toolbarId = useRef();
+    if (!toolbarId.current) {
+        toolbarId.current = uniqueId('search-toolbar-');
+    }
+    const buttons = toolbarButtons.map((button, index) => {
+        const label = button['aria-label'] || button.tooltipId;
+        return {
+            keyProp: `${toolbarId.current}-${index}`,
+            ...button,
+            ...(label && {'aria-label': getMessageById(context.messages, label)})
+        };
+    });
+    return (<span className="search-toolbar-options">
+        {loading && <Spinner style={getSpinnerStyle(splitTools)} spinnerName="pulse" noFadeIn/>}
+        <Toolbar
+            btnGroupProps = {{ className: 'btn-group-menu-options'}}
+            btnDefaultProps = {{ className: 'square-button', bsStyle: 'primary' }}
+            {...toolbarProps}
+            buttons={buttons}/>
+        {children}
+    </span>);
+};
+
+SearchBarToolbar.contextTypes = {messages: PropTypes.object};
+
+export default SearchBarToolbar;

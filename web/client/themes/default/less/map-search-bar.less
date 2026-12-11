@@ -11,6 +11,13 @@
 // **************
 #ms-components-theme(@theme-vars) {
 
+    div.MapSearchBar .form-control.searchInput:focus {
+        outline: 2px solid;
+        // Override the global focus color and offset to keep the ring inside the input.
+        outline-offset: -2px !important;
+        .outline-color-var(@theme-vars[main-color], true);
+    }
+
     #mapstore-navbar .navbar-dx .MapSearchBar .input-group {
         .background-color-var(@theme-vars[main-bg]);
     }
@@ -235,7 +242,6 @@ div.MapSearchBar .form-control:focus {
 .MapSearchBar .input-group {
     .searchInput {
         border: none;
-        outline: none !important;
         flex: 1;
         height: 100%;
         position: relative;

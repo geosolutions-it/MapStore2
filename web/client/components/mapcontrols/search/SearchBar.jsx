@@ -310,6 +310,7 @@ export default ({
                                 CoordinateOptions.removeIcon(activeTool, coordinate, onClearCoordinatesSearch, onChangeCoord))
                         }, {
                             glyph: searchIcon,
+                            tooltipId: activeTool === 'addressSearch' ? 'search.addressSearch' : 'search.coordinatesSearch',
                             className: "square-button no-border " +
                             (isSearchClickable || activeTool !== "addressSearch" ? "magnifying-glass clickable" : "magnifying-glass"),
                             bsStyle: "default",
