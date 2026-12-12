@@ -81,6 +81,12 @@ function ResourceDetails({
             }
             return;
         },
+        onSetError: (err, isUpdate) => {
+            if (isUpdate && err.status === 403 && resourceType === undefined) {
+                onClose(true);
+                onSearch({ refresh: true }, resourcesGridId);
+            }
+        },
         onUpdateStart: () => {
             setError(false);
         },

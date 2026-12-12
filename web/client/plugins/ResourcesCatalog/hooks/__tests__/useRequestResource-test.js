@@ -59,4 +59,50 @@ describe('useRequestResource', () => {
         });
         Simulate.click(document.querySelector('button'));
     });
+
+    it('should identify a forbidden reload after a successful save', (done) => {
+        const forbidden = { status: 403 };
+        const onUpdateSuccess = expect.createSpy();
+        ReactDOM.render(<Component
+            resourceId="01"
+            resource={{ id: '01', canEdit: true }}
+            setRequest={() => Promise.reject(forbidden)}
+            updateRequest={() => Promise.resolve('01')}
+            onUpdateSuccess={onUpdateSuccess}
+            onUpdateError={done}
+            onSetError={(error, isUpdate) => {
+                try {
+                    expect(error).toBe(forbidden);
+                    expect(isUpdate).toBe(true);
+                    expect(onUpdateSuccess).toHaveBeenCalled();
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }}
+        />, document.getElementById('container'));
+        Simulate.click(document.querySelector('button'));
+    });
+
+    it('should report a forbidden save as an update error without reloading', (done) => {
+        const forbidden = { status: 403 };
+        const setRequest = expect.createSpy();
+        ReactDOM.render(<Component
+            resourceId="01"
+            resource={{ id: '01', canEdit: true }}
+            setRequest={setRequest}
+            updateRequest={() => Promise.reject(forbidden)}
+            onUpdateSuccess={() => done(new Error('The save should fail'))}
+            onUpdateError={(error) => {
+                try {
+                    expect(error).toBe(forbidden);
+                    expect(setRequest).toNotHaveBeenCalled();
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }}
+        />, document.getElementById('container'));
+        Simulate.click(document.querySelector('button'));
+    });
 });

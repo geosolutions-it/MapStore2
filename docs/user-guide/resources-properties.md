@@ -72,6 +72,8 @@ Once the rule is on the permissions list, the user can choose between *View* and
 
 Once a rule is set, the user can always remove it from the list through the **Remove** <img src="../img/button/remove-button.jpg" class="ms-docbutton"/> button or save the changes made using the **Save** <img src="../img/button/save_changes_button.jpg" class="ms-docbutton"/> button. <br>
 
+If saving a permission change removes your access to the resource, the *Properties* panel closes and the resource is removed from your Home Page results.
+
 !!! note
     Instructions on managing users, groups or IP ranges can be found in the [Managing Users](managing-users.md#managing-users), [Managing Groups](managing-groups.md#managing-groups) and [Managing IP Ranges](ip-ranges.md) sections.
 

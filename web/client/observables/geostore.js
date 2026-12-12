@@ -321,12 +321,10 @@ export const updateResource = ({ id, data, permission, metadata, linkedResources
             // update data if present. NOTE: sequence instead of parallel because of geostore issue #179
             data ? API.putResource(id, data) : Observable.of(res)
         )
-        // Step 2: Update permissions if present (alone, no parallel)
-        .switchMap(() => permission ? updateResourcePermissions(id, permission, API) : Observable.of(-1))
-        // Step 3: Update permissions of linked resources without changes not included in linkedResources object
+        // Step 2: Update permissions of linked resources without changes not included in linkedResources object
         // note: linkedResources could be empty so all the linked resources will update
         .switchMap(() => permission ? updateOtherLinkedResourcesPermissions(id, linkedResources, permission, API) : Observable.of(-1))
-        // Step 4: Update modified linked resources and tags in parallel
+        // Step 3: Update modified linked resources and tags in parallel
         .switchMap(() => Observable.forkJoin([
             // Update modified linked resources
             linkedResourcesKeys.length > 0
@@ -351,6 +349,8 @@ export const updateResource = ({ id, data, permission, metadata, linkedResources
                 )).switchMap(() => Observable.of(-1))
                 : Observable.of(-1)
         ]))
+        // Save the main permissions last, since they can revoke access needed by the preceding requests.
+        .switchMap(() => permission ? updateResourcePermissions(id, permission, API) : Observable.of(-1))
         .map(() => id);
 };
 

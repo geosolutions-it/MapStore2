@@ -694,54 +694,93 @@ describe('geostore observables for resources management', () => {
         );
 
     });
-    it('updateResource should update permission for linked resources not currently modified', done => {
-        const ID = 1;
-        const resourceAttributes = [{
-            name: 'details',
-            type: 'STRING',
-            value: 'rest/geostore/data/2'
-        }];
-        const testResource = {
-            id: ID,
-            metadata: { name: 'Test Resource' },
-            permission: [
-                { canRead: true, canWrite: true, user: { id: 1, name: 'test' } },
-                { canRead: true, canWrite: false, group: { id: 479, groupName: "everyone" }}
-            ]
-        };
-
-        const apiCalls = [];
-        const DummyAPI = {
-            putResourceMetadataAndAttributes: testAndResolve(
-                (id) => {
-                    apiCalls.push(`putResourceMetadataAndAttributes-${id}`);
-                }, {}),
-            updateResourcePermissions: testAndResolve(
-                (id) => {
-                    apiCalls.push(`updateResourcePermissions-${id}`);
-                }, {}),
-            getResourceAttributes: testAndResolve(
-                (id) => {
-                    apiCalls.push(`getResourceAttributes-${id}`);
-                }, resourceAttributes)
-        };
-
-        updateResource(testResource, DummyAPI)
-            .subscribe(() => {
-                try {
-                    expect(apiCalls).toEqual([
-                        'putResourceMetadataAndAttributes-1',
-                        'updateResourcePermissions-1',
-                        'getResourceAttributes-1',
-                        'updateResourcePermissions-2'
-                    ]);
-                } catch (e) {
-                    done(e);
+    [
+        { description: 'without linked resources', attributes: [], linkedIds: [] },
+        {
+            description: 'with a thumbnail and details',
+            attributes: [
+                { name: 'thumbnail', value: 'rest/geostore/data/2/raw?decode=datauri' },
+                { name: 'details', value: 'rest/geostore/data/3' }
+            ],
+            linkedIds: [2, 3]
+        },
+        {
+            description: 'with a thumbnail, edited details and tags',
+            attributes: [
+                { name: 'thumbnail', value: 'rest/geostore/data/2/raw?decode=datauri' },
+                { name: 'details', value: 'rest/geostore/data/3' }
+            ],
+            linkedIds: [2, 3],
+            detailsData: '<p>Updated details</p>',
+            linkTag: true
+        },
+        {
+            description: 'while deleting existing details',
+            attributes: [{ name: 'details', value: 'rest/geostore/data/3' }],
+            linkedIds: [],
+            detailsData: 'NODATA'
+        },
+        {
+            description: 'while creating details',
+            attributes: [],
+            linkedIds: [3],
+            detailsData: '<p>New details</p>'
+        }
+    ].forEach(({ description, attributes, linkedIds, detailsData, linkTag }) => {
+        it(`updateResource should finish a save that revokes access ${description}`, () => {
+            const id = 1;
+            const permission = [{ canRead: true, canWrite: true, user: { id: 10, name: 'owner' } }];
+            const linkedResources = detailsData ? { details: { category: 'DETAILS', data: detailsData } } : {};
+            const tags = linkTag ? [{ tag: { id: 10 }, action: 'link' }] : [];
+            let canAccess = true;
+            const permissionUpdates = [];
+            const apiCalls = [];
+            const whileAccessible = (value) => canAccess ? Promise.resolve(value) : Promise.reject({ status: 403 });
+            const putResource = expect.createSpy().andCall(() => whileAccessible());
+            const linkTagToResource = expect.createSpy().andCall(() => whileAccessible());
+            const deleteResourceById = expect.createSpy().andCall(() => whileAccessible());
+            const createResourceWithData = expect.createSpy().andCall(() => whileAccessible({ data: '3' }));
+            const updateResourceAttribute = expect.createSpy().andCall(() => whileAccessible());
+            const DummyAPI = {
+                putResourceMetadataAndAttributes: () => {
+                    apiCalls.push('metadata');
+                    return whileAccessible();
+                },
+                getResourceAttributes: () => {
+                    apiCalls.push('attributes');
+                    return whileAccessible(attributes);
+                },
+                putResource,
+                linkTagToResource,
+                deleteResource: deleteResourceById,
+                createResource: createResourceWithData,
+                updateResourceAttribute,
+                updateResourcePermissions: (resourceId, rules) => {
+                    expect(rules).toEqual({ SecurityRuleList: { SecurityRule: permission } });
+                    permissionUpdates.push(Number(resourceId));
+                    if (resourceId === id) {
+                        canAccess = false;
+                    }
+                    return Promise.resolve();
                 }
-                done();
-            },
-            e => done(e));
+            };
 
+            return updateResource({ id, permission, linkedResources, tags }, DummyAPI).toPromise().then((savedId) => {
+                expect(savedId).toBe(id);
+                expect(apiCalls.slice(0, 2)).toEqual(['metadata', 'attributes']);
+                expect(permissionUpdates).toEqual([...linkedIds, id]);
+                if (linkTag) {
+                    expect(putResource).toHaveBeenCalledWith('3', detailsData);
+                    expect(linkTagToResource).toHaveBeenCalledWith(10, id);
+                } else if (detailsData === 'NODATA') {
+                    expect(deleteResourceById).toHaveBeenCalledWith('3');
+                    expect(updateResourceAttribute).toHaveBeenCalledWith(id, 'details', 'NODATA');
+                } else if (detailsData) {
+                    expect(createResourceWithData.calls[0].arguments.slice(1)).toEqual([detailsData, 'DETAILS']);
+                    expect(updateResourceAttribute).toHaveBeenCalledWith(id, 'details', 'rest/geostore/data/3');
+                }
+            });
+        });
     });
 
     it('updateResource should call permissions if not provided to correctly update modified linked resources', done => {
