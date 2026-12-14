@@ -10,6 +10,9 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import ZoomButton from '../ZoomButton';
 import expect from 'expect';
+import { Simulate } from 'react-dom/test-utils';
+import Localized from '../../I18N/Localized';
+import english from '../../../translations/data.en-US.json';
 
 // initializes Redux store
 import { Provider } from 'react-redux';
@@ -200,5 +203,41 @@ describe('This test for ZoomButton', () => {
         };
 
         genericTest();
+    });
+
+    it('sets a localized aria-label depending on the zoom direction', () => {
+        ReactDOM.render(
+            <Localized locale={english.locale} messages={english.messages}>
+                <div>
+                    <ZoomButton id="zoomin-btn" step={1}/>
+                    <ZoomButton id="zoomout-btn" step={-1}/>
+                    <ZoomButton id="custom-btn" aria-label="Custom label"/>
+                </div>
+            </Localized>,
+            document.getElementById("container"));
+        expect(document.getElementById('zoomin-btn').getAttribute('aria-label')).toBe('Increase zoom');
+        expect(document.getElementById('zoomout-btn').getAttribute('aria-label')).toBe('Decrease zoom');
+        expect(document.getElementById('custom-btn').getAttribute('aria-label')).toBe('Custom label');
+    });
+
+    it('gives each button its own tooltip id', () => {
+        ReactDOM.render(
+            <div>
+                <ZoomButton id="zoomin-btn" step={1} tooltip="zoom in"/>
+                <ZoomButton id="zoomout-btn" step={-1} tooltip="zoom out"/>
+            </div>,
+            document.getElementById("container"));
+        expect(document.querySelectorAll('[role="tooltip"]').length).toBe(0);
+
+        Simulate.mouseOver(document.getElementById('zoomin-btn'));
+        Simulate.mouseOver(document.getElementById('zoomout-btn'));
+
+        const tooltips = [...document.querySelectorAll('[role="tooltip"]')];
+        expect(tooltips.map(({id, textContent}) => [id, textContent])).toEqual([
+            ['zoomin-btn-tooltip', 'zoom in'],
+            ['zoomout-btn-tooltip', 'zoom out']
+        ]);
+        expect(document.getElementById('zoomin-btn').getAttribute('aria-describedby')).toBe('zoomin-btn-tooltip');
+        expect(document.getElementById('zoomout-btn').getAttribute('aria-describedby')).toBe('zoomout-btn-tooltip');
     });
 });
