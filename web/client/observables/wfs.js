@@ -14,6 +14,7 @@ import { parseString } from 'xml2js';
 import { stripPrefix } from 'xml2js/lib/processors';
 
 import axios from '../libs/ajax';
+import { getTypeNameNamespaces as resolveTypeNameNamespaces } from '../api/WFS';
 import { getWFSFilterData } from '../utils/FilterUtils';
 import { filterFeatureCollection } from '../utils/VectorFeaturesUtils';
 import { getCapabilitiesUrl, getWFSLayerName, getWFSVersion } from '../utils/LayersUtils';
@@ -203,34 +204,19 @@ export const describeFeatureType = ({layer}) => {
         axios.get(url, {_msAuthSourceId: layer?.security?.sourceId})).let(interceptOGCError);
 };
 
-const typeNameNamespaces = {};
 /**
  * Resolves the namespace of the workspace prefix of the layer type name (e.g. `topp` of `topp:states`).
  * Strict servers reject a request that uses a prefix not declared in the XML.
  * Only layers with a configured WFS version resolve it, so the requests of legacy layers do not change.
- * The namespace comes from DescribeFeatureType and it is cached by DescribeFeatureType URL and credentials; a failure is not cached.
  * @param {object} layer the layer
  * @returns {Observable} a stream that emits the namespaces to declare, e.g. `{topp: "http://www.openplans.org/topp"}`
  */
-export const getTypeNameNamespaces = (layer = {}) => {
-    const typeName = getWFSLayerName(layer) ?? "";
-    const prefix = typeName.indexOf(":") > 0 ? typeName.split(":")[0] : undefined;
-    if (!prefix || !getWFSVersion(layer)) {
-        return Rx.Observable.of(undefined);
-    }
-    const key = `${toDescribeURL(layer)}|${layer.security?.sourceId ?? ""}`;
-    if (!typeNameNamespaces[key]) {
-        typeNameNamespaces[key] = describeFeatureType({ layer })
-            .map(({ data } = {}) => data?.targetNamespace ? { [prefix]: data.targetNamespace } : undefined)
-            .catch(() => {
-                // a failure is not cached, so the next request tries again
-                delete typeNameNamespaces[key];
-                return Rx.Observable.of(undefined);
-            })
-            .toPromise();
-    }
-    return Rx.Observable.defer(() => typeNameNamespaces[key]);
-};
+export const getTypeNameNamespaces = (layer = {}) => Rx.Observable.defer(() => resolveTypeNameNamespaces(
+    layer,
+    layer.describeFeatureTypeURL || layer.search?.url || layer.url,
+    getWFSLayerName(layer),
+    getLayerRequestVersion(layer)
+));
 
 /**
  * Same of `getJSONFeatureWA` but accepts the layer as first parameter.

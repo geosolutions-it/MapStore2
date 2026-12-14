@@ -7,6 +7,7 @@
  */
 import filterBuilder from '../Filter/FilterBuilder';
 import castArray from 'lodash/castArray';
+import { uniqueGMLIds } from '../GML';
 import {isWFS2, toWFSRequestVersion, wfsToGmlVersion} from "./base";
 const getStaticAttributesWFS1 = (ver) => 'service="WFS" version="' + ver + '" ' +
     (ver === "1.0.0" ? 'outputFormat="GML2" ' : "") +
@@ -123,7 +124,7 @@ export default function({wfsVersion = "1.1.0", gmlVersion, filterNS, wfsNS = "wf
             .join("");
     return {
         ...fb,
-        getFeature: (content, opts) => `<${wfsNS}:GetFeature ${requestAttributes(opts)}>${Array.isArray(content) ? content.join("") : content}</${wfsNS}:GetFeature>`,
+        getFeature: (content, opts) => uniqueGMLIds(`<${wfsNS}:GetFeature ${requestAttributes(opts)}>${Array.isArray(content) ? content.join("") : content}</${wfsNS}:GetFeature>`),
         propertyName,
         sortBy: (property, order = "ASC") =>
             `<${filterNamespace}:SortBy><${filterNamespace}:SortProperty>${fb.valueReference(property)}<${filterNamespace}:SortOrder>${toSortOrder(order)}</${filterNamespace}:SortOrder></${filterNamespace}:SortProperty></${filterNamespace}:SortBy>`,

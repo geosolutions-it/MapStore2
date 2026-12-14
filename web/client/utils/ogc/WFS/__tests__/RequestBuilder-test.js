@@ -163,4 +163,15 @@ describe('RequestBuilder Operators', () => {
         expect(requestBuilder({wfsVersion: "1.1.0", filterNS: "ogc"}).filter("x")).toBe('<ogc:Filter>x</ogc:Filter>');
         expect(requestBuilder({wfsVersion: "2.0.0"}).filter("x")).toBe('<fes:Filter>x</fes:Filter>');
     });
+    it('the same geometry used twice in a WFS 2.0.0 request gets different ids', () => {
+        const {getFeature, query, filter, and, property} = requestBuilder({wfsVersion: "2.0.0"});
+        const geometry = { type: "Point", coordinates: [1, 2], projection: "EPSG:4326" };
+        const request = getFeature(query("topp:states", filter(and(
+            property("the_geom").intersects(geometry),
+            property("the_geom").within(geometry)
+        ))));
+        const ids = request.match(/gml:id="[^"]+"/g);
+        expect(ids.length).toBe(2);
+        expect(ids[1]).toBe(`${ids[0].slice(0, -1)}-2"`);
+    });
 });

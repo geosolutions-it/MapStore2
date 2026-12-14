@@ -113,7 +113,9 @@ const recordToLayer = (record, {
 export const getRecords = (url, startPosition, maxRecords, text, info) => {
     return Promise.all([
         getCapabilities(url, info),
-        detectWFSVersion(url, { protectedId: info?.options?.service?.protectedId })
+        info?.options?.service?.wfsVersion
+            ? undefined
+            : detectWFSVersion(url, { protectedId: info?.options?.service?.protectedId })
     ]).then(([data, detectedWfsVersion]) => {
         return searchAndPaginate(data, startPosition, maxRecords, text, detectedWfsVersion);
     });

@@ -34,4 +34,9 @@ describe("WFSLayerUtils", () => {
         expect(needsReload({name: 'old-name'}, {name: 'new-name'})).toBe(true);
         expect(needsReload({name: 'same-name'}, {name: 'same-name', title: 'New title'})).toBe(false);
     });
+    it('reloads native WFS data when its WFS version changes', () => {
+        expect(needsReload({name: 'name', search: {wfsVersion: '1.1.0'}}, {name: 'name', search: {wfsVersion: '2.0.0'}})).toBe(true);
+        expect(needsReload({name: 'name'}, {name: 'name', search: {wfsVersion: '2.0.0'}})).toBe(true);
+        expect(needsReload({name: 'name', search: {wfsVersion: '2.0.0'}}, {name: 'name', search: {wfsVersion: '2.0.0', typeName: 'name'}})).toBe(false);
+    });
 });

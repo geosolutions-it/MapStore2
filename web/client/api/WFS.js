@@ -111,7 +111,7 @@ const typeNameNamespaces = {};
  * @param {string} typeName the prefixed type name
  * @returns {Promise} resolves with the namespaces to declare, e.g. `{topp: "http://www.openplans.org/topp"}`
  */
-const getTypeNameNamespaces = (layer, url, typeName = "", version) => {
+export const getTypeNameNamespaces = (layer = {}, url, typeName = "", version) => {
     const prefix = typeName.indexOf(":") > 0 ? typeName.split(":")[0] : undefined;
     if (!prefix || !getWFSVersion(layer)) {
         return Promise.resolve(undefined);
@@ -119,7 +119,12 @@ const getTypeNameNamespaces = (layer, url, typeName = "", version) => {
     const key = `${url}|${typeName}|${version}|${layer.security?.sourceId ?? ""}`;
     if (!typeNameNamespaces[key]) {
         typeNameNamespaces[key] = axios.get(toDescribeURL(url, typeName, version), {_msAuthSourceId: layer.security?.sourceId})
-            .then(({ data }) => data?.targetNamespace ? { [prefix]: data.targetNamespace } : undefined)
+            .then(({ data }) => {
+                if (!data?.targetNamespace) {
+                    throw new Error("Missing target namespace");
+                }
+                return { [prefix]: data.targetNamespace };
+            })
             .catch(() => {
                 // a failure is not cached, so the next request tries again
                 delete typeNameNamespaces[key];

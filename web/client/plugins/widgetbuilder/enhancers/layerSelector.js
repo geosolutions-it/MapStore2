@@ -22,7 +22,7 @@ export const toLayer = (r, service) => {
             search: r.type === 'wfs' ? {
                 url: r.url,
                 type: "wfs",
-                ...(r.detectedWfsVersion && { wfsVersion: r.detectedWfsVersion })
+                ...((service?.wfsVersion || r.detectedWfsVersion) && { wfsVersion: service?.wfsVersion || r.detectedWfsVersion })
             } : undefined
         }
         // the type wms is default (for csw and wms), wmts have to be passed. // TODO: improve and centralize more

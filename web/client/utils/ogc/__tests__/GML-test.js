@@ -7,7 +7,7 @@
  */
 
 const expect = require('expect');
-const {processOGCGeometry, polygonElement} = require('../GML');
+const {processOGCGeometry, polygonElement, uniqueGMLIds} = require('../GML');
 const V1_1_0 = "1.1.0";
 const srsName = "EPSG:3857";
 const point = {"type": "Point", "coordinates": [100.0, 0.0] };
@@ -157,5 +157,12 @@ describe('GML 3.2 geometry conversion', () => {
     it('GML 3.1.1 and 2 geometries have no id', () => {
         expect(processOGCGeometry("3.1.1", multiPolygon)).toNotContain('gml:id');
         expect(processOGCGeometry("2.0", polygon)).toNotContain('gml:id');
+    });
+    it('uniqueGMLIds renames the ids of a geometry repeated in a document', () => {
+        const gml = processOGCGeometry("3.2", polygon);
+        const id = ids(gml)[0];
+        expect(uniqueGMLIds(gml)).toBe(gml);
+        expect(ids(uniqueGMLIds(gml + processOGCGeometry("3.2", point) + gml + gml)))
+            .toEqual([id, ids(processOGCGeometry("3.2", point))[0], `${id}-2`, `${id}-3`]);
     });
 });

@@ -151,4 +151,14 @@ describe('WFS (Abstraction) API', () => {
         expect(getLayerFromRecord(record, { service: { wfsVersion: '1.1.0' } }).search).toEqual({ url: 'http://wfs', type: 'wfs', wfsVersion: '1.1.0' });
         expect(getLayerFromRecord({ ...record, detectedWfsVersion: undefined }, { service: {} }).search).toEqual({ url: 'http://wfs', type: 'wfs' });
     });
+    it('the version is not detected when the service forces one', (done) => {
+        mockAxios.onGet(/AcceptVersions/).reply(500);
+        mockAxios.onGet().reply(200, SINGLE_LAYER_CAPABILITIES);
+        textSearch('forced-url', 1, 4, "", { options: { service: { wfsVersion: '1.1.0' } } }).then((result) => {
+            expect(result.records.length).toBe(1);
+            expect(result.records[0].detectedWfsVersion).toBe(undefined);
+            expect(mockAxios.history.get.filter(({ url }) => /AcceptVersions/.test(url)).length).toBe(0);
+            done();
+        }).catch(done);
+    });
 });

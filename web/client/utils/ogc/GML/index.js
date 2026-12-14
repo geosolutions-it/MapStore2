@@ -175,7 +175,22 @@ const processOGCGeometry = (version, geometry) => {
     return version === "3.2" ? addGMLIds(gml) : gml;
 };
 
+/**
+ * Makes the gml:id values of a document unique. The id of a geometry derives from the geometry,
+ * so the same geometry used twice in a request produces the same id twice.
+ * @param  {string} xml the document
+ * @return {string}     the document, where a repeated id gets a progressive suffix
+ */
+const uniqueGMLIds = (xml = "") => {
+    const seen = {};
+    return xml.replace(/ gml:id="([^"]+)"/g, (match, id) => {
+        seen[id] = (seen[id] ?? 0) + 1;
+        return seen[id] === 1 ? match : ` gml:id="${id}-${seen[id]}"`;
+    });
+};
+
 module.exports = {
+    uniqueGMLIds,
     closePolygon,
     pointElement,
     polygonElement,

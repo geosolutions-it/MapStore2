@@ -8,6 +8,7 @@
  */
 import {
     processOGCGeometry as processOGCGeometryFunction,
+    uniqueGMLIds,
     pointElement,
     polygonElement,
     lineStringElement,
@@ -482,7 +483,7 @@ export const toOGCFilter = function(ftName, json, version, sortOptions = null, h
     ogcFilter +=
                 '</wfs:Query>' +
         '</wfs:GetFeature>';
-    return ogcFilter;
+    return uniqueGMLIds(ogcFilter);
 };
 // counts the root elements of an XML fragment, CDATA sections and comments are skipped
 const countRootElements = (xml = "") => {
