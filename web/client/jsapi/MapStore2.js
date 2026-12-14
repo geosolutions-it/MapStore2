@@ -6,345 +6,303 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import url from 'url';
-
-import { merge, partialRight } from 'lodash';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { connect } from 'react-redux';
 
-import { configureMap, loadMapConfig } from '../actions/config';
-import { initMap } from '../actions/map';
+import { configureMap, MAP_CONFIG_LOADED } from '../actions/config';
+import { logout, refreshSuccess, updateRequestsRules } from '../actions/security';
+import { loadVersion } from '../actions/version';
+import { loadRequestsRulesFromConfigEpic, refreshLayersOnRulesUpdateEpic } from '../epics/security';
+import { updateActiveDockEpic, updateMapLayoutEpic } from '../epics/maplayout';
 import StandardApp from '../components/app/StandardApp';
+import withExtensions from '../components/app/withExtensions';
 import defaultConfig from '../configs/config.json';
-import { generateActionTrigger } from '../epics/jsapi';
-import localConfig from '../configs/localConfig.json';
+import defaultLocalConfig from '../configs/localConfig.json';
+import { versionSelector } from '../selectors/version';
+import { loadAfterThemeSelector } from '../selectors/config';
 import { standardEpics, standardReducers, standardRootReducerFunc } from '../stores/defaultOptions';
 import ConfigUtils from '../utils/ConfigUtils';
-import { renderFromLess } from '../utils/ThemeUtils';
-import { getApi } from '../api/userPersistedStorage';
+import { REG_GEOSERVER_RULE, setRegGeoserverRule } from '../utils/LayersUtils';
+import { normalizeName } from '../utils/PluginsUtils';
+import { removeStore } from '../utils/StateUtils';
+import { createApiBridge } from './createApiBridge';
 
 const defaultPlugins = {
-    "mobile": localConfig.plugins.embedded,
-    "desktop": localConfig.plugins.embedded
-};
-let triggerAction;
-function mergeDefaultConfig(pluginName, cfg) {
-    var propertyName;
-    var i;
-    var result;
-    for (i = 0; i < defaultPlugins.desktop.length; i++) {
-        if (defaultPlugins.desktop[i].name === pluginName) {
-            result = defaultPlugins.desktop[i].cfg;
-            for (propertyName in cfg) {
-                if (cfg.hasOwnProperty(propertyName)) {
-                    result[propertyName] = cfg[propertyName];
-                }
-            }
-            return result;
-        }
-    }
-    return cfg;
-}
-
-function loadConfigFromStorage(name = 'mapstore.embedded') {
-    if (name) {
-        let loaded = false;
-        try {
-            loaded = getApi().getItem(name);
-            if (loaded) {
-                return JSON.parse(loaded);
-            }
-        } catch (e) {
-            console.error(e);
-            return null;
-        }
-    }
-    return null;
-}
-
-function getParamFromRequest(paramName) {
-    const urlQuery = url.parse(window.location.href, true).query;
-    return urlQuery[paramName] || null;
-}
-
-function buildPluginsCfg(plugins, cfg) {
-    var pluginsCfg = [];
-    var i;
-    for (i = 0; i < plugins.length; i++) {
-        if (cfg[plugins[i] + "Plugin"]) {
-            pluginsCfg.push({
-                name: plugins[i],
-                cfg: mergeDefaultConfig(plugins[i], cfg[plugins[i] + "Plugin"])
-            });
-        } else {
-            pluginsCfg.push({
-                name: plugins[i],
-                cfg: mergeDefaultConfig(plugins[i], {})
-            });
-        }
-    }
-    return {
-        mobile: pluginsCfg,
-        desktop: pluginsCfg
-    };
-}
-
-const actionListeners = {};
-let stateChangeListeners = [];
-
-const getInitialActions = (options) => {
-    if (!options.initialState || !options.initialState.defaultState.map) {
-        if (options.configUrl) {
-            return [initMap, loadMapConfig.bind(null, options.configUrl || defaultConfig, options.mapId)];
-        }
-        return [configureMap.bind(null, options.config || defaultConfig, options.mapId)];
-    }
-    return [];
+    mobile: defaultLocalConfig.plugins.embedded,
+    desktop: defaultLocalConfig.plugins.embedded
 };
 
+const EMBEDDED_INITIAL_STATE = {
+    defaultState: {
+        controls: {
+            help: { enabled: false },
+            print: { enabled: false },
+            toolbar: { active: null, expanded: false },
+            drawer: { enabled: false, menu: '1' }
+        },
+        mapInfo: { enabled: true, infoFormat: 'text/html' }
+    },
+    mobile: {}
+};
+
+// Extensible resource handler table; additional resourceType entries (e.g. dashboard, geostory) can be registered later.
+const RESOURCE_TYPES = {
+    map: {
+        readyAction: MAP_CONFIG_LOADED,
+        getInitialActions: (options) => [
+            configureMap.bind(null, options.resourceConfig || defaultConfig)
+        ]
+    }
+};
+
+let activeInstance = false;
+
+const resolvePluginLists = (plugins) => {
+    if (Array.isArray(plugins)) {
+        return { mobile: plugins, desktop: plugins };
+    }
+    if (plugins?.embedded && !plugins.desktop && !plugins.mobile) {
+        return { mobile: plugins.embedded, desktop: plugins.embedded };
+    }
+    return plugins || defaultPlugins;
+};
+
+const hasPluginNamed = (pluginsConfig, targetName) => {
+    const normalizedTarget = normalizeName(targetName);
+    const resolved = resolvePluginLists(pluginsConfig);
+    return [resolved.desktop, resolved.mobile].some(
+        (list) => Array.isArray(list) && list.some((p) => normalizeName(typeof p === 'string' ? p : p?.name) === normalizedTarget)
+    );
+};
 
 /**
- * MapStore2 JavaScript API. Allows embedding MapStore2 functionalities into
+ * MapStore2 JavaScript API. Allows embedding a MapStore2 instance into
  * a standard HTML page.
  *
- * ATTENTION: As of July 2020 a number of MapStore2 plugins (i.e. TOC layer settings, Identify) use react-dock for providing
- * Dock panel functionality, that assumes that we use the whole window, so the panels won't show up at all or will
- * not be constrained within the container.
+ * ATTENTION: Only one MapStore2 instance may exist per page at a time; call `instance.destroy()` before creating another.
+ * A number of MapStore2 plugins (e.g. TOC layer settings, Identify) use `react-dock`, whose panels assume the full window
+ * and may depend on host layout constraints.
  * @class
  */
 const MapStore2 = {
     /**
-     * Instantiates an embedded MapStore2 application in the given container.
-     * MapStore2 api doesn't use StandardRouter but It relies on StandardContainer
+     * Instantiates and renders a MapStore2 instance inside the given container.
+     *
+     * Notes:
+     * - Theme by overriding `--ms-*` CSS variables on `#<container>`.
+     * - Admin/full-app plugins (`ContextCreator`, `Manager`, `RulesDataGrid`, `RulesEditor`, `RulesManagerFooter`, `UserExtensions`, `Login`, `Cookie`) are unsupported in the embedded JS API.
+     * - Printing activates automatically when the `Print` plugin is included in `localConfig.plugins`.
+     * - `onAction('*')` receives all Redux actions; filter high-volume interaction actions (e.g. `MOUSE_MOVE`, `CHANGE_MAP_VIEW`) in analytics handlers.
+     * - Tokens and rule headers are masked (`***`) in `getState()`, `onStateChange`, and `onAction`; `triggerAction` dispatches any action directly to the store.
+     *
      * @memberof MapStore2
      * @static
-     * @param {string} container id of the DOM element that should contain the embedded MapStore2
-     * @param {object} options set of options of the embedded app
-     *  * The options object can contain the following properties, to configure the app UI and state:
-     *  * **plugins**: list of plugins (and the related configuration) to be included in the app
-     *    look at [Plugins documentation](https://mapstore.readthedocs.io/en/latest/developer-guide/plugins-documentation/) for further details
-     *  * **config**: map configuration object for the application (look at [Map Configuration](https://mapstore.readthedocs.io/en/latest/developer-guide/maps-configuration/) for details)
-     *  * **configUrl**: map configuration url for the application (look at [Map Configuration](https://mapstore.readthedocs.io/en/latest/developer-guide/maps-configuration/) for details)
-     *  * **originalUrl**: url of the original instance of MapStore. If present it will be linked inside the map using the "GoFull" plugin, present by default.
-     *  * **initialState**: allows setting the initial application state (look at [State Configuration](https://mapstore.readthedocs.io/en/latest/developer-guide/local-config/) for details)
-     *
-     * Styling can be configured either using a **theme**, or a complete custom **less stylesheet**, using the
-     * following options properties:
-     *  * **style**: less style to be applied
-     *  * **startAction**: the actionType to wait before start triggering actions. By default CHANGE_MAP_VIEW
-     *  * **theme**: theme configuration options:
-     *    * path: path/url of the themes folder related to the current page
-     *    * theme: theme name to be used
-     *
-     * ```javascript
-     * {
-     *      plugins: ['Map', 'ZoomIn', 'ZoomOut'],
-     *      config: {
-     *          map: {
-     *              ...
-     *          }
-     *      },
-     *      configUrl: '...',
-     *      initialState: {
-     *          defaultState: {
-     *              ...
-     *          }
-     *      },
-     *      style: '<custom style>',
-     *      theme: {
-     *          theme: 'mytheme',
-     *          path: 'dist/themes'
-     *      }
-     * }
-     * ```
-     * @param {object} [plugins] optional plugins definition (defaults to local plugins list)
-     * @param {object} [component] optional page component (defaults to MapStore2 Embedded Page)
+     * @param {string|HTMLElement} container DOM element or element id where MapStore2 will render
+     * @param {object} [options] configuration options
+     * @param {string} [options.resourceType='map'] resource type to embed (currently `'map'`)
+     * @param {object} [options.resourceConfig] resource configuration object (e.g. MapStore map config JSON)
+     * @param {object} [options.localConfig] in-memory application config (`proxyUrl`, `requestsConfigurationRules`, `plugins`, `translationsPath`, `originalUrl`, `projectionDefs`, etc.)
+     * @param {string} [options.securityToken] initial bearer/auth token used for `${securityToken}` rule placeholders
+     * @param {RegExp} [options.regGeoserverRule] custom regex to detect GeoServer URLs
+     * @param {object} [options.extensions] in-memory extensions registry `{ [name]: { bundle, translations } }`
+     * @param {boolean|string} [options.loadVersion] opt-in version fetch (boolean or URL string)
+     * @param {object} [plugins] internal plugins definition bound by entry point
+     * @param {object} [component] optional page component (defaults to MapStore2 Embedded page)
+     * @returns {object} instance handle (`ready`, `getState`, `triggerAction`, `onAction`, `offAction`, `onStateChange`, `offStateChange`, `setSecurityToken`, `setRequestsConfigurationRules`, `destroy`)
      * @example
-     * MapStore2.create('container', {
-     *      plugins: ['Map']
+     * const instance = MapStore2.create('container', {
+     *     resourceConfig: mapConfigJson,
+     *     localConfig: {
+     *         proxyUrl: '/proxy/?url=',
+     *         plugins: [{ name: 'Map' }, { name: 'Identify' }]
+     *     }
      * });
+     * instance.ready.then(() => instance.triggerAction({ type: 'ZOOM_TO_EXTENT', extent, crs: 'EPSG:4326' }));
      */
-    create(container, opts, pluginsDef, component) {
-        const embedded = require('../containers/Embedded').default;
-        const options = merge({}, this.defaultOptions || {}, opts);
-        const {initialState, storeOpts} = options;
+    create(container, options = {}, plugins, component) {
+        if (activeInstance) {
+            throw new Error('A MapStore2 instance is already active. Call destroy() before creating another.');
+        }
 
-        const {loadVersion} = require('../actions/version');
-        const {versionSelector} = require('../selectors/version');
-        const {loadAfterThemeSelector} = require('../selectors/config');
-        const componentConfig = {
-            component: component || embedded,
-            config: {
-                pluginsConfig: options.plugins || defaultPlugins
+        const resourceType = options.resourceType ?? 'map';
+        const resourceHandler = RESOURCE_TYPES[resourceType];
+        if (!resourceHandler) {
+            throw new Error(`Unsupported resourceType "${resourceType}". Supported types: ${Object.keys(RESOURCE_TYPES).join(', ')}`);
+        }
+
+        const domElement = typeof container === 'string' ? document.getElementById(container) : container;
+        if (!domElement) {
+            throw new Error(`MapStore2 container not found: ${container}`);
+        }
+
+        if (options.regGeoserverRule) {
+            setRegGeoserverRule(options.regGeoserverRule);
+        }
+
+        // Disable external localConfig.json fetch. Configuration is supplied in-memory via options.localConfig
+        ConfigUtils.setLocalConfigurationFile('');
+
+        const userLocalConfig = options.localConfig && typeof options.localConfig === 'object' ? options.localConfig : {};
+        const rawPlugins = userLocalConfig.plugins;
+        const appLocalConfig = { ...userLocalConfig };
+        delete appLocalConfig.initialState;
+        delete appLocalConfig.plugins;
+
+        const hasExtensions = !!(options.extensions && typeof options.extensions === 'object' && Object.keys(options.extensions).length);
+
+        // Snapshot overwritten global ConfigUtils keys so destroy() and error cleanup restore prior host state
+        const prevConfigProps = {};
+        const setTrackedConfigProp = (key, value) => {
+            if (!(key in prevConfigProps)) {
+                prevConfigProps[key] = ConfigUtils.getConfigProp(key);
             }
+            ConfigUtils.setConfigProp(key, value);
         };
+
+        if (hasExtensions) {
+            prevConfigProps.translationsPath = ConfigUtils.getConfigProp('translationsPath');
+        }
+        if (!appLocalConfig.translationsPath && options._defaultTranslationsPath) {
+            setTrackedConfigProp('translationsPath', options._defaultTranslationsPath);
+        }
+        Object.keys(appLocalConfig).forEach((key) => {
+            if (appLocalConfig[key] !== undefined) {
+                setTrackedConfigProp(key, appLocalConfig[key]);
+            }
+        });
+
+        const targetPlugins = resolvePluginLists(rawPlugins || defaultPlugins);
+        const printingEnabled = hasPluginNamed(targetPlugins, 'Print');
+
+        const embedded = require('../containers/Embedded').default;
         const StandardContainer = connect((state) => ({
             locale: state.locale || {},
-            componentConfig,
-            version: versionSelector(state),
+            componentConfig: {
+                component: component || embedded,
+                config: { pluginsConfig: targetPlugins }
+            },
+            version: versionSelector(state) || 'no-version',
             loadAfterTheme: loadAfterThemeSelector(state)
         }))(require('../components/app/StandardContainer').default);
-        const actionTrigger = generateActionTrigger(options.startAction || "CHANGE_MAP_VIEW");
-        triggerAction = actionTrigger.trigger;
+
+        // Partially apply store options. StandardApp invokes appStore(pluginsReducers, storeOpts)
         const appStore = require('../stores/StandardStore').default.bind(null, {
-            initialState: initialState || {},
+            initialState: EMBEDDED_INITIAL_STATE,
             appReducers: {
                 security: require('../reducers/security').default,
                 version: require('../reducers/version').default,
+                maplayout: require('../reducers/maplayout').default,
                 ...standardReducers
             },
             appEpics: {
-                jsAPIEpic: actionTrigger.epic,
-                ...(options.epics || {}),
+                loadRequestsRulesFromConfigEpic,
+                refreshLayersOnRulesUpdateEpic,
+                updateMapLayoutEpic,
+                updateActiveDockEpic,
                 ...standardEpics
             },
             rootReducerFunc: standardRootReducerFunc
         });
-        const initialActions = [...getInitialActions(options), loadVersion.bind(null, options.versionURL)];
-        const appConfig = {
-            storeOpts: Object.assign({}, storeOpts, {notify: true, noRouter: true}),
-            appStore,
-            pluginsDef,
-            initialActions,
-            appComponent: StandardContainer,
-            printingEnabled: options.printingEnabled || false
+
+        const initialActions = [
+            ...(options.securityToken ? [refreshSuccess.bind(null, { access_token: options.securityToken })] : []),
+            ...resourceHandler.getInitialActions(options),
+            ...(options.loadVersion
+                ? [loadVersion.bind(null, typeof options.loadVersion === 'string' ? options.loadVersion : options._defaultVersionUrl)]
+                : [])
+        ];
+
+        const readyAction = options.startAction || resourceHandler.readyAction;
+        const bridge = createApiBridge({ readyAction });
+        let instanceStore = null;
+        const onStoreInit = (s) => {
+            instanceStore = s;
+            bridge.attach(s);
         };
-        if (options.style) {
-            let dom = document.getElementById('custom_theme');
-            if (!dom) {
-                dom = document.createElement('style');
-                dom.id = 'custom_theme';
-                document.head.appendChild(dom);
+
+        // Scope theme prefix class to container element when an id is available, otherwise theme falls back to document.body
+        const containerSelector = typeof container === 'string'
+            ? '#' + container
+            : (domElement.id ? '#' + domElement.id : '');
+        const themeCfg = {
+            ...(containerSelector ? { prefixContainer: containerSelector } : {}),
+            ...(options._defaultThemePath ? { path: options._defaultThemePath } : {})
+        };
+
+        // Only wrap with withExtensions when options.extensions is provided
+        const App = hasExtensions ? withExtensions(StandardApp) : StandardApp;
+
+        // Restore global ConfigUtils properties and GeoServer URL regex on destroy() or failed render
+        const cleanupGlobals = () => {
+            Object.keys(prevConfigProps).forEach((key) => {
+                if (prevConfigProps[key] === undefined) {
+                    ConfigUtils.removeConfigProp(key);
+                } else {
+                    ConfigUtils.setConfigProp(key, prevConfigProps[key]);
+                }
+            });
+            if (options.regGeoserverRule) {
+                setRegGeoserverRule(REG_GEOSERVER_RULE);
             }
-            renderFromLess(options.style, 'custom_theme', 'themes/default/');
-        }
-        const defaultThemeCfg = {
-            prefixContainer: '#' + container
         };
 
-        const themeCfg = options.theme && Object.assign({}, defaultThemeCfg, options.theme) || defaultThemeCfg;
-        const onStoreInit = (store) => {
-            store.addActionListener((action) => {
-                const act = action.type === "PERFORM_ACTION" && action.action || action; // Needed to works also in debug
-                (actionListeners[act.type] || []).concat(actionListeners['*'] || []).forEach((listener) => {
-                    listener.call(null, act);
-                });
-            });
-            store.subscribe(() => {
-                stateChangeListeners.forEach(({listener, selector}) => {
-                    listener.call(null, selector(store.getState()));
-                });
-            });
-        };
-        if (options.noLocalConfig) {
-            ConfigUtils.setLocalConfigurationFile('');
-            ConfigUtils.setConfigProp('proxyUrl', options.proxy || null);
+        activeInstance = true;
+        try {
+            ReactDOM.render(
+                <App
+                    appStore={appStore}
+                    pluginsDef={plugins || { plugins: {}, requires: {} }}
+                    initialActions={initialActions}
+                    appComponent={StandardContainer}
+                    extensions={options.extensions}
+                    extensionsFolder={options._defaultBasePath}
+                    enableExtensions={hasExtensions}
+                    storeOpts={{ notify: true, noRouter: true }}
+                    onStoreInit={onStoreInit}
+                    themeCfg={themeCfg}
+                    printingEnabled={printingEnabled}
+                    className="fill"
+                />,
+                domElement
+            );
+        } catch (e) {
+            cleanupGlobals();
+            activeInstance = false;
+            throw e;
         }
 
-        if (options.translations) {
-            ConfigUtils.setConfigProp('translationsPath', options.translations);
-        }
-        if (options.originalUrl) {
-            ConfigUtils.setConfigProp('originalUrl', options.originalUrl);
-        }
-        ReactDOM.render(<StandardApp onStoreInit={onStoreInit} themeCfg={themeCfg} className="fill" {...appConfig}/>, document.getElementById(container));
-    },
-    buildPluginsCfg,
-    getParamFromRequest,
-    loadConfigFromStorage,
-    /**
-     * Adds a listener that will be notified of all the MapStore2 events (**actions**), or only some of them.
-     *
-     * @memberof MapStore2
-     * @static
-     * @param {string} type type of actions to be captured (* for all)
-     * @param {function} listener function to be called for each launched action; it will receive
-     *  the action as the only argument
-     * @example
-     * MapStore2.onAction('CHANGE_MAP_VIEW', function(action) {
-     *      console.log(action.zoom);
-     * });
-     */
-    onAction: (type, listener) => {
-        const listeners = actionListeners[type] || [];
-        listeners.push(listener);
-        actionListeners[type] = listeners;
-    },
-    /**
-     * Removes an action listener.
-     *
-     * @memberof MapStore2
-     * @static
-     * @param {string} type type of actions that is captured by the listener (* for all)
-     * @param {function} listener listener to be removed
-     * @example
-     * MapStore2.offAction('CHANGE_MAP_VIEW', listener);
-     */
-    offAction: (type, listener) => {
-        const listeners = (actionListeners[type] || []).filter((l) => l !== listener);
-        actionListeners[type] = listeners;
-    },
-    /**
-     * Adds a listener that will be notified of each state update.
-     *
-     * @memberof MapStore2
-     * @static
-     * @param {function} listener function to be called for each state udpate; it will receive
-     *  the new state as the only argument
-     * @param {function} [selector] optional function that will produce a partial/derived state
-     * from the global state before calling the listeners
-     * @example
-     * MapStore2.onStateChange(function(map) {
-     *      console.log(map.zoom);
-     * }, function(state) {
-     *      return (state.map && state.map.present) || state.map || {};
-     * });
-     */
-    onStateChange: (listener, selector = (state) => state) => {
-        stateChangeListeners.push({listener, selector});
-    },
-    /**
-     * Removes a state listener.
-     *
-     * @memberof MapStore2
-     * @static
-     * @param {function} listener listener to be removed
-     * @example
-     * MapStore2.offStateChange(listener);
-     */
-    offStateChange: (listener) => {
-        stateChangeListeners = stateChangeListeners.filter((l) => l !== listener);
-    },
-    /**
-     * Returns a new custom API object using the given plugins list.
-     *
-     * @memberof MapStore2
-     * @static
-     * @param {object} plugins list of included plugins
-     * @param {object} [options] default options (to be overridden on create)
-     * @example
-     * MapStore2.withPlugins({...});
-     */
-    withPlugins: (plugins, options) => {
-        return Object.assign({}, MapStore2, {create: partialRight(MapStore2.create, partialRight.placeholder, partialRight.placeholder, plugins), defaultOptions: options || {}});
-    },
-    /**
-     * Triggers an action
-     * @param  {object} action The action to trigger.
-     * @example
-     * triggerAction({
-     *       type: 'ZOOM_TO_EXTENT',
-     *       extent: {
-     *         minx: '-124.731422',
-     *         miny: '24.955967',
-     *         maxx: '-66.969849',
-     *         maxy: '49.371735'
-     *       },
-     *       crs: 'EPSG:4326'
-     *   })
-     */
-    triggerAction: (action) => triggerAction(action)
+        let destroyed = false;
+        return {
+            ready: bridge.ready,
+            getState: bridge.getState,
+            triggerAction: bridge.triggerAction,
+            onAction: bridge.onAction,
+            offAction: bridge.offAction,
+            onStateChange: bridge.onStateChange,
+            offStateChange: bridge.offStateChange,
+            setSecurityToken: bridge.setSecurityToken,
+            setRequestsConfigurationRules: bridge.setRequestsConfigurationRules,
+            destroy: () => {
+                if (destroyed) {
+                    return;
+                }
+                destroyed = true;
+                bridge.destroy();
+                if (instanceStore) {
+                    // Clear auth token and request rules from Redux before unmounting so no credentials linger
+                    instanceStore.dispatch(logout(null));
+                    instanceStore.dispatch(updateRequestsRules([]));
+                }
+                ReactDOM.unmountComponentAtNode(domElement);
+                removeStore();
+                cleanupGlobals();
+                instanceStore = null;
+                activeInstance = false;
+            }
+        };
+    }
 };
 
+export { createApiBridge };
 export default MapStore2;
