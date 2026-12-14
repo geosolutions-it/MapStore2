@@ -16,9 +16,9 @@
         outline: none;
     }
 
-    .MapSearchBar:focus-within {
+    .MapSearchBar:has(.searchInput:focus) {
         outline: 2px solid;
-        .outline-color-var(@theme-vars[primary]);
+        .outline-color-var(@theme-vars[focus-color]);
     }
 
     #mapstore-navbar .navbar-dx .MapSearchBar .input-group {
