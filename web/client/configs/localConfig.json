@@ -3,6 +3,11 @@
     "url": "proxy/?url=",
     "useCORS": [
       "https://nominatim.openstreetmap.org",
+      "https://maps1.geosolutionsgroup.com/geoserver/",
+      "https://maps2.geosolutionsgroup.com/geoserver/",
+      "https://maps3.geosolutionsgroup.com/geoserver/",
+      "https://maps4.geosolutionsgroup.com/geoserver/",
+      "https://maps5.geosolutionsgroup.com/geoserver/",
       "https://tile.googleapis.com"
     ]
   },
@@ -72,7 +77,6 @@
             "isNew": true,
             "autoload": false
           },
-          "selectedService": "gs_stable_csw",
           "services": {
           },
           "staticServices": {
@@ -1003,23 +1007,7 @@
       {
         "name": "DashboardEditor",
         "cfg": {
-          "selectedService": "GeoSolutions GeoServer CSW",
           "services": {
-            "GeoSolutions GeoServer CSW": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/csw",
-              "type": "csw",
-              "title": "GeoSolutions GeoServer CSW"
-            },
-            "GeoSolutions GeoServer WMS": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/wms",
-              "type": "wms",
-              "title": "GeoSolutions GeoServer WMS"
-            },
-            "GeoSolutions GeoServer WMTS": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/gwc/service/wmts",
-              "type": "wmts",
-              "title": "GeoSolutions GeoServer WMTS"
-            }
           },
           "containerPosition": "columns"
         }
