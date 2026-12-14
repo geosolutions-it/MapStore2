@@ -175,7 +175,6 @@ const commitSave = (layer, result) => [
     ...(result?.layer ? [changeLayerProperties(layer.id, result.layer)] : []),
     saveSuccess()
 ];
-import { getLayerRequestVersion } from '../observables/wfs';
 
 const setupDrawSupport = (state, original) => {
     const defaultFeatureProj = getDefaultFeatureProjection();
@@ -261,7 +260,7 @@ const createInitialQueryFlow = (action$, store, layer = {}) => {
     const createInitialQuery = (action) => createQuery(url, filterObj || {
         featureTypeName: name,
         filterType: 'OGC',
-        ogcVersion: getLayerRequestVersion(layer)
+        ogcVersion: '1.1.0'
     }, action.owner);
 
     return Rx.Observable.of(featureTypeSelected(url, name, fields, undefined, layer)).merge(
