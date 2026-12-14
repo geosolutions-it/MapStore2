@@ -38,7 +38,7 @@ import SearchBarComp from '../components/mapcontrols/search/SearchBar';
 import SearchResultListComp from '../components/mapcontrols/search/SearchResultList';
 import {
     searchEpic,
-    resetSearchOnMapCrsChange,
+    refreshSearchOnMapCrsChange,
     searchItemSelected,
     searchOnStartEpic,
     textSearchShowGFIEpic,
@@ -195,10 +195,14 @@ const SearchResultList = connect(selector, {
  *  "geomService": { optional service to retrieve the geometry }
  *
  * ```
- * WFS `options.srsName` accepts a registered CRS or `"map"` for the active
- * map CRS. If omitted, the request is unchanged and results are assumed to
- * use EPSG:4326.
- * Changing the map CRS resets searches that use `"map"`.
+ * Set WFS `options.useCurrentMapCRS` to `true` to request geometry in the active
+ * map CRS, including for a `geomService`. It defaults to `false` for compatibility.
+ * If the request fails, search retries using `options.srsName` (EPSG:4326 if omitted).
+ * WFS `options.srsName: "map"` is also supported, with EPSG:4326 as its fallback.
+ * Results retain their `featuresCrs` for highlighting, zoom and feature info.
+ * Changing the map CRS refreshes the selected WFS feature by ID, or repeats its
+ * geometry service, without changing the search text or opening the results list.
+ * If the refresh fails, the existing highlight is reprojected on the client.
  *
  * Search services configurations in `services` can be augmented or overridden by ones configured in the map. If the map JSON contains an array in `map.text_search_config.services` (containing the services edited using the UI of the plugin), the services in this array will be added to the ones listed
  * in the plugin configuration. If the map has `map.text_search_config.override` set to `true` (it is set by checking the related checkbox in the UI), the services configured in the plugin will be overridden by the ones configured in the map.
@@ -432,7 +436,7 @@ export default {
                 priority: 1
             }
         }),
-    epics: {searchEpic, resetSearchOnMapCrsChange, searchOnStartEpic, searchItemSelected, zoomAndAddPointEpic, textSearchShowGFIEpic, delayedSearchEpic, getFeatureInfoOfSelectedItem},
+    epics: {searchEpic, refreshSearchOnMapCrsChange, searchOnStartEpic, searchItemSelected, zoomAndAddPointEpic, textSearchShowGFIEpic, delayedSearchEpic, getFeatureInfoOfSelectedItem},
     reducers: {
         search: searchReducers,
         mapInfo: mapInfoReducers,

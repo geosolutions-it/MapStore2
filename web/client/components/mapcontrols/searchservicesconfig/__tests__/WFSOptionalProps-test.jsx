@@ -40,9 +40,24 @@ describe("test ResultProps component", () => {
         ['map', 'EPSG:3857'].forEach(srsName => {
             select.value = srsName;
             TestUtils.Simulate.change(select);
-            expect(changes[changes.length - 1].options).toEqual({ sortBy: 'name', srsName });
+            expect(changes[changes.length - 1].options).toEqual({
+                sortBy: 'name', srsName: srsName === 'map' ? 'EPSG:4326' : srsName, useCurrentMapCRS: srsName === 'map'
+            });
         });
         expect(service.options).toEqual({ sortBy: 'name' });
+    });
+
+    it('shows the map CRS opt-in and retains its fixed fallback when editing', () => {
+        const service = { type: 'wfs', options: { srsName: 'EPSG:3857', useCurrentMapCRS: true } };
+        const changes = [];
+        ReactDOM.render(<WFSOptionalProps.Element service={service} onPropertyChange={(key, value) => changes.push(value)}/>, document.getElementById('container'));
+        const select = document.getElementById('wfs-search-request-crs');
+        expect(select.value).toBe('map');
+        TestUtils.Simulate.change(select);
+        expect(changes[0].options).toEqual(service.options);
+        select.value = 'EPSG:4326';
+        TestUtils.Simulate.change(select);
+        expect(changes[1].options).toEqual({ srsName: 'EPSG:4326', useCurrentMapCRS: false });
     });
 
     it('test WFSOptionalProps with preconfigured service', () => {

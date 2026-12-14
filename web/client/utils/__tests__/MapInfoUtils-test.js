@@ -33,7 +33,8 @@ import {
     isDataFormat
 } from '../MapInfoUtils';
 
-import { createBBox } from '../CoordinatesUtils';
+import { createBBox, reprojectGeoJson } from '../CoordinatesUtils';
+import pointOnSurface from 'turf-point-on-surface';
 
 class App extends React.Component {
     render() {
@@ -42,6 +43,17 @@ class App extends React.Component {
 }
 
 describe('MapInfoUtils', () => {
+    it('places projected marker pins using geographic geometry while retaining the original highlight', () => {
+        const feature = {
+            type: 'Feature', properties: {},
+            geometry: { type: 'Polygon', coordinates: [[[0, 0], [2000000, 0], [2000000, 3000000], [0, 0]]] }
+        };
+        const expectedPin = reprojectGeoJson(pointOnSurface(reprojectGeoJson(feature, 'EPSG:3857', 'EPSG:4326')), 'EPSG:4326', 'EPSG:3857');
+        const layer = getMarkerLayer('GeoCoder', feature, 'marker', { featuresCrs: 'EPSG:3857' });
+        expect(layer.features[0].geometry.coordinates).toEqual(expectedPin.geometry.coordinates);
+        expect(layer.features[1]).toBe(feature);
+        expect(feature.geometry.coordinates[0][2]).toEqual([2000000, 3000000]);
+    });
 
     it('getInfoViewModes', () => {
         let testData = {

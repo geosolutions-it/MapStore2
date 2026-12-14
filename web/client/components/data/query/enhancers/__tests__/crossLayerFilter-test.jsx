@@ -52,6 +52,20 @@ describe('crossLayerFilter enhancer', () => {
         />), document.getElementById("container"));
     });
 
+    it('crossLayerFilter skips the capabilities with no search url', (done) => {
+        const Sink = crossLayerFilter(createSink( props => {
+            try {
+                if (props.loadingCapabilities === false) {
+                    expect(props.errorObj).toNotExist();
+                    done();
+                }
+            } catch (e) {
+                done(e);
+            }
+        }));
+        // a source with no service, e.g. a vector layer, leaves the query with no url
+        ReactDOM.render(<Sink crossLayerExpanded />, document.getElementById("container"));
+    });
     it('crossLayerFilter WFS Attributes retrival', (done) => {
         const actions = {
             setCrossLayerFilterParameter: () => { }

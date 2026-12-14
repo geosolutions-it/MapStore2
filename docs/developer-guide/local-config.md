@@ -530,9 +530,24 @@ Nominatim configuration:
 
 WFS configuration:
 
-Set WFS `options.srsName` to a registered CRS or `"map"` for the active map
-projection. If omitted, the request is unchanged and results are assumed to use
-EPSG:4326. Changing the map projection clears searches that use `"map"`.
+Set WFS `options.useCurrentMapCRS` to `true` to request search geometry in the
+active map projection. This prevents differences between server and client datum
+transformations from shifting the search highlight relative to WMS layers.
+The option defaults to `false`, preserving the configured `options.srsName`.
+If the map CRS request fails, search retries with `options.srsName`, or EPSG:4326
+if it is omitted. Results record their actual `featuresCrs` for highlighting,
+zooming and feature info.
+
+When the map projection changes, the selected feature is requested again by ID.
+For services using `geomService`, enable `useCurrentMapCRS` in that service's
+options too; its geometry query is repeated and the returned geometries merged.
+The selection and search text are retained, and the results list stays closed.
+If the refresh fails, the existing geometry is retained and reprojected on the
+client. Fixed CRS services keep their current behavior.
+
+The search service editor's **Map CRS** choice enables `useCurrentMapCRS`, retaining
+the previously configured fixed CRS as the fallback. Legacy configurations using
+`options.srsName: "map"` are also supported, with EPSG:4326 as their fallback.
 
 ```javascript
 "plugins": {
