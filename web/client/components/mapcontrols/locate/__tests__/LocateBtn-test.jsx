@@ -15,6 +15,9 @@ import LocateBtn from '../LocateBtn';
 import Localized from '../../../I18N/Localized';
 import english from '../../../../translations/data.en-US.json';
 
+// only the keys the button reads: Localized flattens the whole messages object on every render
+const messages = {locate: english.messages.locate};
+
 describe("test the Locate Button", () => {
     beforeEach((done) => {
         document.body.innerHTML = '<div id="container"></div>';
@@ -81,7 +84,7 @@ describe("test the Locate Button", () => {
 
     it('sets a localized aria-label that follows the locate state', () => {
         const render = (props) => ReactDOM.render(
-            <Localized locale={english.locale} messages={english.messages}>
+            <Localized locale={english.locale} messages={messages}>
                 <LocateBtn {...props}/>
             </Localized>,
             document.getElementById("container"));
@@ -101,7 +104,7 @@ describe("test the Locate Button", () => {
 
     it('uses a tooltip id based on the button id', () => {
         ReactDOM.render(
-            <Localized locale={english.locale} messages={english.messages}>
+            <Localized locale={english.locale} messages={messages}>
                 <LocateBtn locate="ENABLED" tooltip="locate.tooltip"/>
             </Localized>,
             document.getElementById("container"));
