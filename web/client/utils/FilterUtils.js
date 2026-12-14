@@ -1422,7 +1422,11 @@ export const mergeFiltersToOGC = (opts = {}, ...filters) =>  {
     const filtersToProcess = filters.filter(filter => !!filter && (isString(filter) || isFilterValid(filter) && !filter.disabled));
     if (isEmpty(filtersToProcess)) return "";
 
-    const parts = flatten(filtersToProcess.map(filter => isString(filter) ? [toFilter(read(filter))] : toOGCFilterParts(filter, ogcVersionOpt, nsPlaceholder)));
+    // a filter with no condition, e.g. a quick filter with an operator and no value, produces an empty part
+    const parts = flatten(filtersToProcess.map(filter => isString(filter) ? [toFilter(read(filter))] : toOGCFilterParts(filter, ogcVersionOpt, nsPlaceholder)))
+        .filter(part => !!part);
+    // the filter schema does not allow an empty Filter
+    if (isEmpty(parts)) return "";
     // And needs at least two operands in the filter schema
     const filterString = fb.filter(parts.length === 1 ? parts[0] : fb.and(...parts));
 

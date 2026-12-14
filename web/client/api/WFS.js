@@ -155,7 +155,7 @@ export const getFeatureLayer = (layer, {version = getWFSVersion(layer) ?? "1.1.0
         .concat(filters ?? [])
         .concat(layerFilter ? layerFilter : [])
         .concat(featureGridFilter ? featureGridFilter : []);
-    const filterParts = allFilters.flatMap(f => toOGCFilterParts(f, version, isWFS2(version) ? "fes" : "ogc"));
+    const filterParts = allFilters.flatMap(f => toOGCFilterParts(f, version, isWFS2(version) ? "fes" : "ogc")).filter(part => !!part);
     return getTypeNameNamespaces(layer, url, typeName, version).then((namespaces) => axios.post(url, wfsGetFeature(query(
         typeName,
         // TODO: insert propertyName before filter to limit attributes to return

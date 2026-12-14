@@ -3072,4 +3072,18 @@ describe('FilterUtils', () => {
             });
         });
     });
+    it('mergeFiltersToOGC returns no filter when the filters have no condition', () => {
+        const noValue = {
+            groupFields: [{ id: 1, logic: 'OR', index: 0 }],
+            filterFields: [{ attribute: 'day', groupId: 1, operator: '=', type: 'date', value: null, rowId: '1' }]
+        };
+        const withValue = {
+            groupFields: [{ id: 1, logic: 'OR', index: 0 }],
+            filterFields: [{ attribute: 'name', groupId: 1, operator: '=', type: 'string', value: 'Roma', rowId: '1' }]
+        };
+        expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, noValue)).toBe('');
+        expect(mergeFiltersToOGC({ ogcVersion: '1.1.0' }, noValue)).toBe('');
+        expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, noValue, withValue))
+            .toBe('<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>');
+    });
 });

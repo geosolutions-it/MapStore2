@@ -47,8 +47,12 @@ const createFilterProps = ({ mapSync, geomProp, dependencies = {}, filter: filte
     const fb = filterBuilder({ gmlVersion: wfsToGmlVersion(ogcVersion), wfsVersion: ogcVersion, filterNS });
     const toFilter = fromObject(fb);
     const {filter, property, and} = fb;
-    // And needs at least two operands in the filter schema
-    const toFilterString = (parts) => filter(parts.length === 1 ? parts[0] : and(...parts));
+    // And needs at least two operands in the filter schema, and a Filter needs a condition
+    const toFilterString = (allParts) => {
+        const parts = allParts.filter(part => !!part);
+        const content = parts.length === 1 ? parts[0] : and(...parts);
+        return isEmpty(parts) ? undefined : filter(content);
+    };
     const {layerFilter} = layer || {};
     let geom = {};
     let cqlFilterRules = {};
