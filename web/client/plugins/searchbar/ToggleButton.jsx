@@ -14,9 +14,14 @@ import { Glyphicon } from 'react-bootstrap';
 
 import { toggleControl } from '../../actions/controls';
 import Button from '../../components/misc/Button';
+import { getMessageById } from '../../utils/LocaleUtils';
 
 
 class ToggleButton extends React.Component {
+    static contextTypes = {
+        messages: PropTypes.object
+    };
+
     static propTypes = {
         pressed: PropTypes.bool,
         onToggle: PropTypes.func
@@ -28,7 +33,7 @@ class ToggleButton extends React.Component {
     };
 
     render() {
-        return <Button onClick={() => this.props.onToggle(this.props.pressed) } bsStyle={this.props.pressed ? "default" : "primary"} className={'square-button'}><Glyphicon glyph="search" /></Button>;
+        return <Button aria-label={getMessageById(this.context.messages, 'search.addressSearch')} aria-expanded={this.props.pressed} onClick={() => this.props.onToggle(this.props.pressed) } bsStyle={this.props.pressed ? "default" : "primary"} className={'square-button'}><Glyphicon glyph="search" /></Button>;
     }
 }
 
