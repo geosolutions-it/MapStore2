@@ -175,3 +175,131 @@ export const esriToGeoJSONFeature = (feature = {}) => {
         geometry: esriToGeoJSONGeometry(feature.geometry)
     };
 };
+
+const ESRI_XSD_FIELD_TYPES = {
+    esriFieldTypeOID: 'xsd:int',
+    esriFieldTypeSmallInteger: 'xsd:int',
+    esriFieldTypeInteger: 'xsd:int',
+    esriFieldTypeBigInteger: 'xsd:long',
+    esriFieldTypeSingle: 'xsd:double',
+    esriFieldTypeDouble: 'xsd:double',
+    esriFieldTypeString: 'xsd:string',
+    esriFieldTypeGUID: 'xsd:string',
+    esriFieldTypeGlobalID: 'xsd:string',
+    esriFieldTypeXML: 'xsd:string',
+    esriFieldTypeDate: 'xsd:date-time',
+    esriFieldTypeDateOnly: 'xsd:date',
+    esriFieldTypeTimeOnly: 'xsd:time',
+    esriFieldTypeTimestampOffset: 'xsd:date-time'
+};
+
+/**
+ * Map an ESRI field type to the schema type used by the feature type descriptions
+ * @param {string} esriFieldType ESRI field type
+ * @return {string} the `xsd:` type, undefined when the field has no representation
+ */
+export const esriFieldTypeToXsd = (esriFieldType) => ESRI_XSD_FIELD_TYPES[esriFieldType];
+
+/**
+ * Build a feature type description from the metadata of a FeatureServer layer
+ * @param {object} [metadata={}] the layer metadata, with `fields` and `geometryType`
+ * @param {string} [typeName] name of the feature type
+ * @param {string} [geometryPropertyName='geometry'] name of the geometry property
+ * @return {object} the feature type description
+ */
+export const esriLayerToFeatureType = (metadata = {}, typeName, geometryPropertyName = 'geometry') => {
+    const geometryType = metadata.geometryType ? esriGeometryTypeToGeoJSON(metadata.geometryType) : undefined;
+    const properties = (metadata.fields || []).reduce((acc, field) => {
+        const type = esriFieldTypeToXsd(field?.type);
+        if (!field?.name || !type) {
+            return acc;
+        }
+        return [...acc, {
+            name: field.name,
+            nillable: field.nullable !== false,
+            type,
+            localType: type.replace('xsd:', '')
+        }];
+    }, []);
+    return {
+        featureTypes: [{
+            typeName,
+            properties: [
+                ...(geometryType ? [{
+                    name: geometryPropertyName,
+                    nillable: true,
+                    type: `xsd:${geometryType}`,
+                    localType: geometryType
+                }] : []),
+                ...properties
+            ]
+        }]
+    };
+};
+
+const quote = (value) => `'${`${value}`.replace(/'/g, "''")}'`;
+
+const pad = (value) => `${value}`.padStart(2, '0');
+
+// SQL-92 literal, in the UTC the service stores its dates in
+const dateLiteral = (value) => {
+    const date = value instanceof Date ? value : new Date(value);
+    if (isNaN(date.getTime())) {
+        return null;
+    }
+    const day = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+    const time = `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+    return `DATE '${day} ${time}'`;
+};
+
+// the comparison operators reach the grid only through the picker, hidden for this source
+const fieldCondition = ({ attribute, value, type } = {}) => {
+    if (!attribute) {
+        return null;
+    }
+    if (type === 'date' || type === 'date-time' || type === 'time') {
+        const date = dateLiteral(value?.startDate);
+        return date ? `${attribute} = ${date}` : null;
+    }
+    if (value === undefined || value === null || value === '') {
+        return null;
+    }
+    if (type === 'number' || type === 'int' || type === 'integer') {
+        const number = parseFloat(value);
+        return isNaN(number) ? null : `${attribute} = ${number}`;
+    }
+    return `UPPER(${attribute}) LIKE UPPER(${quote(`%${value}%`)})`;
+};
+
+const joinConditions = (conditions, logic) => {
+    const parts = conditions.filter(Boolean);
+    if (!parts.length) {
+        return null;
+    }
+    if (parts.length === 1) {
+        return parts[0];
+    }
+    return `(${parts.join(` ${logic === 'OR' ? 'OR' : 'AND'} `)})`;
+};
+
+/**
+ * Translate the basic column filters of a filter object into an ArcGIS `where` clause,
+ * ignoring the spatial and advanced ones
+ * @param {object} [filterObj={}] the filter object, with `filterFields` and `groupFields`
+ * @return {string} the `where` clause, `1=1` when nothing is filtered
+ */
+export const filterToWhere = (filterObj = {}) => {
+    const { filterFields = [], groupFields = [] } = filterObj || {};
+    if (!filterFields.length) {
+        return '1=1';
+    }
+    const groups = filterFields.reduce((acc, field) => {
+        const groupId = field?.groupId ?? 1;
+        return { ...acc, [groupId]: [...(acc[groupId] || []), fieldCondition(field)] };
+    }, {});
+    const conditions = Object.keys(groups).map((groupId) => {
+        const group = groupFields.find((g) => `${g?.id}` === `${groupId}`);
+        return joinConditions(groups[groupId], group?.logic);
+    });
+    return joinConditions(conditions, 'AND') || '1=1';
+};

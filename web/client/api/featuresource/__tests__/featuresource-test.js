@@ -26,6 +26,7 @@ import {
 } from '../index';
 import * as wfs from '../wfs';
 import * as vector from '../vector';
+import * as arcgis from '../arcgis';
 
 describe('featuresource registry', () => {
     it('getFeatureSourceType from the layer type', () => {
@@ -423,5 +424,164 @@ describe('wfs feature source transactions', () => {
             expect(body).toContain('<wfs:Delete');
             expect(body).toContain('TEST_LAYER.13');
         });
+    });
+});
+
+describe('arcgis feature source', () => {
+    const metadata = {
+        geometryType: 'esriGeometryPoint',
+        objectIdField: 'OBJECTID',
+        maxRecordCount: 2000,
+        advancedQueryCapabilities: { supportsPagination: true },
+        fields: [
+            { name: 'OBJECTID', alias: 'Id', type: 'esriFieldTypeOID' },
+            { name: 'NAME', alias: 'Name Alias', type: 'esriFieldTypeString' }
+        ]
+    };
+    const features = [{
+        type: 'Feature',
+        id: 1,
+        geometry: { type: 'Point', coordinates: [0, 0] },
+        properties: { OBJECTID: 1, NAME: 'a' }
+    }, {
+        type: 'Feature',
+        id: 2,
+        geometry: { type: 'Point', coordinates: [1, 1] },
+        properties: { OBJECTID: 2, NAME: 'b' }
+    }];
+    let mockAxios;
+    beforeEach(() => {
+        mockAxios = new MockAdapter(axios);
+    });
+    afterEach(() => {
+        mockAxios.restore();
+    });
+    it('is registered for the arcgis feature layers', () => {
+        expect(getFeatureSource({ type: 'arcgis-feature' })).toBe(arcgis);
+        expect(getFeatureSourceType({ type: 'arcgis-feature' })).toBe('arcgis-feature');
+    });
+    it('getTypeName qualifies the layer index with the service url', () => {
+        expect(arcgis.getTypeName({ url: '/rest/services/Test/FeatureServer/', name: '0' }))
+            .toBe('/rest/services/Test/FeatureServer/0');
+        expect(arcgis.getTypeName({ url: '/rest/services/Test/FeatureServer' }))
+            .toBe('/rest/services/Test/FeatureServer/0');
+        expect(arcgis.getTypeName({ name: 'standalone' })).toBe('standalone');
+    });
+    it('capabilities offer browsing and the basic column filters only', () => {
+        const capabilities = getCapabilities({ type: 'arcgis-feature', url: '/dummy' });
+        expect(capabilities.browse).toBe(true);
+        expect(capabilities.attributeFilter).toEqual({ operators: false });
+        expect(capabilities.editing).toBe(false);
+        expect(capabilities.spatialFilter).toBe(false);
+        expect(capabilities.advancedFilter).toBe(false);
+        expect(capabilities.mapFilterSync).toBe(false);
+        expect(capabilities.download).toBe(false);
+        expect(canBrowseFeatures({ type: 'arcgis-feature', url: '/dummy' })).toBe(true);
+        expect(canBrowseFeatures({ type: 'arcgis-feature' })).toBe(false);
+        expect(supportsFeatureEditing({ type: 'arcgis-feature', url: '/dummy' })).toBe(false);
+    });
+    it('getUrl returns the service url', () => {
+        expect(getFeatureSourceUrl({ type: 'arcgis-feature', url: '/dummy' })).toBe('/dummy');
+    });
+    it('describe builds the info from the layer metadata', (done) => {
+        mockAxios.onGet('/arcgis-describe/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.describe({ url: '/arcgis-describe/FeatureServer', name: '0' })
+            .then((info) => {
+                expect(info.geometry.length).toBe(1);
+                expect(info.geometry[0].attribute).toBe('geometry');
+                expect(info.attributes.map(({ attribute }) => attribute)).toEqual(['OBJECTID', 'NAME']);
+                expect(info.attributes.map(({ label }) => label)).toEqual(['OBJECTID', 'NAME']);
+                expect(info.schema.typeName).toBe('/arcgis-describe/FeatureServer/0');
+                expect(info.schema.geometryAttribute).toBe('geometry');
+                done();
+            })
+            .catch(done);
+    });
+    it('describe takes the labels from the fields of the layer', (done) => {
+        mockAxios.onGet('/arcgis-fields/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.describe({ url: '/arcgis-fields/FeatureServer', name: '0' }, { fields: [{ name: 'NAME', alias: 'Custom' }] })
+            .then((info) => {
+                expect(info.attributes.map(({ label }) => label)).toEqual(['OBJECTID', 'Custom']);
+                done();
+            })
+            .catch(done);
+    });
+    it('getFeatures pages, sorts and filters through the query api', (done) => {
+        const requests = [];
+        mockAxios.onGet('/arcgis-query/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-query/FeatureServer/0/query').reply((config) => {
+            requests.push(config.params);
+            return config.params.returnCountOnly
+                ? [200, { count: 42 }]
+                : [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-query/FeatureServer', name: '0' },
+            { filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'a', type: 'string', groupId: 1 }] },
+            { startIndex: 20, maxFeatures: 10, sortOptions: { sortBy: 'NAME', sortOrder: 'D' } }
+        ).subscribe((collection) => {
+            expect(requests.length).toBe(2);
+            expect(requests.every(({ where }) => where === "UPPER(NAME) LIKE UPPER('%a%')")).toBe(true);
+            const page = requests.find(({ returnCountOnly }) => !returnCountOnly);
+            expect(page.f).toBe('geojson');
+            expect(page.outSR).toBe(4326);
+            expect(page.orderByFields).toBe('NAME DESC');
+            expect(page.resultOffset).toBe(20);
+            expect(page.resultRecordCount).toBe(10);
+            expect(collection.features.length).toBe(2);
+            expect(collection.totalFeatures).toBe(42);
+            expect(collection.numberMatched).toBe(42);
+            expect(collection.numberReturned).toBe(2);
+            done();
+        }, done);
+    });
+    it('getFeatures orders by the identifier when the grid asks for no sort', (done) => {
+        mockAxios.onGet('/arcgis-default-sort/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-default-sort/FeatureServer/0/query').reply((config) => {
+            if (!config.params.returnCountOnly) {
+                expect(config.params.where).toBe('1=1');
+                expect(config.params.orderByFields).toBe('OBJECTID ASC');
+            }
+            return config.params.returnCountOnly
+                ? [200, { count: 2 }]
+                : [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures({ url: '/arcgis-default-sort/FeatureServer', name: '0' }, {}, {})
+            .subscribe((collection) => {
+                expect(collection.totalFeatures).toBe(2);
+                done();
+            }, done);
+    });
+    it('getFeatures pages client side when the service does not support pagination', (done) => {
+        const requests = [];
+        mockAxios.onGet('/arcgis-nopage/FeatureServer/0')
+            .reply(() => [200, { ...metadata, advancedQueryCapabilities: { supportsPagination: false } }]);
+        mockAxios.onGet('/arcgis-nopage/FeatureServer/0/query').reply((config) => {
+            requests.push(config.params);
+            return [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-nopage/FeatureServer', name: '0' },
+            {},
+            { startIndex: 1, maxFeatures: 1 }
+        ).subscribe((collection) => {
+            expect(requests.length).toBe(1);
+            expect(requests[0].resultOffset).toBe(undefined);
+            expect(requests[0].resultRecordCount).toBe(undefined);
+            expect(collection.features.length).toBe(1);
+            expect(collection.features[0].properties.NAME).toBe('b');
+            expect(collection.totalFeatures).toBe(2);
+            done();
+        }, done);
+    });
+    it('getFeatures fails with the error of the service', (done) => {
+        mockAxios.onGet('/arcgis-error/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-error/FeatureServer/0/query')
+            .reply(() => [200, { error: { message: 'Invalid where clause' } }]);
+        arcgis.getFeatures({ url: '/arcgis-error/FeatureServer', name: '0' }, {}, {})
+            .subscribe(() => done(new Error('the query should fail')), (e) => {
+                expect(e.message).toBe('Invalid where clause');
+                done();
+            });
     });
 });

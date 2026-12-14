@@ -10,6 +10,7 @@ import axios from '../libs/ajax';
 import Proj4js from 'proj4';
 import { reprojectBbox } from '../utils/CoordinatesUtils';
 import trimEnd from 'lodash/trimEnd';
+import isNil from 'lodash/isNil';
 import {
     isFeatureServerUrl,
     esriGeometryTypeToGeoJSON,
@@ -246,6 +247,10 @@ let _pendingSchemaFetch = {};
  * - {array} fields - raw ESRI fields metadata
  * - {object} properties - sampled `{name: 0|''}` primitives
  * - {string} geometryType - GeoJSON geometry type
+ * - {string} esriGeometryType - raw ESRI geometry type
+ * - {string} objectIdField - name of the identifier field
+ * - {number} maxRecordCount - page size the service advertises
+ * - {boolean} supportsPagination - whether `resultOffset` is honoured
  */
 export const getFeatureLayerSchema = (url, name, opts = {}) => {
     const layerUrl = buildFeatureLayerUrl(url, name);
@@ -276,7 +281,11 @@ export const getFeatureLayerSchema = (url, name, opts = {}) => {
             properties,
             geometryType: data?.geometryType
                 ? esriGeometryTypeToGeoJSON(data.geometryType)
-                : undefined
+                : undefined,
+            esriGeometryType: data?.geometryType,
+            objectIdField: data?.objectIdField,
+            maxRecordCount: data?.maxRecordCount,
+            supportsPagination: !!data?.advancedQueryCapabilities?.supportsPagination
         };
         _schemaCache[layerUrl] = result;
         delete _pendingSchemaFetch[layerUrl];
@@ -389,4 +398,46 @@ export const queryFeatureLayerForClassification = (layer, opts = {}) => {
     });
     _classificationCache[cacheKey] = request;
     return request;
+};
+
+/**
+ * Query a FeatureService layer, a single page and no retry
+ * @param {string} url FeatureService root url
+ * @param {string|number} name layer id within the service
+ * @param {object} [opts]
+ * @param {string} [opts.where] the `where` clause
+ * @param {string} [opts.orderByFields] the sort clause, e.g. `FIELD ASC`
+ * @param {number} [opts.resultOffset] index of the first feature
+ * @param {number} [opts.resultRecordCount] size of the page
+ * @param {boolean} [opts.returnCountOnly] ask for the count of the matches instead of the features
+ * @param {object} [opts.params] extra query params merged into the request
+ * @param {string} [opts.authSourceId] security source id forwarded to axios
+ * @returns {object} promise resolving with the response payload, a GeoJSON
+ * FeatureCollection or `{count}` when `returnCountOnly` is set
+ */
+export const queryFeatureLayer = (url, name, opts = {}) => {
+    const { where, orderByFields, resultOffset, resultRecordCount, returnCountOnly, params, authSourceId } = opts;
+    return axios.get(`${buildFeatureLayerUrl(url, name)}/query`, {
+        params: {
+            where: where || '1=1',
+            ...(returnCountOnly
+                ? { returnCountOnly: true, f: 'json' }
+                : {
+                    f: 'geojson',
+                    outFields: '*',
+                    outSR: 4326,
+                    returnGeometry: true,
+                    ...(orderByFields ? { orderByFields } : {}),
+                    ...(isNil(resultOffset) ? {} : { resultOffset }),
+                    ...(isNil(resultRecordCount) ? {} : { resultRecordCount })
+                }),
+            ...(params || {})
+        },
+        _msAuthSourceId: authSourceId
+    }).then(({ data }) => {
+        if (data?.error) {
+            throw new Error(data.error.message || 'Error from the ArcGIS Feature Service');
+        }
+        return data;
+    });
 };

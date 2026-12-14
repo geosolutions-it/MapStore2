@@ -1,5 +1,5 @@
 import expect from 'expect';
-import {describeFeatureTypeToAttributes, describeFeatureTypeToSchema, isGeometryPropertyType} from '../FeatureTypeUtils';
+import {describeFeatureTypeToAttributes, describeFeatureTypeToInfo, describeFeatureTypeToSchema, isGeometryPropertyType} from '../FeatureTypeUtils';
 import {DEFAULT_SCHEMA_SRS} from '../FeatureSchemaUtils';
 import describePois from '../../test-resources/wfs/describe-pois.json';
 
@@ -221,5 +221,50 @@ describe('Test the FeatureTypeUtils', () => {
             geometryType: undefined,
             srs: DEFAULT_SCHEMA_SRS
         });
+    });
+});
+
+describe('Test describeFeatureTypeToInfo', () => {
+    const data = {
+        featureTypes: [{
+            typeName: 'pois',
+            properties: [{
+                name: 'the_geom',
+                type: 'gml:Point',
+                localType: 'Point'
+            }, {
+                name: 'NAME',
+                type: 'xsd:string',
+                localType: 'string'
+            }]
+        }]
+    };
+    it('collects the geometry properties, the schema and the attributes', () => {
+        const info = describeFeatureTypeToInfo(data);
+        expect(info.geometry).toEqual([{
+            label: 'the_geom',
+            attribute: 'the_geom',
+            type: 'geometry',
+            valueId: 'id',
+            valueLabel: 'name',
+            values: []
+        }]);
+        expect(info.attributes.map(({attribute}) => attribute)).toEqual(['NAME']);
+        expect(info.schema.geometryAttribute).toBe('the_geom');
+        expect(info.schema.typeName).toBe('pois');
+    });
+    it('keeps only the first feature type as the original', () => {
+        const info = describeFeatureTypeToInfo({featureTypes: [data.featureTypes[0], {typeName: 'other', properties: []}]});
+        expect(info.original.featureTypes.length).toBe(1);
+        expect(info.original.featureTypes[0].typeName).toBe('pois');
+    });
+    it('applies the aliases of the fields to the labels', () => {
+        const info = describeFeatureTypeToInfo(data, [{name: 'NAME', alias: 'Name Alias'}]);
+        expect(info.attributes[0].label).toBe('Name Alias');
+    });
+    it('handles a feature type without a geometry', () => {
+        const info = describeFeatureTypeToInfo({featureTypes: [{typeName: 'table', properties: [{name: 'NAME', type: 'xsd:string'}]}]});
+        expect(info.geometry).toEqual([]);
+        expect(info.schema.geometryAttribute).toBe(undefined);
     });
 });
