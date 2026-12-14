@@ -10,7 +10,9 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import expect from 'expect';
 
-import SearchBarToolbar from '../SearchBar';
+import SearchBarToolbar from '../SearchBarToolbar';
+import Localized from '../../I18N/Localized';
+import english from '../../../translations/data.en-US.json';
 
 describe('SearchBarToolbar component', () => {
     beforeEach((done) => {
@@ -28,5 +30,25 @@ describe('SearchBarToolbar component', () => {
         ReactDOM.render(<SearchBarToolbar/>, document.getElementById("container"));
         const rootSpan = document.getElementsByClassName('search-toolbar-options')[0];
         expect(rootSpan).toExist();
+    });
+
+    it('sets the aria-label of the buttons from the tooltip message or from the given label', () => {
+        ReactDOM.render(
+            <Localized locale={english.locale} messages={english.messages}>
+                <SearchBarToolbar toolbarButtons={[
+                    {glyph: 'search', tooltipId: 'search.addressSearch'},
+                    {glyph: 'search-coords', tooltipId: 'search.addressSearch', 'aria-label': 'search.coordinatesSearch'},
+                    {glyph: 'cog', 'aria-label': 'Custom label'},
+                    {glyph: '1-close'}
+                ]}/>
+            </Localized>,
+            document.getElementById("container"));
+        const buttons = [...document.querySelectorAll('.search-toolbar-options button')];
+        expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
+            'Search by location name',
+            'Search by coordinates',
+            'Custom label',
+            null
+        ]);
     });
 });

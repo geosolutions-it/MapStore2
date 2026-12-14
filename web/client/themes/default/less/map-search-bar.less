@@ -11,11 +11,14 @@
 // **************
 #ms-components-theme(@theme-vars) {
 
+    // the focus ring is drawn around the whole search bar, not around the input only
     div.MapSearchBar .form-control.searchInput:focus {
+        outline: none;
+    }
+
+    .MapSearchBar:focus-within {
         outline: 2px solid;
-        // Override the global focus color and offset to keep the ring inside the input.
-        outline-offset: -2px !important;
-        .outline-color-var(@theme-vars[main-color], true);
+        .outline-color-var(@theme-vars[primary]);
     }
 
     #mapstore-navbar .navbar-dx .MapSearchBar .input-group {
