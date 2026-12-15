@@ -128,6 +128,15 @@
         "label": "Escludi dalle richieste combinate",
         "tooltip": "Mantiene questo livello fuori dalle richieste WMS combinate, in modo che venga sempre richiesto singolarmente. Non ha effetto se le richieste combinate sono disabilitate per la mappa."
       },
+      "ncwmsTimeSeries": {
+        "label": "Serie temporale",
+        "tooltip": "Controlla se questo layer WMS può essere interrogato con ncWMS GetTimeSeries. Il rilevamento automatico verifica la funzionalità del server WMS una volta per i layer con dimensione temporale.",
+        "modes": {
+          "auto": "Rilevamento automatico",
+          "enabled": "Abilitato",
+          "disabled": "Disabilitato"
+        }
+      },
       "styleCustom": "Usa stile con nome \"{value}\"",
       "styleListLoadError": "Si è verificato un errore durante il caricamento della lista degli stili",
       "stylesRefreshList": "Aggiorna lista degli stili",
@@ -4047,6 +4056,10 @@
         "description": "Permette di viaggiare nel tempo con i dati con dimensione temporale",
         "title": "Timeline"
       },
+      "TimeSeries": {
+        "description": "Interroga serie temporali sui punti cliccati sulla mappa tramite GeoServer ncWMS GetTimeSeries e visualizza i risultati in un grafico Plotly con esportazione CSV/PNG",
+        "title": "Serie temporale"
+      },
       "Tutorial": {
         "description": "Aggiunge un tutorial per spiegare le varie funzionalità",
         "title": "Tutorial"
@@ -5193,6 +5206,29 @@
         "description": "Hai dati Isochrone esistenti. Chiudere il pannello cancellerà tutti i dati dell'esecuzione corrente. Sei sicuro di voler continuare?",
         "confirm": "Conferma",
         "cancel": "Annulla"
+      }
+    },
+    "timeSeries": {
+      "title": "Serie temporale",
+      "tooltip": "Estrai serie temporale",
+      "noSupportedLayers": "Nessun layer WMS attivo con dimensione temporale supporta GetTimeSeries",
+      "layerLabel": "Layer",
+      "clickHint": "Clicca sulla mappa per interrogare la serie temporale di \"{layerTitle}\".",
+      "allNodata": "Tutti gli istanti temporali in questa posizione hanno restituito nodata.",
+      "noDataInRange": "Nessuna osservazione restituita per l'intervallo temporale selezionato.",
+      "meta": {
+        "coordinates": "Coordinate",
+        "observations": "Osservazioni",
+        "timeParam": "Tempo",
+        "startTime": "Ora di inizio",
+        "endTime": "Ora di fine"
+      },
+      "download": "Scarica",
+      "downloadTooltip": "Scarica come CSV",
+      "errors": {
+        "noSupportedLayer": "Nessun layer WMS per serie temporale supportato selezionato.",
+        "missingTimeRange": "Il layer selezionato non espone un dominio temporale dalle Capabilities o dalla Timeline.",
+        "loadingError": "Errore durante l'interrogazione ncWMS GetTimeSeries."
       }
     }
   }

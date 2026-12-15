@@ -128,6 +128,15 @@
         "label": "Exclure des requêtes combinées",
         "tooltip": "Conserve cette couche en dehors des requêtes WMS combinées, afin qu'elle soit toujours demandée séparément. Sans effet lorsque les requêtes combinées sont désactivées pour la carte."
       },
+      "ncwmsTimeSeries": {
+        "label": "Série temporelle",
+        "tooltip": "Contrôle si cette couche WMS peut être interrogée avec ncWMS GetTimeSeries. La détection automatique vérifie une fois la capacité du serveur WMS pour les couches temporelles.",
+        "modes": {
+          "auto": "Détection automatique",
+          "enabled": "Activé",
+          "disabled": "Désactivé"
+        }
+      },
       "styleCustom": "Utiliser un style nommé \"{value} \"",
       "styleListLoadError": "Une erreur s'est produite lors du chargement de la liste des styles",
       "stylesRefreshList": "Actualiser la liste des styles",
@@ -4047,6 +4056,10 @@
         "description": "Permet un voyage dans le temps pour les données avec dimension temporelle",
         "title": "Timeline"
       },
+      "TimeSeries": {
+        "description": "Interroger des séries temporelles aux emplacements cliqués sur la carte via GeoServer ncWMS GetTimeSeries et visualiser les résultats dans un graphique Plotly avec export CSV/PNG",
+        "title": "Série temporelle"
+      },
       "Tutorial": {
         "description": "Ajoute un tutoriel pour expliquer les différentes fonctionnalités",
         "title": "Tutoriel"
@@ -5193,6 +5206,29 @@
         "description": "Vous avez des données Isochrone existantes. Fermer le panneau effacera toutes les données de l'exécution actuelle. Êtes-vous sûr de vouloir continuer?",
         "confirm": "Confirmer",
         "cancel": "Annuler"
+      }
+    },
+    "timeSeries": {
+      "title": "Série temporelle",
+      "tooltip": "Extraire une série temporelle",
+      "noSupportedLayers": "Aucune couche WMS active avec dimension temporelle ne prend en charge GetTimeSeries",
+      "layerLabel": "Couches",
+      "clickHint": "Cliquez sur la carte pour interroger la série temporelle de \"{layerTitle}\".",
+      "allNodata": "Tous les horodatages à cet endroit n'ont retourné aucune donnée (nodata).",
+      "noDataInRange": "Aucune observation n'a été retournée pour la plage de temps sélectionnée.",
+      "meta": {
+        "coordinates": "Coordonnées",
+        "observations": "Observations",
+        "timeParam": "Temps",
+        "startTime": "Heure de début",
+        "endTime": "Heure de fin"
+      },
+      "download": "Télécharger",
+      "downloadTooltip": "Télécharger en CSV",
+      "errors": {
+        "noSupportedLayer": "Aucune couche WMS de série temporelle prise en charge n'est sélectionnée.",
+        "missingTimeRange": "La couche sélectionnée n'expose pas de domaine temporel depuis les Capabilities ou la frise temporelle.",
+        "loadingError": "Erreur lors de la requête ncWMS GetTimeSeries."
       }
     }
   }
