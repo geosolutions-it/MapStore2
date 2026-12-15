@@ -3128,4 +3128,197 @@ describe('FilterUtils', () => {
             expect(ids[1]).toNotBe(ids[0]);
         });
     });
+    describe('mergeFiltersToOGC writes logic operators only around two or more conditions', () => {
+        const f = (attribute, operator, value, groupId = 1, type = 'string') => ({ attribute, operator, value, groupId, type, rowId: `${attribute}${operator}${value}${groupId}` });
+        const g = (id, logic, groupId, index = 0) => ({ id, logic, index, ...(groupId && { groupId }) });
+        const obj = (groupFields, filterFields, more = {}) => ({ groupFields, filterFields, ...more });
+        const cases = [
+            {
+                name: 'single field, root OR',
+                filters: [obj([g(1, 'OR')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'single field, root AND',
+                filters: [obj([g(1, 'AND')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'two fields AND',
+                filters: [obj([g(1, 'AND')], [f('category', '=', 'city'), f('population', '>', 600000, 1, 'number')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsGreaterThan><ogc:PropertyName>population</ogc:PropertyName><ogc:Literal>600000</ogc:Literal></ogc:PropertyIsGreaterThan></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsGreaterThan><fes:ValueReference>population</fes:ValueReference><fes:Literal>600000</fes:Literal></fes:PropertyIsGreaterThan></fes:And></fes:Filter>'
+            },
+            {
+                name: 'two fields OR',
+                filters: [obj([g(1, 'OR')], [f('name', '=', 'Roma'), f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'single field, root NOR',
+                filters: [obj([g(1, 'NOR')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'two fields NOR',
+                filters: [obj([g(1, 'NOR')], [f('name', '=', 'Roma'), f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'root AND field + subgroup OR single',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('category', '=', 'city'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'root AND, only subgroup OR with two',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('name', '=', 'Roma', 2), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'root OR field + subgroup AND two',
+                filters: [obj([g(1, 'OR'), g(2, 'AND', 1)], [f('name', '=', 'Roma'), f('category', '=', 'city', 2), f('population', '>', 1000000, 2, 'number')])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsGreaterThan><ogc:PropertyName>population</ogc:PropertyName><ogc:Literal>1000000</ogc:Literal></ogc:PropertyIsGreaterThan></ogc:And></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsGreaterThan><fes:ValueReference>population</fes:ValueReference><fes:Literal>1000000</fes:Literal></fes:PropertyIsGreaterThan></fes:And></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'root AND field + subgroup NOR single',
+                filters: [obj([g(1, 'AND'), g(2, 'NOR', 1)], [f('category', '=', 'city'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:And></fes:Filter>'
+            },
+            {
+                name: 'root NOR with subgroup OR two',
+                filters: [obj([g(1, 'NOR'), g(2, 'OR', 1)], [f('name', '=', 'Roma', 2), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'root NOR field + subgroup AND single',
+                filters: [obj([g(1, 'NOR'), g(2, 'AND', 1)], [f('name', '=', 'Roma'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'three levels, single field at bottom',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1), g(3, 'AND', 2)], [f('name', '=', 'Napoli', 3)])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Napoli</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Napoli</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'two sibling subgroups under OR',
+                filters: [obj([g(1, 'OR'), g(2, 'AND', 1), g(3, 'AND', 1, 1)], [f('name', '=', 'Napoli', 2), f('name', '=', 'Genova', 3)])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Napoli</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Genova</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Napoli</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Genova</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'ilike',
+                filters: [obj([g(1, 'AND')], [f('name', 'ilike', 'rom')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsLike matchCase="false" wildCard="*" singleChar="." escapeChar="!"><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>*rom*</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsLike matchCase="false" wildCard="*" singleChar="." escapeChar="!"><fes:ValueReference>name</fes:ValueReference><fes:Literal>*rom*</fes:Literal></fes:PropertyIsLike></fes:Filter>'
+            },
+            {
+                name: 'isNull single',
+                filters: [obj([g(1, 'AND')], [f('name', 'isNull', undefined)])],
+                ogc: '<ogc:Filter><ogc:PropertyIsNull><ogc:PropertyName>name</ogc:PropertyName></ogc:PropertyIsNull></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsNull><fes:ValueReference>name</fes:ValueReference></fes:PropertyIsNull></fes:Filter>'
+            },
+            {
+                name: 'NOR isNull',
+                filters: [obj([g(1, 'NOR')], [f('name', 'isNull', undefined)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsNull><ogc:PropertyName>name</ogc:PropertyName></ogc:PropertyIsNull></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsNull><fes:ValueReference>name</fes:ValueReference></fes:PropertyIsNull></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'range',
+                filters: [obj([g(1, 'AND')], [f('population', '><', { lowBound: 500000, upBound: 1000000 }, 1, 'number')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsBetween><ogc:PropertyName>population</ogc:PropertyName><ogc:LowerBoundary><ogc:Literal>500000</ogc:Literal></ogc:LowerBoundary><ogc:UpperBoundary><ogc:Literal>1000000</ogc:Literal></ogc:UpperBoundary></ogc:PropertyIsBetween></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsBetween><fes:ValueReference>population</fes:ValueReference><fes:LowerBoundary><fes:Literal>500000</fes:Literal></fes:LowerBoundary><fes:UpperBoundary><fes:Literal>1000000</fes:Literal></fes:UpperBoundary></fes:PropertyIsBetween></fes:Filter>'
+            },
+            {
+                name: 'field without value + field with value',
+                filters: [obj([g(1, 'AND')], [f('name', '=', undefined), f('category', '=', 'capital')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>capital</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>capital</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'empty subgroup + field',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('category', '=', 'capital')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>capital</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>capital</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND empty',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [] }] }],
+                ogc: '',
+                fes: ''
+            },
+            {
+                name: 'filters logic OR single cql',
+                filters: [{ filters: [{ format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: "name = 'Roma'" }] }] }],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'filters logic NOT single cql',
+                filters: [{ filters: [{ format: 'logic', logic: 'NOT', filters: [{ format: 'cql', body: "name = 'Roma'" }] }] }],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND nested OR single',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [{ format: 'cql', body: "category = 'city'" }, { format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: "name = 'Milano'" }] }] }] }],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND with empty nested',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [{ format: 'cql', body: "category = 'city'" }, { format: 'logic', logic: 'OR', filters: [] }] }] }],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'cql string + single field',
+                filters: ["category = 'city'", obj([g(1, 'OR')], [f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'cql string alone',
+                filters: ["name = 'Roma' OR name = 'Milano'"],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'three filters, one empty',
+                filters: [obj([g(1, 'AND')], [f('name', '=', undefined)]), "category = 'city'", obj([g(1, 'NOR')], [f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:And></fes:Filter>'
+            }
+        ];
+        cases.forEach(({ name, filters, ogc, fes }) => {
+            it(name, () => {
+                expect(mergeFiltersToOGC({ ogcVersion: '1.1.0' }, ...filters)).toBe(ogc);
+                expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, ...filters)).toBe(fes);
+            });
+        });
+        it('a BBOX filter has an Or only with two or more extents', () => {
+            const bbox = (extent) => obj([g(1, 'AND')], [], { spatialField: { attribute: 'geom', operation: 'BBOX', geometry: { projection: 'EPSG:4326', extent } } });
+            const tags = (filter) => (filter.match(/<fes:(Or|And|BBOX)[ >]/g) || []).map(tag => tag.slice(5, -1));
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, bbox([[12, 41, 13, 43]])))).toEqual(['BBOX']);
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, bbox([[12, 41, 13, 43], [9, 45, 10, 46]])))).toEqual(['Or', 'BBOX', 'BBOX']);
+        });
+        it('a spatial filter and a single condition are joined by one And', () => {
+            const spatialField = { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Point', projection: 'EPSG:4326', coordinates: [1, 2] } };
+            const tags = (filter) => (filter.match(/<fes:(Or|And|Intersects|PropertyIsEqualTo)[ >]/g) || []).map(tag => tag.slice(5, -1));
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, obj([g(1, 'OR')], [f('category', '=', 'capital')], { spatialField })))).toEqual(['And', 'PropertyIsEqualTo', 'Intersects']);
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, obj([g(1, 'AND')], [], { spatialField })))).toEqual(['Intersects']);
+        });
+    });
 });
