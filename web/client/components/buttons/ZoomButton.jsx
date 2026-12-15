@@ -13,9 +13,15 @@ import React from 'react';
 import Button from '../misc/Button';
 import { Glyphicon, Tooltip } from 'react-bootstrap';
 import OverlayTrigger from '../misc/OverlayTrigger';
+import { getMessageById } from '../../utils/LocaleUtils';
 
 class ZoomButton extends React.Component {
+    static contextTypes = {
+        messages: PropTypes.object
+    };
+
     static propTypes = {
+        'aria-label': PropTypes.string,
         id: PropTypes.string,
         style: PropTypes.object,
         glyphicon: PropTypes.string,
@@ -52,6 +58,7 @@ class ZoomButton extends React.Component {
         return this.addTooltip(
             <Button
                 id={this.props.id}
+                aria-label={this.props['aria-label'] || getMessageById(this.context.messages, this.props.step > 0 ? 'zoombuttons.zoomInTooltip' : 'zoombuttons.zoomOutTooltip')}
                 style={this.props.style}
                 onClick={() => this.props.onZoom(this.props.currentZoom + this.props.step)}
                 className={this.props.className}
@@ -70,7 +77,7 @@ class ZoomButton extends React.Component {
         if (!this.props.tooltip) {
             return btn;
         }
-        let tooltip = <Tooltip id="locate-tooltip">{this.props.tooltip}</Tooltip>;
+        let tooltip = <Tooltip id={`${this.props.id}-tooltip`}>{this.props.tooltip}</Tooltip>;
         return (
             <OverlayTrigger placement={this.props.tooltipPlace} key={"overlay-trigger." + this.props.id} overlay={tooltip}>
                 {btn}
