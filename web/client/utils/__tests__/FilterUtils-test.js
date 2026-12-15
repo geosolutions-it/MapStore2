@@ -3086,4 +3086,11 @@ describe('FilterUtils', () => {
         expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, noValue, withValue))
             .toBe('<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>');
     });
+    it('toOGCFilter writes only the sort orders of the schema', () => {
+        const order = (version, sortOrder) => toOGCFilter("topp:states", { filterFields: [], groupFields: [] }, version, { sortBy: "name", sortOrder }).match(/SortOrder>([^<]*)</)[1];
+        ["1.1.0", "2.0.0"].forEach((version) => {
+            expect(["ASC", "A", "NONE"].map((sortOrder) => order(version, sortOrder))).toEqual(["ASC", "ASC", "ASC"]);
+            expect(["DESC", "D"].map((sortOrder) => order(version, sortOrder))).toEqual(["DESC", "DESC"]);
+        });
+    });
 });

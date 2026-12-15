@@ -100,7 +100,8 @@ const normalizeVersion = (version) => {
     return version;
 };
 const ogcVersion = "2.0";
-const SORT_ORDERS = { A: "ASC", D: "DESC" };
+// the schema allows only ASC and DESC: any other value, as the NONE of a column no longer sorted, is ascending
+const toSortOrder = (order) => ["D", "DESC"].includes(order) ? "DESC" : "ASC";
 
 const propertyTagReference = {
     "ogc": {startTag: "<ogc:PropertyName>", endTag: "</ogc:PropertyName>"},
@@ -474,7 +475,7 @@ export const toOGCFilter = function(ftName, json, version, sortOptions = null, h
                         sortOptions.sortBy +
                     propertyTagReference[nsplaceholder].endTag +
                     "<" + nsplaceholder + ":SortOrder>" +
-                        (SORT_ORDERS[sortOptions.sortOrder] ?? sortOptions.sortOrder) +
+                        toSortOrder(sortOptions.sortOrder) +
                     "</" + nsplaceholder + ":SortOrder>" +
                 "</" + nsplaceholder + ":SortProperty>" +
             "</" + nsplaceholder + ":SortBy>";

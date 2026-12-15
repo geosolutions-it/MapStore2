@@ -27,8 +27,8 @@ const getStaticAttributesWFS2 = (ver) => 'service="WFS" version="' + toWFSReques
         'http://www.opengis.net/gml/3.2 ' +
         'http://schemas.opengis.net/gml/3.2.1/gml.xsd"';
 
-const SORT_ORDERS = { A: "ASC", D: "DESC" };
-const toSortOrder = (order) => SORT_ORDERS[order] ?? order;
+// the schema allows only ASC and DESC: any other value, as the NONE of a column no longer sorted, is ascending
+const toSortOrder = (order) => ["D", "DESC"].includes(order) ? "DESC" : "ASC";
 
 // the schema of a query requires the projection (PropertyName) first, then the Filter, then SortBy
 const QUERY_CONTENT_ORDER = [/^<\w+:PropertyName[ >]/, /^<\w+:Filter[ >]/, /^<\w+:SortBy[ >]/];

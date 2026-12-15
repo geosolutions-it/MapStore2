@@ -174,4 +174,11 @@ describe('RequestBuilder Operators', () => {
         expect(ids.length).toBe(2);
         expect(ids[1]).toBe(`${ids[0].slice(0, -1)}-2"`);
     });
+    it('sortBy writes only the sort orders of the schema', () => {
+        const order = (wfsVersion, value) => requestBuilder({wfsVersion}).sortBy("name", value).match(/SortOrder>([^<]*)</)[1];
+        ["1.1.0", "2.0.0"].forEach((wfsVersion) => {
+            expect(["ASC", "A", "NONE", undefined].map((value) => order(wfsVersion, value))).toEqual(["ASC", "ASC", "ASC", "ASC"]);
+            expect(["DESC", "D"].map((value) => order(wfsVersion, value))).toEqual(["DESC", "DESC"]);
+        });
+    });
 });
