@@ -336,6 +336,7 @@
                 "web/client/plugins/TOCItemsSettings.jsx",
                 "web/client/plugins/ThematicLayer.jsx",
                 "web/client/plugins/Timeline.jsx",
+                "web/client/plugins/TimeSeries/TimeSeries.jsx",
                 "web/client/plugins/Toolbar.jsx",
                 "web/client/plugins/Tutorial.jsx",
                 "web/client/plugins/UserExtensions.jsx",
