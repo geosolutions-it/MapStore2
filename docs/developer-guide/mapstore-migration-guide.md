@@ -66,12 +66,13 @@ window.addEventListener('mapstore:ready', () => {
 
 - **Removed options**:
   - `configUrl`: host fetches and passes `resourceConfig`.
-  - `initialState`: pass resource data in `resourceConfig` and app settings in `localConfig`.
+  - `initialState`: pass resource data in `resourceConfig` and app settings in `localConfig`. `localConfig.initialState` is also ignored.
   - `proxy`, `originalUrl`, `translations`: set `proxyUrl`, `originalUrl`, and `translationsPath` in `localConfig` (`translationsPath` defaults relative to the `ms2-api.js` script location).
   - `mapId`: pass `resourceConfig` in the current format (legacy conversion removed).
   - `noLocalConfig`, `storeOpts`, `versionURL`, `printingEnabled`: in-memory `localConfig` is used automatically; `version.txt` is opt-in via `loadVersion`; printing activates automatically when `Print` is included in `plugins`.
   - `style` and `theme`: theme via `--ms-*` CSS custom properties on `#container` (e.g. `#container { --ms-primary: #0a6e8a; }`).
   - `epics`: use `instance.onAction` / `instance.triggerAction` or `options.extensions`.
+- **`startAction` default**: changed from `CHANGE_MAP_VIEW` to `MAP_CONFIG_LOADED`.
 - **Removed legacy helpers**: `buildPluginsCfg`, `getParamFromRequest`, and `loadConfigFromStorage` (host passes `localConfig.plugins` and `resourceConfig` directly).
 - **Startup assets**: Dynamic plugin chunks (`__webpack_public_path__`), themes, translations, Cesium base URL, and optional `version.txt` resolve relative to `ms2-api.js` script location (overridable via `window.MAPSTORE_PUBLIC_PATH`). Print capabilities load from `localConfig.printUrl` when the `Print` plugin is configured.
 - **Security & Trust Model**:
