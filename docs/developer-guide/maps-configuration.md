@@ -258,7 +258,7 @@ Details:
   }
   ```
 
-  Both `2.0` and `2.0.0` select WFS 2.0 requests. When the property is omitted, MapStore retains its legacy request behavior, including WFS 1.1.0 and the existing pagination parameters. This setting applies to the WFS service, independently of a WMS layer's version, and is saved as part of the layer configuration in the map.
+  Both `2.0` and `2.0.0` select WFS 2.0 requests. When the property is omitted, MapStore sends WFS 1.1.0 requests, with the existing pagination parameters. This setting applies to the WFS service, independently of a WMS layer's version, and is saved as part of the layer configuration in the map.
 - `serverType`: the WMS server vendor: `geoserver`, `qgis`, or `no-vendor`. If omitted, GeoServer is assumed for backward compatibility. Set `qgis` explicitly for QGIS Server layers to use QGIS Identify tolerance parameters and avoid GeoServer vendor extensions.
 - `featureInfo.buffer`: optional Identify search radius in pixels, from `0` to `1000`. GeoServer uses `BUFFER`; QGIS Server uses the same value for `FI_POINT_TOLERANCE`, `FI_LINE_TOLERANCE`, and `FI_POLYGON_TOLERANCE`. The option is not available for `no-vendor` layers. Leave it unset to use the server default.
 - `fields`: if the layer has a wfs service configured, this can contain the fields (attributes) of the features, with custom configuration (e.g. aliases, types, etc.). See [Fields](#fields) for details.

@@ -783,7 +783,7 @@ describe('test  Layer Properties General module component', () => {
         expect(render({ id: 'b', type: 'wms', name: 'topp:states', url: '/geoserver/wms', search: { type: 'wfs', url: '/geoserver/wfs', wfsVersion: '2.0.0' } })
             .querySelector('.Select-value-label').textContent).toBe('WFS 2.0.0');
         expect(render({ id: 'c', type: 'wfs', name: 'topp:states', url: '/geoserver/wfs' })
-            .querySelector('.Select-value-label').textContent).toBe('wfsVersion.default');
+            .querySelector('.Select-value-label').textContent).toBe('WFS 1.1.0');
     });
     it('detects the WFS version of the linked service and keeps the rest of search', (done) => {
         mockAxios.onGet(/AcceptVersions/).reply(200, '<wfs:WFS_Capabilities version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0"/>');

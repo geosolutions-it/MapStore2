@@ -5198,7 +5198,6 @@
     },
     "wfsVersion": {
       "label": "Versione WFS",
-      "default": "Predefinita (WFS 1.1.0, richieste legacy)",
       "detect": "Rileva dal servizio"
     }
   }

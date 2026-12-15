@@ -12,14 +12,16 @@ import Select from 'react-select';
 
 import Message from '../I18N/Message';
 import useIsMounted from '../../hooks/useIsMounted';
+import { isWFS2 } from '../../utils/ogc/WFS/base';
 
 const VERSIONS = ['2.0.0', '1.1.0'];
 
 /**
  * Selector of the WFS version used for the requests of a layer or of the layers of a catalog service.
- * The empty option keeps the version undefined: the legacy 1.1.0 requests for a layer, the detection for a service.
+ * A layer has always a version: without one it uses WFS 1.1.0, so that is the selected option.
+ * A service can leave the version undefined, with the empty option, to detect it.
  * @prop {string} value the selected version
- * @prop {string} emptyLabelId message id of the option for an undefined version
+ * @prop {string} [emptyLabelId] message id of the option for an undefined version; without it there is no such option
  * @prop {function} onChange called with the selected version, undefined for the empty option
  * @prop {function} [onDetect] returns a promise of the version supported by the service, it shows a detect button
  */
@@ -27,9 +29,11 @@ const WFSVersionSelect = ({ value, emptyLabelId, onChange, onDetect }) => {
     const [detecting, setDetecting] = useState(false);
     const isMounted = useIsMounted();
     const options = [
-        { value: '', label: <Message msgId={emptyLabelId} /> },
+        ...(emptyLabelId ? [{ value: '', label: <Message msgId={emptyLabelId} /> }] : []),
         ...VERSIONS.map(version => ({ value: version, label: `WFS ${version}` }))
     ];
+    const defaultVersion = emptyLabelId ? '' : '1.1.0';
+    const selected = isWFS2(value) ? '2.0.0' : value ?? defaultVersion;
     const detect = () => {
         setDetecting(true);
         onDetect()
@@ -41,7 +45,7 @@ const WFSVersionSelect = ({ value, emptyLabelId, onChange, onDetect }) => {
             clearable={false}
             searchable={false}
             options={options}
-            value={value ?? ''}
+            value={selected}
             onChange={option => onChange(option?.value || undefined)} />
     );
     return (
@@ -70,7 +74,6 @@ WFSVersionSelect.propTypes = {
 };
 
 WFSVersionSelect.defaultProps = {
-    emptyLabelId: 'wfsVersion.default',
     onChange: () => {}
 };
 

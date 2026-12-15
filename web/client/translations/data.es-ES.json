@@ -5194,7 +5194,6 @@
     },
     "wfsVersion": {
       "label": "Versión WFS",
-      "default": "Predeterminada (WFS 1.1.0, peticiones heredadas)",
       "detect": "Detectar desde el servicio"
     }
   }

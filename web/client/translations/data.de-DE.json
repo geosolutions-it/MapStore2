@@ -5237,7 +5237,6 @@
     },
     "wfsVersion": {
       "label": "WFS-Version",
-      "default": "Standard (WFS 1.1.0, bisherige Anfragen)",
       "detect": "Vom Dienst ermitteln"
     }
   }
