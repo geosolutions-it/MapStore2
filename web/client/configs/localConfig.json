@@ -77,8 +77,7 @@
             "isNew": true,
             "autoload": false
           },
-          "services": {
-          },
+          "services": {},
           "staticServices": {
             "default_map_backgrounds": {
               "type": "backgrounds",
@@ -1007,8 +1006,7 @@
       {
         "name": "DashboardEditor",
         "cfg": {
-          "services": {
-          },
+          "services": {},
           "containerPosition": "columns"
         }
       },
