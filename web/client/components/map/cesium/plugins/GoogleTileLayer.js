@@ -10,8 +10,8 @@ import * as Cesium from 'cesium';
 import tinycolor from 'tinycolor2';
 
 import Layers from '../../../../utils/cesium/Layers';
+import { createSession } from '../../../../api/GoogleMapTiles';
 import {
-    createSession,
     getGoogleMapTilesAPIKey,
     isGoogleKeyRefreshed,
     isSessionChanged
@@ -22,7 +22,8 @@ import googleOnNonWhiteLogo from '../img/google_on_non_white_hdpi.png';
 /**
  * Background layer based on the Google Map Tiles API (`Cesium.Google2DImageryProvider`).
  * The session is created with `createSession` instead of `Google2DImageryProvider.fromUrl`,
- * because `fromUrl` does not support a base map with layer types (e.g. satellite with roadmap labels).
+ * because `fromUrl` does not support a base map with layer types (e.g. satellite with roadmap labels),
+ * see `createSession` in `api/GoogleMapTiles` for details.
  * The copyright of each level is requested by the provider itself (`getViewportCredits`).
  * Limits: the session token is not renewed (it lasts about two weeks).
  */

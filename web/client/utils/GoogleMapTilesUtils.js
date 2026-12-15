@@ -11,7 +11,6 @@ import isNil from 'lodash/isNil';
 import isString from 'lodash/isString';
 import omitBy from 'lodash/omitBy';
 
-import axios from '../libs/ajax';
 import { getConfigProp } from './ConfigUtils';
 import { getRequestConfigurationByUrl } from './SecurityUtils';
 
@@ -98,22 +97,3 @@ export const isSessionChanged = (newOptions, oldOptions) => !isEqual(getSessionO
  * @return {boolean} true if the rules changed
  */
 export const isGoogleKeyRefreshed = (newOptions, oldOptions) => newOptions?.requestRuleRefreshHash !== oldOptions?.requestRuleRefreshHash;
-
-/**
- * Requests a new session token to the Google Map Tiles API
- * @param {object} options layer options
- * @param {string} [key] API key, by default from `getGoogleMapTilesAPIKey`
- * @return {Promise<object>} the session response (`session`, `expiry`, `tileWidth`, `tileHeight`, `imageFormat`).
- * On failure it rejects with an `Error` containing the message returned by Google, when available.
- */
-export const createSession = (options, key = getGoogleMapTilesAPIKey()) => {
-    if (!key) {
-        return Promise.reject(new Error('Missing API key for the Google Map Tiles API'));
-    }
-    return axios.post(`${GOOGLE_MAP_TILES_URL}v1/createSession`, getSessionOptions(options), {
-        params: { key }
-    })
-        .then(({ data }) => data)
-        // libs/ajax rejects with the response object (status, data) when available
-        .catch((e) => Promise.reject(new Error(e?.data?.error?.message || e?.message || 'Error fetching the Google Map Tiles session token')));
-};

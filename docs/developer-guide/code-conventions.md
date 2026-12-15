@@ -7,6 +7,7 @@ In order to preserve quality, maintainability and testability when you develop i
 - Access to the state using state selectors
 - Prefer plugins `cfg` over `initialState` for plugins configurations
 - Use `web/client/libs/ajax` in your hooks or in redux-observable for async
+- Never call axios from `web/client/utils` use HTTP requests in `web/client/api`
 
 ## Access to the state using state selectors
 
@@ -41,3 +42,9 @@ Rx.Observable.defer( () => axios.post(...)).map...
 ```
 
 Use defer to allow the usage of RxJS retry. We still not support real AJAX cancellation at all, but we would like to provide some utility function/operator to bind `axios` cancellation functionalities into the RxJS flow in the future.
+
+## Keep HTTP requests out of utils
+
+Modules in `web/client/utils` must contain only pure functions, so they never import axios or `web/client/libs/ajax`.
+Functions that perform HTTP requests belong to `web/client/api` (one module per service, e.g. `api/WMS.js`, `api/GoogleMapTiles.js`).
+Utils can still build the request parameters, that the API module then sends.
