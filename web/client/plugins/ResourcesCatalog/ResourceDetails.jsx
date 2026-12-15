@@ -10,7 +10,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { connect } from 'react-redux';
 import { createStructuredSelector } from 'reselect';
 import isEmpty from 'lodash/isEmpty';
-import { Glyphicon } from 'react-bootstrap';
 
 import { createPlugin } from '../../utils/PluginsUtils';
 import resourcesReducer from './reducers/resources';
@@ -43,17 +42,9 @@ import { withResizeDetector } from 'react-resize-detector';
 import { requestResource, facets } from '../../api/ResourcesCatalog';
 import PendingStatePrompt from './containers/PendingStatePrompt';
 import ResourceDetailsComponent from './containers/ResourceDetails';
-import Button from '../../components/layout/Button';
 import { parseResourceProperties } from '../../utils/GeostoreUtils';
-import { getResourceInfo } from '../../utils/ResourcesUtils';
-import Text from '../../components/layout/Text';
-import FlexBox from '../../components/layout/FlexBox';
-import tooltip from '../../components/misc/enhancers/tooltip';
 import useComputedPendingChanges from './hooks/useComputedPendingChanges';
 import { DEFAULT_TABS, mergeConfig } from './utils/ResourceDetailsUtils';
-
-
-const ButtonWithTooltip = tooltip(Button);
 
 const tabComponents = {
     permissions: ResourcePermissions,
@@ -302,13 +293,15 @@ const resourceDetailsConnect = connect(
     }
 );
 
-function BrandNavbarDetailsButton({
+function DetailsButton({
     resource: selectedResource,
     resourceInfo,
     resourceType,
     onSelect,
     onShow,
-    show
+    show,
+    component,
+    menuItem
 }) {
 
     if (!resourceType) {
@@ -320,28 +313,21 @@ function BrandNavbarDetailsButton({
             name: resourceType
         }
     });
-    const { title } = getResourceInfo(resource || selectedResource);
+    const handleClick = () => {
+        if (resource) {
+            onSelect(resource);
+        }
+        onShow(true);
+    };
+    const Component = component;
     return (
-        <FlexBox component="li" centerChildrenVertically gap="xs">
-            <ButtonWithTooltip
-                active={show}
-                square
-                tooltipId="resourcesCatalog.viewResourceProperties"
-                tooltipPosition="bottom"
-                onClick={() => {
-                    if (resource) {
-                        onSelect(resource);
-                    }
-                    onShow(true);
-                }}
-                borderTransparent
-            >
-                <Glyphicon glyph="details" />
-            </ButtonWithTooltip>
-            <Text ellipsis>
-                {title}
-            </Text>
-        </FlexBox>
+        <Component
+            active={show}
+            onClick={handleClick}
+            glyph="details"
+            labelId="resourcesCatalog.viewResourceProperties"
+            menuItem={menuItem}
+        />
     );
 }
 
@@ -349,14 +335,20 @@ export default createPlugin('ResourceDetails', {
     component: resourceDetailsConnect(withResizeDetector(ResourceDetails)),
     containers: {
         BrandNavbar: {
-            priority: 1,
+            priority: 2,
             target: 'left-menu',
-            Component: resourceDetailsConnect(BrandNavbarDetailsButton),
+            Component: resourceDetailsConnect(DetailsButton),
             doNotHide: true,
             position: 5
         },
+        SidebarMenu: {
+            priority: 1,
+            position: 32,
+            tool: resourceDetailsConnect(DetailsButton),
+            doNotHide: true
+        },
         ResourcesGrid: {
-            priority: 2,
+            priority: 3,
             target: 'card-buttons',
             position: 2,
             Component: connect(
