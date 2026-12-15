@@ -3093,4 +3093,39 @@ describe('FilterUtils', () => {
             expect(["DESC", "D"].map((sortOrder) => order(version, sortOrder))).toEqual(["DESC", "DESC"]);
         });
     });
+    describe('logic groups with a single condition', () => {
+        const field = (value, groupId = 1) => ({ attribute: 'name', groupId, operator: '=', type: 'string', value, rowId: `${value}${groupId}` });
+        const equals = (ns, value) => ns === 'fes'
+            ? `<fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>${value}</fes:Literal></fes:PropertyIsEqualTo>`
+            : `<ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>${value}</ogc:Literal></ogc:PropertyIsEqualTo>`;
+        [['1.1.0', 'ogc'], ['2.0.0', 'fes']].forEach(([ogcVersion, ns]) => {
+            it(`none of one condition is its negation, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }], filterFields: [field('Roma')] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not>${equals(ns, 'Roma')}</${ns}:Not></${ns}:Filter>`);
+            });
+            it(`none of two conditions keeps the Or, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }], filterFields: [field('Roma'), field('Milano')] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not><${ns}:Or>${equals(ns, 'Roma')}${equals(ns, 'Milano')}</${ns}:Or></${ns}:Not></${ns}:Filter>`);
+            });
+            it(`none of a sub group of two conditions has one Or, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }, { id: 2, logic: 'OR', index: 0, groupId: 1 }], filterFields: [field('Roma', 2), field('Milano', 2)] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not><${ns}:Or>${equals(ns, 'Roma')}${equals(ns, 'Milano')}</${ns}:Or></${ns}:Not></${ns}:Filter>`);
+            });
+            it(`a logic filter skips its empty filters, WFS ${ogcVersion}`, () => {
+                const cql = (body) => ({ format: 'cql', body });
+                const logic = (name, filters) => ({ format: 'logic', logic: name, filters });
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('AND', [cql("name = 'Roma'"), logic('OR', [])])] }))
+                    .toBe(`<${ns}:Filter>${equals(ns, 'Roma')}</${ns}:Filter>`);
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('AND', [logic('OR', [])])] })).toBe('');
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('NOT', [cql("name = 'Roma'")])] }))
+                    .toBe(`<${ns}:Filter><${ns}:Not>${equals(ns, 'Roma')}</${ns}:Not></${ns}:Filter>`);
+            });
+        });
+        it('the same geometry in two merged filters gets different ids in WFS 2.0.0', () => {
+            const spatial = { groupFields: [{ id: 1, logic: 'AND', index: 0 }], filterFields: [], spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Point', projection: 'EPSG:4326', coordinates: [1, 2] } } };
+            const ids = mergeFiltersToOGC({ ogcVersion: '2.0.0' }, spatial, JSON.parse(JSON.stringify(spatial))).match(/gml:id="[^"]+"/g);
+            expect(ids.length).toBe(2);
+            expect(ids[1]).toNotBe(ids[0]);
+        });
+    });
 });

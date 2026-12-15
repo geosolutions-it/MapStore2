@@ -507,6 +507,7 @@ const countRootElements = (xml = "") => {
 };
 // And and Or need at least two operands in the filter schema
 const BINARY_LOGIC = ["AND", "OR"];
+const { NOT: negate } = ogcLogicalOperators;
 export const processOGCFilterGroup = function(root, objFilter, nsplaceholder) {
     let ogc = FilterUtils.processOGCFilterFields(root, objFilter, nsplaceholder);
 
@@ -517,9 +518,13 @@ export const processOGCFilterGroup = function(root, objFilter, nsplaceholder) {
         });
     }
     if (ogc !== "") {
-        return BINARY_LOGIC.includes(root.logic) && countRootElements(ogc) === 1
-            ? ogc
-            : ogcLogicalOperators[root.logic](nsplaceholder, ogc);
+        if (countRootElements(ogc) === 1) {
+            // "none of" a single condition is its negation: the Or of NOR would have one operand
+            return root.logic === "NOR" ? negate(nsplaceholder, ogc)
+                : BINARY_LOGIC.includes(root.logic) ? ogc
+                    : ogcLogicalOperators[root.logic](nsplaceholder, ogc);
+        }
+        return ogcLogicalOperators[root.logic](nsplaceholder, ogc);
     }
     return "";
 };
@@ -1429,7 +1434,7 @@ export const mergeFiltersToOGC = (opts = {}, ...filters) =>  {
     // the filter schema does not allow an empty Filter
     if (isEmpty(parts)) return "";
     // And needs at least two operands in the filter schema
-    const filterString = fb.filter(parts.length === 1 ? parts[0] : fb.and(...parts));
+    const filterString = uniqueGMLIds(fb.filter(parts.length === 1 ? parts[0] : fb.and(...parts)));
 
     if (addXmlnsToRoot) {
         const filterTagEnd = filterString.indexOf('>');
