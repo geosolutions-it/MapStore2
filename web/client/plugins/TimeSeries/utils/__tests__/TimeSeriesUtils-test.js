@@ -121,6 +121,27 @@ describe('TimeSeriesUtils', () => {
         }).catch(done);
     });
 
+    it('does not cache LayerNotDefined probe responses so subsequent probes retry', (done) => {
+        mockAxios.onGet('http://restricted.local/wms').replyOnce(200,
+            '<ServiceExceptionReport><ServiceException code="LayerNotDefined" locator="layers">Could not find layer sample_layer</ServiceException></ServiceExceptionReport>'
+        );
+
+        probeNcWmsSupport('http://restricted.local/wms', { layer: { name: 'sample_layer' } })
+            .then((result) => {
+                expect(result).toBe(null);
+                mockAxios.onGet('http://restricted.local/wms').replyOnce(200,
+                    '<ServiceExceptionReport><ServiceException code="StyleNotDefined" locator="styles">Missing</ServiceException></ServiceExceptionReport>'
+                );
+                return probeNcWmsSupport('http://restricted.local/wms', { layer: { name: 'other_layer' } });
+            })
+            .then((retried) => {
+                expect(retried).toBe(true);
+                expect(mockAxios.history.get.length).toBe(2);
+                done();
+            })
+            .catch(done);
+    });
+
     it('evaluates layer support across auto, enabled, and disabled modes', () => {
         const wmsLayer = {
             id: 'l1',

@@ -26,7 +26,7 @@ export const selectedLayerIdSelector = (state) => state?.timeSeries?.selectedLay
 export const pointSelector = (state) => state?.timeSeries?.point || null;
 export const resultSelector = (state) => state?.timeSeries?.result || null;
 export const errorSelector = (state) => state?.timeSeries?.error || null;
-const timeDataMapSelector = (state) => state?.dimension?.data?.time;
+export const timeDataMapSelector = (state) => state?.dimension?.data?.time;
 
 /**
  * Gets the cached ncWMS endpoint capability probe map
@@ -67,7 +67,6 @@ export const selectedTimeSeriesLayerSelector = createSelector(
             return null;
         }
         return find(layers, { id: selectedId })
-            || layers.find((l) => l.visibility)
             || layers[0];
     }
 );

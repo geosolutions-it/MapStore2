@@ -69,7 +69,8 @@ import {
     probesSelector,
     resolvedTimeRangeSelector,
     resultSelector,
-    selectedTimeSeriesLayerSelector
+    selectedTimeSeriesLayerSelector,
+    timeDataMapSelector
 } from '../selectors/timeSeries';
 import { getLayerUrl } from '../../../utils/LayersUtils';
 import { DEFAULT_PANEL_WIDTH, getBoundingSidebarRect } from '../../../utils/LayoutUtils';
@@ -213,7 +214,7 @@ export const timeSeriesProbeNcWmsEpic = (action$, store) =>
             const state = store.getState();
             const layers = layersSelector(state);
             const probes = probesSelector(state);
-            const timeDataMap = state?.dimension?.data?.time || {};
+            const timeDataMap = timeDataMapSelector(state) || {};
 
             const candidates = uniqBy(
                 layers

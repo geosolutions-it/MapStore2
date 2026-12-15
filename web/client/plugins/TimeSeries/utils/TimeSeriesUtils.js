@@ -145,7 +145,15 @@ export const probeNcWmsSupport = (url, { security, layer } = {}) => {
     }).then((response) => {
         const exc = parseOGCServiceException(response.data);
         if (exc) {
-            return !isNcWmsUnsupportedException(exc);
+            if (isNcWmsUnsupportedException(exc)) {
+                return false;
+            }
+            if (exc.code === 'LayerNotDefined') {
+                // layer not visible to the current user
+                probeCache.delete(baseUrl);
+                return null;
+            }
+            return true;
         }
         if (response.status >= 400) {
             probeCache.delete(baseUrl);
