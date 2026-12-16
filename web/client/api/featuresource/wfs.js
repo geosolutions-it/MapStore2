@@ -11,8 +11,9 @@ import { find } from 'lodash';
 
 import axios from '../../libs/ajax';
 import ConfigUtils from '../../utils/ConfigUtils';
-import { getLayerJSONFeature } from '../../observables/wfs';
-import { getSearchUrl, getWFSLayerName } from '../../utils/LayersUtils';
+import { getLayerJSONFeature, getLayerRequestVersion } from '../../observables/wfs';
+import { toDescribeURL } from '../WFS';
+import { getSearchUrl, getWFSLayerName, getWFSVersion } from '../../utils/LayersUtils';
 import { interceptOGCError } from '../../utils/ObservableUtils';
 import { mergeFiltersToOGC } from '../../utils/FilterUtils';
 import { fidFilter } from '../../utils/ogc/Filter/filter';
@@ -63,9 +64,7 @@ export const toInfo = (data, fields = []) => ({
  * @returns {object} promise of the feature type info
  */
 export const describe = (layer = {}, { url, typeName, fields = [], authkeyParamName } = {}) => {
-    const describeUrl = ConfigUtils.filterUrlParams(url, authkeyParamName)
-        + '?service=WFS&version=1.1.0&request=DescribeFeatureType&typeName=' + typeName
-        + '&outputFormat=application/json';
+    const describeUrl = toDescribeURL(ConfigUtils.filterUrlParams(url, authkeyParamName), typeName, getWFSVersion(layer));
     return axios.get(describeUrl, {_msAuthSourceId: layer?.security?.sourceId})
         .then(({ data }) => {
             if (typeof data === 'object' && data.featureTypes && data.featureTypes[0]) {
@@ -92,7 +91,7 @@ export const getFeatures = (layer, filter, options = {}) => {
     const { url, featureTypeName, useLayerFilter, ...requestOptions } = options;
     const { layerFilter, params = {} } = layer ?? {};
     const cqlFilter = params?.[find(Object.keys(params || {}), (k = "") => k.toLowerCase() === "cql_filter")];
-    const ogcFilter = mergeFiltersToOGC({ogcVersion: '1.1.0'}, cqlFilter, useLayerFilter ? layerFilter : null, filter);
+    const ogcFilter = mergeFiltersToOGC({ogcVersion: getLayerRequestVersion(layer)}, cqlFilter, useLayerFilter ? layerFilter : null, filter);
     return getLayerJSONFeature(
         {...layer, name: featureTypeName || layer?.name, search: {...(layer?.search ?? {}), url}},
         ogcFilter,

@@ -11,12 +11,12 @@ import urlUtil from 'url';
 import {get, head, isEqual} from 'lodash';
 import { getDefaultUrl } from './URLUtils';
 import { getCredentials } from './SecurityUtils';
-import { getWFSLayerName } from './LayersUtils';
+import { getWFSLayerName, getWFSVersion } from './LayersUtils';
 
 export const needsReload = (oldOptions, newOptions) => {
     const oldParams = { ...(optionsToVendorParams(oldOptions) || {}), _v_: oldOptions._v_ };
     const newParams = { ...(optionsToVendorParams(newOptions) || {}), _v_: newOptions._v_ };
-    if (!isEqual(oldOptions.url, newOptions.url) || oldOptions.name !== newOptions.name) {
+    if (!isEqual(oldOptions.url, newOptions.url) || oldOptions.name !== newOptions.name || getWFSVersion(oldOptions) !== getWFSVersion(newOptions)) {
         return true;
     }
     return ["_v_", "CQL_FILTER", "VIEWPARAMS"].reduce((found, param) => {

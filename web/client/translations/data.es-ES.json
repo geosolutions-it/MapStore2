@@ -2163,6 +2163,7 @@
       "single": "Banda simple"
     },
     "featuregrid": {
+      "errorQuery": "El servicio rechazó la petición de la tabla de atributos",
       "columns": "Columnas",
       "header": "Lista de resultados de búsqueda",
       "tools": "Panel de herramientas",
@@ -5203,6 +5204,10 @@
         "confirm": "Confirmar",
         "cancel": "Cancelar"
       }
+    },
+    "wfsVersion": {
+      "label": "Versión WFS",
+      "detect": "Detectar desde el servicio"
     },
     "timeSeries": {
       "title": "Serie temporal",

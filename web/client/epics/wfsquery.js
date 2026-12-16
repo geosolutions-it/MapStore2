@@ -59,7 +59,7 @@ const getFirstAttribute = (state)=> {
 };
 
 const getDefaultSortOptions = (attribute) => {
-    return attribute ? { sortBy: attribute, sortOrder: 'A'} : {};
+    return attribute ? { sortBy: attribute, sortOrder: 'ASC'} : {};
 };
 
 /**
