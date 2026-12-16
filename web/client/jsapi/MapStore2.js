@@ -113,6 +113,7 @@ const MapStore2 = {
      * @param {RegExp} [options.regGeoserverRule] custom regex to detect GeoServer URLs
      * @param {object} [options.extensions] in-memory extensions registry `{ [name]: { bundle, translations } }`
      * @param {boolean|string} [options.loadVersion] opt-in version fetch (boolean or URL string)
+     * @param {string} [options.startAction] action type that resolves `ready` (default `MAP_CONFIG_LOADED`)
      * @param {object} [plugins] internal plugins definition bound by entry point
      * @param {object} [component] optional page component (defaults to MapStore2 Embedded page)
      * @param {object} [defaults] internal bundle-resolved default paths (`basePath`, `themePath`, `translationsPath`, `versionUrl`)
@@ -295,12 +296,12 @@ const MapStore2 = {
                 }
                 destroyed = true;
                 bridge.destroy();
+                ReactDOM.unmountComponentAtNode(domElement);
                 if (instanceStore) {
-                    // Clear auth token and request rules from Redux before unmounting so no credentials linger
+                    // After unmount, so the rules update doesn't refresh layers
                     instanceStore.dispatch(logout(null));
                     instanceStore.dispatch(updateRequestsRules([]));
                 }
-                ReactDOM.unmountComponentAtNode(domElement);
                 removeStore();
                 cleanupGlobals();
                 instanceStore = null;

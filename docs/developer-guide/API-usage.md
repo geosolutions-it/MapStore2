@@ -67,6 +67,7 @@ The map will load inside your application.
 - `regGeoserverRule`: Custom `RegExp` for GeoServer detection (process-global).
 - `extensions`: In-memory registry `{ [name]: { bundle, translations } }` loaded before `ready` without an `extensions.json` fetch.
 - `loadVersion`: Optional `boolean | string` opt-in for `version.txt` fetch.
+- `startAction`: Action type that resolves `ready` (default `MAP_CONFIG_LOADED`).
 
 ## Instance Methods
 

@@ -16,7 +16,7 @@ import { getToken } from '../../utils/SecurityUtils';
 import { CHANGE_BROWSER_PROPERTIES } from '../../actions/browser';
 import { MAP_CONFIG_LOADED } from '../../actions/config';
 import { LOCAL_CONFIG_LOADED } from '../../actions/localConfig';
-import { LOAD_REQUESTS_RULES, REFRESH_SUCCESS, UPDATE_REQUESTS_RULES, loginSuccess } from '../../actions/security';
+import { LOAD_REQUESTS_RULES, LOGOUT, REFRESH_SUCCESS, UPDATE_REQUESTS_RULES, loginSuccess } from '../../actions/security';
 import MapStore2 from '../MapStore2';
 import { createApiBridge } from '../createApiBridge';
 
@@ -162,6 +162,35 @@ describe('MapStore2 API', () => {
             localConfig: { plugins: [] }
         });
         expect(instance).toExist();
+    });
+
+    it('destroy() unmounts the map before clearing credentials', (done) => {
+        instance = MapStore2.create('container', {
+            resourceConfig: baseResourceConfig,
+            localConfig: { plugins: [] },
+            securityToken: 'secret-token-123'
+        });
+        instance.ready.then(() => {
+            const store = ConfigUtils.getConfigProp(PERSISTED_STORE_NAME);
+            const originalDispatch = store.dispatch;
+            const dispatched = [];
+            expect.spyOn(store, 'dispatch').andCall((action) => {
+                dispatched.push({ type: action.type, containerHTML: document.getElementById('container').innerHTML });
+                return originalDispatch(action);
+            });
+
+            instance.destroy();
+            instance = null;
+            expect.restoreSpies();
+
+            const logoutCall = dispatched.find((d) => d.type === LOGOUT);
+            const rulesCall = dispatched.find((d) => d.type === UPDATE_REQUESTS_RULES);
+            expect(logoutCall).toExist();
+            expect(rulesCall).toExist();
+            expect(logoutCall.containerHTML).toBe('');
+            expect(rulesCall.containerHTML).toBe('');
+            done();
+        }).catch(done);
     });
 
     it('resolves instance.ready, flushes buffered triggerAction, and restores ConfigUtils on destroy', (done) => {
