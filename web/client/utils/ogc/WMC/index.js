@@ -396,9 +396,9 @@ export const toWMC = (
     };
 
     const maxExtentFromBbox = isEmpty(bbox) ? null : makeMaxExtentFromBbox(bbox);
-    const olExtensionsGeneral = !isEmpty(maxExtentFromBbox)
-        ? castArray(maxExtentFromBbox)
-        : assignNamespace([{
+    const olExtensionsGeneral = assignNamespace([!isEmpty(maxExtentFromBbox)
+        ? maxExtentFromBbox
+        : {
             name: 'maxExtent',
             attributes: objectToAttributes({
                 minx: maxExtent[0],

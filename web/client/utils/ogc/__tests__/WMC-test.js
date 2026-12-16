@@ -339,10 +339,11 @@ describe('WMC tests', () => {
         })
     );
     it('toMapConfig with a bad WMC xlmns', (done) => {
-        axios.get('base/web/client/test-resources/wmc/context-bad-header.wmc').then(response => toMapConfig(response.data)
-            .catch(() => done())).then(() => {
-            done(new Error('Expected toMapConfig to throw an error!'));
-        });
+        axios.get('base/web/client/test-resources/wmc/context-bad-header.wmc').then(response => toMapConfig(response.data))
+            .then(
+                () => done(new Error('Expected toMapConfig to throw an error!')),
+                () => done()
+            );
     });
     describe('WMC export tests', () => {
         // round decimal numbers embedded in the exported text because floating point
@@ -363,16 +364,27 @@ describe('WMC tests', () => {
                 compareLines(toWMC(config, {}), context);
             })
         );
-        it('Empty maxExtent should not fail', () => {
+        it('Empty maxExtent should not fail', () =>
             Promise.all([
                 axios.get('base/web/client/test-resources/wmc/config.json'),
-                axios.get('base/web/client/test-resources/wmc/exported-context.wmc')
+                axios.get('base/web/client/test-resources/wmc/context-bbox.wmc')
             ]).then(([{data: config}, {data: context}]) => {
-                const _config = omit(config, "map.maxExtent"); // remove mapExtent
+                const _config = {
+                    ...config,
+                    map: {
+                        ...omit(config.map, "maxExtent"),
+                        bbox: {bounds: {
+                            minx: -447353.25587372016,
+                            miny: 3817753.15151658,
+                            maxx: 4562023.82912628,
+                            maxy: 6138992.826157694
+                        }, crs: "EPSG:900913"}
+                    }
+                };
                 compareLines(toWMC(_config, {}), context);
-            });
-        });
-        it('bbox should take precedence over maxExtent', () => {
+            })
+        );
+        it('bbox should take precedence over maxExtent', () =>
             Promise.all([
                 axios.get('base/web/client/test-resources/wmc/config.json'),
                 axios.get('base/web/client/test-resources/wmc/context-bbox.wmc')
@@ -390,7 +402,7 @@ describe('WMC tests', () => {
                     }
                 };
                 compareLines(toWMC(_config, {}), context);
-            });
-        });
+            })
+        );
     });
 });

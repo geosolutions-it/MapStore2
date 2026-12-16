@@ -16,6 +16,18 @@ describe('TiledBillboardCollection', () => {
     let mockCamera;
     let mockGlobe;
     let mockTerrainProvider;
+    let collections = [];
+    const createCollection = (options) => {
+        const collection = new TiledBillboardCollection(options);
+        collections.push(collection);
+        return collection;
+    };
+
+    // a collection schedules an update of its tiles, destroying it prevents the update from running after the test
+    afterEach(() => {
+        collections.filter(collection => !collection._removed).forEach(collection => collection.destroy());
+        collections = [];
+    });
 
     beforeEach(() => {
         // Create proper mock objects that match Cesium's expected interface
@@ -193,7 +205,7 @@ describe('TiledBillboardCollection', () => {
 
 
     it('should create TiledBillboardCollection with billboard tileType and custom options', () => {
-        const customCollection = new TiledBillboardCollection({
+        const customCollection = createCollection({
             map: mockMap,
             tileType: 'billboard',
             debugTiles: true,
@@ -218,7 +230,7 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should default to feature tileType', () => {
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             style: { symbolizers: [{ kind: 'Icon' }] }
         });
@@ -235,7 +247,7 @@ describe('TiledBillboardCollection', () => {
             }
         ];
 
-        const customCollection = new TiledBillboardCollection({
+        const customCollection = createCollection({
             map: mockMap,
             tileType: 'billboard',
             loadTile: () => Promise.resolve({ features: mockFeatures }),
@@ -252,14 +264,14 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should only create BillboardCollection when tileType is billboard', () => {
-        const billboardCollection = new TiledBillboardCollection({
+        const billboardCollection = createCollection({
             map: mockMap,
             tileType: 'billboard',
             style: { symbolizers: [{ kind: 'Icon' }] }
         });
         expect(billboardCollection._staticBillboardCollection).toBeTruthy();
 
-        const featureCollection = new TiledBillboardCollection({
+        const featureCollection = createCollection({
             map: mockMap,
             tileType: 'feature',
             style: { symbolizers: [{ kind: 'Fill' }] }
@@ -268,7 +280,7 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should create BillboardsTile via _createTile when tileType is billboard', () => {
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'billboard',
             style: { symbolizers: [{ kind: 'Icon' }] },
@@ -284,7 +296,7 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should create FeaturesTile via _createTile when tileType is feature', () => {
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'feature',
             style: { symbolizers: [{ kind: 'Fill' }] },
@@ -301,7 +313,7 @@ describe('TiledBillboardCollection', () => {
 
     it('should store styleOptions for feature tileType', () => {
         const styleOptions = { geometryType: 'MultiPolygon' };
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'feature',
             style: { symbolizers: [{ kind: 'Fill' }] },
@@ -311,7 +323,7 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should update style via setStyleFunction', () => {
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'feature',
             style: { symbolizers: [{ kind: 'Fill', color: '#ff0000' }] }
@@ -324,7 +336,7 @@ describe('TiledBillboardCollection', () => {
     it('should sync style on newly loaded tiles', () => {
         const initialStyle = { symbolizers: [{ kind: 'Fill', color: '#ff0000' }] };
         const styleOptions = { geometryType: 'MultiPolygon', style: initialStyle };
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'feature',
             style: initialStyle,
@@ -343,7 +355,7 @@ describe('TiledBillboardCollection', () => {
     });
 
     it('should clean up on destroy', () => {
-        const collection = new TiledBillboardCollection({
+        const collection = createCollection({
             map: mockMap,
             tileType: 'billboard',
             style: { symbolizers: [{ kind: 'Icon' }] }

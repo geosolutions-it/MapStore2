@@ -214,9 +214,15 @@ describe('StandardApp withExtensions', () => {
 
         });
         setStore(store());
+        // the application component is rendered again at every update of the extensions
+        let rendered = false;
         const MyApp = () => {
             expect(ConfigUtils.getConfigProp("translationsPath").length).toBe(1);
-            done();
+            if (!rendered) {
+                rendered = true;
+                done();
+            }
+            return null;
         };
         ReactDOM.render(<StandardAppWithExtensions appStore={store} appComponent={MyApp} enableExtensions />, document.getElementById("container"));
     });
@@ -257,10 +263,16 @@ describe('StandardApp withExtensions', () => {
 
         });
         setStore(store());
+        // the application component is rendered again at every update of the extensions
+        let rendered = false;
         const MyApp = ({ plugins }) => {
             expect(plugins.OtherPlugin).toExist();
             expect(plugins.MyPlugin).toNotExist();
-            done();
+            if (!rendered) {
+                rendered = true;
+                done();
+            }
+            return null;
         };
         ReactDOM.render(<StandardAppWithExtensions appStore={store} appComponent={MyApp} enableExtensions />, document.getElementById("container"));
     });
@@ -335,12 +347,18 @@ describe('StandardApp withExtensions', () => {
             }
         });
         ConfigUtils.setConfigProp("persisted.reduxStore", store());
+        // the application component is rendered again at every update of the extensions
+        let rendered = false;
         const MyApp = ({ plugins }) => {
             if (plugins) {
                 expect(plugins.MyPlugin).toExist();
                 expect(plugins.ErrorPlugin).toNotExist();
-                done();
+                if (!rendered) {
+                    rendered = true;
+                    done();
+                }
             }
+            return null;
         };
         const app = ReactDOM.render(<StandardAppWithExtensions appStore={store} enableExtensions appComponent={MyApp} />, document.getElementById("container"));
         expect(app).toExist();

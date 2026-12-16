@@ -314,7 +314,7 @@ const MapStore2 = {
      * MapStore2.offStateChange(listener);
      */
     offStateChange: (listener) => {
-        stateChangeListeners = stateChangeListeners.filter((l) => l !== listener);
+        stateChangeListeners = stateChangeListeners.filter((l) => l.listener !== listener);
     },
     /**
      * Returns a new custom API object using the given plugins list.

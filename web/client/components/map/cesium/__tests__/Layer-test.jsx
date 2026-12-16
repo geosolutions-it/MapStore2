@@ -28,6 +28,7 @@ import '../plugins/ElevationLayer';
 import '../plugins/ArcGISLayer';
 import '../plugins/ArcGISFeatureLayer';
 import '../plugins/ModelLayer';
+import '../plugins/FlatGeobufLayer';
 
 import {setStore} from '../../../../utils/SecurityUtils';
 import ConfigUtils from '../../../../utils/ConfigUtils';
@@ -1345,7 +1346,17 @@ describe('Cesium layer', () => {
 
     });
 
+    // sends the request of the tileset without adding it to the map,
+    // it returns a promise resolved with the error of the request, the tilesets requested by the tests do not exist
+    const mockTilesetRequest = () => new Promise((resolve) => {
+        Cesium.Cesium3DTileset.fromUrl = (...args) => {
+            resolve(originalFromUrl(...args).then(() => undefined, (error) => error));
+            return new Promise(() => {});
+        };
+    });
+
     it('Create a 3d tiles layer', (done) => {
+        const tilesetRequest = mockTilesetRequest();
         const options = {
             type: '3dtiles',
             url: '/tileset.json',
@@ -1373,11 +1384,15 @@ describe('Cesium layer', () => {
             return expect(cmp.layer.getResource()).toBeTruthy();
         }).then(()=>{
             expect(cmp.layer.getResource().request.url).toBe('/tileset.json');
+            return tilesetRequest;
+        }).then((error) => {
+            expect(error.statusCode).toBe(404);
             done();
         }).catch(done);
     });
 
     it('Use proxy when needed', (done) => {
+        const tilesetRequest = mockTilesetRequest();
         const options = {
             type: '3dtiles',
             url: 'http://service.org/tileset.json',
@@ -1407,6 +1422,9 @@ describe('Cesium layer', () => {
             return expect(cmp.layer.getResource()).toBeTruthy();
         }).then(()=>{
             expect(cmp.layer.getResource().request.url).toBe('/mapstore/proxy/?url=http%3A%2F%2Fservice.org%2Ftileset.json');
+            return tilesetRequest;
+        }).then((error) => {
+            expect(error.statusCode).toBe(404);
             done();
         }).catch(done);
     });
@@ -1969,11 +1987,11 @@ describe('Cesium layer', () => {
         expect(cmp.layer.layerName).toBe(options.name);
         cmp.layer.terrainProvider.then((terrainProvider)=>{
             expect(terrainProvider._options.url).toEqual('/geoserver/wms');
-            expect(cmp.layer.terrainProvider._options.proxy.proxy).toBeFalsy();
+            expect(terrainProvider._options.proxy.proxy).toBeFalsy();
+            done();
         }).catch((err)=>{
             done(err);
         });
-        done();
     });
 
     it('should create a cesium terrain provider', () => {
@@ -2243,20 +2261,28 @@ describe('Cesium layer', () => {
             // url that fails
             url: "https://test-CORS/test.ifc",
             visibility: true,
-            format: 'ifc'
+            format: 'ifc',
+            features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [0, 0, 0] } }]
         };
 
-        mockAxios.onGet().networkError();
+        mockAxios.onGet(options.url).networkError();
+        // the request repeated with the proxy returns the model
+        mockAxios.onGet(/\/proxy/).reply(() =>
+            fetch('base/web/client/test-resources/ifcModels/ifcModel.ifc')
+                .then((response) => response.arrayBuffer())
+                .then((data) => [200, data])
+        );
 
-        ReactDOM.render(
+        const cmp = ReactDOM.render(
             <CesiumLayer
                 type={options.type}
                 options={options}
                 map={map}
             />, document.getElementById('container'));
 
-        waitFor(() => expect(mockAxios.history.get.length).toBe(2))
+        waitFor(() => expect(cmp.layer.getPrimitives().length).toBe(2))
             .then(() => {
+                expect(mockAxios.history.get.length).toBe(2);
                 // Check if the API call was made
                 expect(mockAxios.history.get[0].url).toBe('https://test-CORS/test.ifc');
                 // ensure calling from proxy URL (CORS test is performed on fetch before this call)

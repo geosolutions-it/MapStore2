@@ -46,11 +46,13 @@ describe('Favorites container', () => {
         const Component = ({ onClick, glyph, labelId }) => {
             return (<button onClick={onClick}>{glyph}:{labelId}</button>);
         };
+        const updates = [];
         ReactDOM.render(<Favorites
             component={Component}
             delayTime={0}
             user={{ id: '10' }}
             resource={{ id: '15', isFavorite: false }}
+            updateResource={(resource) => updates.push(resource)}
         />, document.getElementById('container'));
 
         const button = document.querySelector('button');
@@ -60,7 +62,10 @@ describe('Favorites container', () => {
         Simulate.click(button);
 
         waitFor(() => expect(document.querySelector('button').innerHTML).toBe('heart:resourcesCatalog.removeFromFavorites'))
-            .then(() => done())
+            .then(() => {
+                expect(updates).toEqual([{ isFavorite: true, id: '15' }]);
+                done();
+            })
             .catch(done);
     });
 

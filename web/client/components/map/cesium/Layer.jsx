@@ -31,7 +31,8 @@ class CesiumLayer extends React.Component {
 
     static defaultProps = {
         onLayerLoading: () => {},
-        onLayerLoad: () => {}
+        onLayerLoad: () => {},
+        onImageryLayersTreeUpdate: () => {}
     };
 
     componentDidMount() {

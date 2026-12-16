@@ -69,7 +69,6 @@ describe('StreetView actions', () => {
                 expect(action).toExist();
                 expect(action.type).toBe(API_LOADED);
                 expect(action.provider).toBe("cyclomedia");
-                done();
                 break;
             case TOGGLE_CONTROL:
                 // at the end it opens the effective window

@@ -116,8 +116,8 @@ describe('timeSeries epics', () => {
                 expect(closeActions[4].type).toBe(UPDATE_DOCK_PANELS);
                 expect(closeActions[4].action).toBe('remove');
                 done();
-            }, disabledState, done);
-        }, enabledState, done);
+            }, disabledState);
+        }, enabledState);
     });
 
     it('timeSeriesClickOnMapEpic emits setPoint, vector marker overlay, and queryTimeSeries when active', (done) => {

@@ -39,16 +39,26 @@ describe('ModelTransformation', () => {
         ]);
     });
     it('should trigger on change with model center lng input', (done) => {
+        const changes = [];
         act(() => {
             ReactDOM.render(<ModelTransformation layer={{
                 type: 'model',  features: [ { type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 0, 0 ] } }]
             }}
             onChange={(key, value) => {
+                changes.push([key, value]);
+                // the center change updates the features first and then the bbox
+                if (changes.length < 2) {
+                    return;
+                }
                 try {
-                    expect(key).toBe('features');
-                    expect(value[0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 2, 0, 0 ] } });
+                    expect(changes.length).toBe(2);
+                    expect(changes[0][0]).toBe('features');
+                    expect(changes[0][1][0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 2, 0, 0 ] } });
+                    expect(changes[1][0]).toBe('bbox');
+                    expect(Object.keys(changes[1][1].bounds)).toEqual(['minx', 'miny', 'maxx', 'maxy']);
                 } catch (e) {
                     done(e);
+                    return;
                 }
                 done();
             }}
@@ -66,16 +76,26 @@ describe('ModelTransformation', () => {
         Simulate.change(inputNodes[0], { target: { value: 2 } });
     });
     it('should trigger on change with model center lat input', (done) => {
+        const changes = [];
         act(() => {
             ReactDOM.render(<ModelTransformation layer={{
                 type: 'model',  features: [ { type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 0, 0 ] } }]
             }}
             onChange={(key, value) => {
+                changes.push([key, value]);
+                // the center change updates the features first and then the bbox
+                if (changes.length < 2) {
+                    return;
+                }
                 try {
-                    expect(key).toBe('features');
-                    expect(value[0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 1, 0 ] } });
+                    expect(changes.length).toBe(2);
+                    expect(changes[0][0]).toBe('features');
+                    expect(changes[0][1][0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 1, 0 ] } });
+                    expect(changes[1][0]).toBe('bbox');
+                    expect(Object.keys(changes[1][1].bounds)).toEqual(['minx', 'miny', 'maxx', 'maxy']);
                 } catch (e) {
                     done(e);
+                    return;
                 }
                 done();
             }}
@@ -93,16 +113,26 @@ describe('ModelTransformation', () => {
         Simulate.change(inputNodes[1], { target: { value: 1 } });
     });
     it('should trigger on change with height input', (done) => {
+        const changes = [];
         act(() => {
             ReactDOM.render(<ModelTransformation layer={{
                 type: 'model', center: [0, 0, 0], features: [ { type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 0, 0 ] } }]
             }}
             onChange={(key, value) => {
+                changes.push([key, value]);
+                // the center change updates the features first and then the bbox
+                if (changes.length < 2) {
+                    return;
+                }
                 try {
-                    expect(key).toBe('features');
-                    expect(value[0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 0, 10 ] } });
+                    expect(changes.length).toBe(2);
+                    expect(changes[0][0]).toBe('features');
+                    expect(changes[0][1][0]).toEqual({ properties: {}, type: 'Feature', geometry: { type: 'Point', coordinates: [ 0, 0, 10 ] } });
+                    expect(changes[1][0]).toBe('bbox');
+                    expect(Object.keys(changes[1][1].bounds)).toEqual(['minx', 'miny', 'maxx', 'maxy']);
                 } catch (e) {
                     done(e);
+                    return;
                 }
                 done();
             }}

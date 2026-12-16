@@ -13,13 +13,17 @@ import { setSupportedLocales, getSupportedLocales } from '../../utils/LocaleUtil
 
 describe('Test locale related actions', () => {
     it('does not load a missing translation file', (done) => {
+        const actions = [];
         loadLocale('', 'unknown')((e) => {
-            try {
-                expect(e).toExist();
-                expect(e.type).toBe('LOCALE_LOAD_ERROR');
-                done();
-            } catch (ex) {
-                done(ex);
+            actions.push(e);
+            if (actions.length === 2) {
+                try {
+                    expect(actions[0].type).toBe('LOCALE_LOAD_ERROR');
+                    expect(actions[1].type).toBe('SHOW_NOTIFICATION');
+                    done();
+                } catch (ex) {
+                    done(ex);
+                }
             }
         });
     });
@@ -55,13 +59,17 @@ describe('Test locale related actions', () => {
     });
 
     it('errors out  if no translations path exist', (done) => {
+        const actions = [];
         loadLocale(['base/web/client/test-resources/missing1', 'base/web/client/test-resources/missing2'], 'it-IT')((e) => {
-            try {
-                expect(e).toExist();
-                expect(e.type).toBe('LOCALE_LOAD_ERROR');
-                done();
-            } catch (ex) {
-                done(ex);
+            actions.push(e);
+            if (actions.length === 2) {
+                try {
+                    expect(actions[0].type).toBe('LOCALE_LOAD_ERROR');
+                    expect(actions[1].type).toBe('SHOW_NOTIFICATION');
+                    done();
+                } catch (ex) {
+                    done(ex);
+                }
             }
         });
     });
@@ -173,25 +181,33 @@ describe('Test locale related actions', () => {
     });
 
     it('loads an existing broken translation file', (done) => {
+        const actions = [];
         loadLocale('base/web/client/test-resources', 'it-IT-broken')((e) => {
-            try {
-                expect(e).toExist();
-                expect(e.type).toBe('LOCALE_LOAD_ERROR');
-                done();
-            } catch (ex) {
-                done(ex);
+            actions.push(e);
+            if (actions.length === 2) {
+                try {
+                    expect(actions[0].type).toBe('LOCALE_LOAD_ERROR');
+                    expect(actions[1].type).toBe('CHANGE_LOCALE');
+                    done();
+                } catch (ex) {
+                    done(ex);
+                }
             }
         });
     });
 
     it('loads an existing broken translation file', (done) => {
+        const actions = [];
         loadLocale('base/web/client/test-resources', 'nl-NL-broken')((e) => {
-            try {
-                expect(e).toExist();
-                expect(e.type).toBe('LOCALE_LOAD_ERROR');
-                done();
-            } catch (ex) {
-                done(ex);
+            actions.push(e);
+            if (actions.length === 2) {
+                try {
+                    expect(actions[0].type).toBe('LOCALE_LOAD_ERROR');
+                    expect(actions[1].type).toBe('CHANGE_LOCALE');
+                    done();
+                } catch (ex) {
+                    done(ex);
+                }
             }
         });
     });

@@ -105,7 +105,6 @@ describe('identify API', () => {
                 n => {
                     expect(n.data.indexOf("<html") >= 0).toBeTruthy();
                     expect(n.features).toBeFalsy();
-                    done();
                 },
                 error => done(error),
                 () => done()
@@ -134,7 +133,6 @@ describe('identify API', () => {
                 n => {
                     expect(n.data.features).toBeTruthy();
                     expect(n.features).toBeTruthy(); // data is present, anyway, even if attachJSON missing
-                    done();
                 },
                 error => done(error),
                 () => done()

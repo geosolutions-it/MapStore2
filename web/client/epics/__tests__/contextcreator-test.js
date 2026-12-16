@@ -1039,7 +1039,6 @@ describe('contextcreator epics', () => {
             expect(actions[3].type).toBe(LOAD_FINISHED);
             expect(actions[4].type).toBe(MAP_VIEWER_LOADED);
             expect(actions[4].status).toBe(false);
-            done();
         };
         testEpic(importContextEpic, 5, onContextImport([jsonFile]), epicResult, {
             contextcreator: {
@@ -1076,7 +1075,6 @@ describe('contextcreator epics', () => {
             expect(actions[3].type).toBe(LOAD_FINISHED);
             expect(actions[4].type).toBe(MAP_VIEWER_LOADED);
             expect(actions[4].status).toBe(false);
-            done();
         };
         testEpic(importContextEpic, 5, onContextImport([jsonFile]), epicResult, {
             contextcreator: {
@@ -1098,7 +1096,6 @@ describe('contextcreator epics', () => {
             expect(actions[0].type).toBe(SHOW_NOTIFICATION);
             expect(actions[0].level).toBe('error');
             expect(typeof(actions[0].title) === 'string').toBeTruthy();
-            done();
         };
         testEpic(importContextEpic, 1, startActions, epicResult, {}, done);
     });

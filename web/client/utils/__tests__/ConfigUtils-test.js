@@ -8,6 +8,9 @@
 import expect from 'expect';
 
 import ConfigUtils from '../ConfigUtils';
+import axios from 'axios';
+import MockAdapter from 'axios-mock-adapter';
+import localConfig from '../../test-resources/localConfig.json';
 var lconfig = {};
 var testMap = {
     "defaultSourceType": "gxp_wmssource",
@@ -280,18 +283,43 @@ describe('ConfigUtils', () => {
         expect(retval).toBe(null);
     });
 
-    it('loadConfiguration', (done) => {
-        var retval = ConfigUtils.loadConfiguration();
-        expect(retval).toExist();
-        done();
-    });
+    describe('loadConfiguration of a configuration file', () => {
+        let mockAxios;
+        beforeEach(() => {
+            mockAxios = new MockAdapter(axios);
+            mockAxios.onGet("localConfig.json").reply(200, localConfig);
+            mockAxios.onGet("missingLocalConfig.json").reply(404);
+        });
+        afterEach(() => {
+            mockAxios.restore();
+        });
+        it('loadConfiguration', () => {
+            ConfigUtils.setLocalConfigurationFile("localConfig.json");
+            return ConfigUtils.loadConfiguration().then((retval) => {
+                expect(retval.initialState.defaultState.test).toBe("test");
+            });
+        });
 
-    it("loadConfiguration returns a copied config", done => {
-        var retval = ConfigUtils.loadConfiguration();
-        expect(retval).toExist();
-        retval.newProperty = 'newValue';
-        expect(ConfigUtils.getDefaults().newProperty).toNotExist();
-        done();
+        it("loadConfiguration returns a copied config", () => {
+            ConfigUtils.setLocalConfigurationFile("localConfig.json");
+            return ConfigUtils.loadConfiguration().then((retval) => {
+                expect(retval).toExist();
+                retval.newProperty = 'newValue';
+                expect(ConfigUtils.getDefaults().newProperty).toNotExist();
+            });
+        });
+
+        it("loadConfiguration fails when the configuration file is missing", () => {
+            ConfigUtils.setLocalConfigurationFile("missingLocalConfig.json");
+            return ConfigUtils.loadConfiguration().then(
+                () => {
+                    throw new Error("loadConfiguration should fail");
+                },
+                (e) => {
+                    expect(e.message).toBe("local configuration file is broken");
+                }
+            );
+        });
     });
 
     it("loadConfiguration returns a copied config as a promise", done => {
@@ -301,7 +329,7 @@ describe('ConfigUtils', () => {
             retval.newProperty = "newValue";
             expect(ConfigUtils.getDefaults().newProperty).toNotExist();
             done();
-        });
+        }).catch(done);
     });
 
     it("loadConfiguration supports patch files", done => {
@@ -310,7 +338,7 @@ describe('ConfigUtils', () => {
             expect(retval.initialState.defaultState).toExist();
             expect(retval.initialState.defaultState.mobile).toBeFalsy();
             done();
-        });
+        }).catch(done);
     });
 
     it("getDefaults returns a copied config", done => {

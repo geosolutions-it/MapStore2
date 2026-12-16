@@ -1414,6 +1414,11 @@ describe('Leaflet layer', () => {
 
     });
 
+    // markers and paths of a layer, including the ones nested in the groups created for multi geometries
+    const getLeafLayers = (leafletLayer) => leafletLayer.getLayers
+        ? leafletLayer.getLayers().reduce((acc, child) => [...acc, ...getLeafLayers(child)], [])
+        : [leafletLayer];
+
     it('creates a vector layer with opacity for leaflet map', (done) => {
         const opacity = 0.45;
         var options = {
@@ -1517,10 +1522,14 @@ describe('Leaflet layer', () => {
                     msId={feature.id}
                     featuresCrs={ 'EPSG:4326' }
                 />)}</LeafLetLayer>, document.getElementById("container"));
-        layer.layer.on('layeradd', function(newLayer) {
-            expect(newLayer.layer.options.opacity).toEqual(opacity);
-            done();
-        });
+        waitFor(() => {
+            expect(layer.layer.getLayers().length).toBe(options.features.length);
+            const featureLayers = getLeafLayers(layer.layer);
+            expect(featureLayers.length).toBe(11);
+            featureLayers.forEach((featureLayer) => {
+                expect(featureLayer.options.opacity).toEqual(opacity);
+            });
+        }).then(() => done()).catch(done);
     });
 
     it('creates a vector layer with zero opacity for leaflet map', (done) => {
@@ -1633,10 +1642,14 @@ describe('Leaflet layer', () => {
                     msId={feature.id}
                     featuresCrs={ 'EPSG:4326' }
                 />)}</LeafLetLayer>, document.getElementById("container"));
-        layer.layer.on('layeradd', function(newLayer) {
-            expect(newLayer.layer.options.opacity).toEqual(opacity);
-            done();
-        });
+        waitFor(() => {
+            expect(layer.layer.getLayers().length).toBe(options.features.length);
+            const featureLayers = getLeafLayers(layer.layer);
+            expect(featureLayers.length).toBe(11);
+            featureLayers.forEach((featureLayer) => {
+                expect(featureLayer.options.opacity).toEqual(opacity);
+            });
+        }).then(() => done()).catch(done);
     });
     // ******************************
     // WFS

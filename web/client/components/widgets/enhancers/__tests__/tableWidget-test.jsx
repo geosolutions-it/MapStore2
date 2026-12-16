@@ -14,6 +14,7 @@ import {Provider} from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 
 import tableWidget from '../tableWidget';
+import { zoomToExtent } from '../../../../actions/map';
 
 const mockStore = configureMockStore();
 
@@ -38,15 +39,17 @@ describe('widgets tableWidget enhancer', () => {
             expect(props.gridEvents.onColumnResize).toExist();
 
             props.gridEvents.onAddFilter(someFilter);
-            done();
         }));
-        ReactDOM.render( <Provider store={store}><Sink updateProperty={(path, filter) => {
+        ReactDOM.render( <Provider store={store}><Sink id="widget-id" updateProperty={(id, path, filter) => {
+            expect(id).toBe("widget-id");
             expect(path).toBe("quickFilters.state");
             expect(filter).toBe(someFilter);
+            done();
         }}/></Provider>, document.getElementById("container"));
     });
 
     it('tableWidget with gridTools including zoom icon for dashboard viewer [enable zoom in config]', (done) => {
+        const updates = [];
         const Sink = tableWidget(createSink( props => {
             expect(props).toExist();
             expect(props.gridTools.length).toEqual(1);
@@ -54,15 +57,17 @@ describe('widgets tableWidget enhancer', () => {
                 {
                     bbox: [-10, 0, 0, -10]
                 }, {}, "", { crs: "", maxZoom: null }
-            );
-            done();
+            ).then(() => {
+                expect(updates).toEqual([["123456", "dependencies.extentObj", {
+                    extent: [-10, 0, 0, -10],
+                    crs: "EPSG:4326",
+                    maxZoom: null
+                }]]);
+                done();
+            }).catch(done);
         }));
-        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget ={"true"} id="123456" mapSync={"true"} widgetType={"table"} isDashboardWidget updateProperty={(id, path, value) => {
-            expect(path).toBe("dependencies.extentObj");
-            expect(id).toBe("123456");
-            expect(value).toEqual({
-                bbox: [-10, 0, 0, -10]
-            }, { crs: "EPSG:4326", maxZoom: null });
+        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget ={"true"} id="123456" mapSync={"true"} widgetType={"table"} isDashboardWidget updateProperty={(...args) => {
+            updates.push(args);
         }}/></Provider>, document.getElementById("container"));
         const container = document.getElementById('container');
         expect(container).toExist();
@@ -108,25 +113,28 @@ describe('widgets tableWidget enhancer', () => {
                 widgetType: 'map', id: "notConnectedMapID"
             }
         ];
+        const updates = [];
         const Sink = tableWidget(createSink( props => {
             expect(props).toExist();
             expect(props.gridTools.length).toEqual(1);
+            expect(props.widgets.length).toEqual(4);
+            let mapWidgetsConnectedWithTbl = props.widgets.filter(i=>i.widgetType === 'map' && i?.dependenciesMap && i?.dependenciesMap?.mapSync?.includes(props.id) && i.mapSync) || [];
+            expect(mapWidgetsConnectedWithTbl.length).toEqual(2);
             props.gridTools[0].events.onClick(
                 {
                     bbox: [-10, 0, 0, -10]
                 }, {}, "", { crs: "", maxZoom: null }
-            );
-            expect(props.widgets.length).toEqual(4);
-            let mapWidgetsConnectedWithTbl = props.widgets.filter(i=>i.widgetType === 'map' && i?.dependenciesMap && i?.dependenciesMap?.mapSync?.includes(props.id) && i.mapSync) || [];
-            expect(mapWidgetsConnectedWithTbl.length).toEqual(2);
-            done();
+            ).then(() => {
+                expect(updates).toEqual([["123456", "dependencies.extentObj", {
+                    extent: [-10, 0, 0, -10],
+                    crs: "EPSG:4326",
+                    maxZoom: null
+                }]]);
+                done();
+            }).catch(done);
         }));
-        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget={"true"} widgets={widgets} id="123456" mapSync={"true"} widgetType={"table"} isDashboardWidget updateProperty={(id, path, value) => {
-            expect(path).toBe("dependencies.extentObj");
-            expect(id).toBe("123456");
-            expect(value).toEqual({
-                bbox: [-10, 0, 0, -10]
-            }, { crs: "EPSG:4326", maxZoom: null });
+        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget={"true"} widgets={widgets} id="123456" mapSync={"true"} widgetType={"table"} isDashboardWidget updateProperty={(...args) => {
+            updates.push(args);
         }}/></Provider>, document.getElementById("container"));
         const container = document.getElementById('container');
         expect(container).toExist();
@@ -154,6 +162,7 @@ describe('widgets tableWidget enhancer', () => {
 
     });
     it('tableWidget with gridTools including zoom icon for mapViewer [enable zoom in config]', (done) => {
+        const updates = [];
         const Sink = tableWidget(createSink( props => {
             expect(props).toExist();
             expect(props.gridTools.length).toEqual(1);
@@ -161,15 +170,14 @@ describe('widgets tableWidget enhancer', () => {
                 {
                     bbox: [-10, 0, 0, -10]
                 }, {}, "", { crs: "", maxZoom: null }
-            );
-            done();
+            ).then(() => {
+                expect(updates).toEqual([]);
+                expect(store.getActions()).toEqual([zoomToExtent([-10, 0, 0, -10], "EPSG:4326", null)]);
+                done();
+            }).catch(done);
         }));
-        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget={"true"} id="123456" widgetType={"table"} updateProperty={(id, path, value) => {
-            expect(path).toBe("dependencies.extentObj");
-            expect(id).toBe("123456");
-            expect(value).toEqual({
-                bbox: [-10, 0, 0, -10]
-            }, { crs: "EPSG:4326", maxZoom: null });
+        ReactDOM.render( <Provider store={store}><Sink enableZoomInTblWidget={"true"} id="123456" widgetType={"table"} updateProperty={(...args) => {
+            updates.push(args);
         }} /></Provider>, document.getElementById("container"));
         const container = document.getElementById('container');
         expect(container).toExist();

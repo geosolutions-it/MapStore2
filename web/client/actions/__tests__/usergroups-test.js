@@ -228,21 +228,23 @@ describe('Test correctness of the usergroups actions', () => {
         expect(confirm.status).toBe("confirm");
         const retFun = deleteGroup(1, "delete");
         expect(retFun).toExist();
-        let count = 0;
+        const actions = [];
         retFun((action) => {
-            if (action.type) {
-                expect(action.type).toBe(DELETEGROUP);
-            }
-            count++;
-            if (count === 2) {
-                expect(action.status).toExist();
-                expect(action.status).toBe(STATUS_DELETED);
-                expect(action.id).toBe(1);
-                done();
-            }
-            if (count === 3) {
-                // the third call is for update list
-                done();
+            actions.push(action);
+            if (actions.length === 3) {
+                try {
+                    expect(actions[0].type).toBe(DELETEGROUP);
+                    expect(actions[0].status).toBe("deleting");
+                    expect(actions[1].type).toBe(DELETEGROUP);
+                    expect(actions[1].status).toBe(STATUS_DELETED);
+                    expect(actions[1].id).toBe(1);
+                    // the third call is for update list
+                    expect(actions[2].type).toBe(SEARCH_USER_GROUPS);
+                    expect(actions[2].refresh).toBe(true);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
             }
         });
     });
