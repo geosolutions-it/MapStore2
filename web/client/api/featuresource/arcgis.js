@@ -7,7 +7,7 @@
  */
 
 import Rx from 'rxjs';
-import { intersection, isNil, trimEnd, uniq, uniqBy } from 'lodash';
+import { intersection, isEmpty, isNil, trimEnd, uniq, uniqBy } from 'lodash';
 
 import { getFeatureLayerSchema, queryFeatureLayer } from '../ArcGIS';
 import { describeFeatureTypeToInfo } from '../../utils/FeatureTypeUtils';
@@ -150,6 +150,32 @@ export const getFilterIdentifiers = (layer, queries) => {
             ? idsOf(responses[0])
             : intersection(...responses.map(idsOf)));
     return Promise.all(queries.map(identifiersOf)).then(unionIds);
+};
+
+/**
+ * Query parameters a renderer adds to its requests, filter geometries resolved into identifiers
+ * @param {object} layer the layer
+ * @param {object} filter the filter object
+ * @returns {object} promise of the parameters, empty when nothing is filtered
+ */
+export const getFilterRequestParams = (layer, filter) => {
+    if (isEmpty(filter)) {
+        return Promise.resolve({});
+    }
+    return schemaOf(layer).then((schema) => {
+        const queries = toQueryParams(filter, esriFieldsToFilterTypes(schema?.fields));
+        const [first] = queries;
+        if (!needsIdentifiers(queries) && !first.geometry) {
+            return first.where && first.where !== '1=1' ? { where: first.where } : {};
+        }
+        return getFilterIdentifiers(layer, queries).then((objectIds) => {
+            if (objectIds.length > MAX_FILTER_IDS) {
+                unsupportedFilter(`The filter matches more than ${MAX_FILTER_IDS} features, which this service cannot be queried for at once`);
+            }
+            // an empty match is not an absent filter, the renderer has to draw nothing
+            return objectIds.length ? { objectIds: objectIds.join(',') } : { where: '1=0' };
+        });
+    });
 };
 
 /**

@@ -2236,6 +2236,71 @@ describe('Cesium layer', () => {
             .catch(done);
     });
 
+    it('applies the attribute table filter to an arcgis feature layer', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const options = {
+            id: 'arcgis-feature-filter',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'a', type: 'string', groupId: 1 }]
+            }
+        };
+        ReactDOM.render(
+            <CesiumLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(mockAxios.history.get.some(({ url, params }) =>
+            url.includes('/0/query') && `${params?.where}`.indexOf('UPPER(NAME) LIKE UPPER') !== -1
+        )).toBe(true))
+            .then(() => done())
+            .catch(done);
+    });
+    it('rebuilds an arcgis feature layer when the synced filter changes', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const filterOn = (value) => ({
+            groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+            filterFields: [{ attribute: 'NAME', operator: 'ilike', value, type: 'string', groupId: 1 }]
+        });
+        const options = {
+            id: 'arcgis-feature-filter-change',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter-change/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: filterOn('a')
+        };
+        const component = ReactDOM.render(
+            <CesiumLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(mockAxios.history.get.some(({ url }) => url.includes('/0/query'))).toBe(true))
+            .then(() => {
+                const originalLayer = component.layer;
+                ReactDOM.render(
+                    <CesiumLayer type={options.type}
+                        options={{ ...options, filterObj: filterOn('b') }} map={map}/>, document.getElementById("container"));
+                return waitFor(() => expect(component.layer).toNotBe(originalLayer));
+            })
+            .then(() => done())
+            .catch(done);
+    });
+
     it('ensure proxy usage in Model layer', (done) => {
 
         const options = {

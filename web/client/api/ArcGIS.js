@@ -330,15 +330,24 @@ export const fetchFeatureLayerCollection = (url, name, opts = {}) => {
     const allFeatures = [];
     const seenIds = new Set();
     const fetchPage = (offset) => {
-        return axios.get(queryUrl, {
-            params: {
-                ...baseParams,
-                resultOffset: offset,
-                resultRecordCount: recordCount
-            },
-            _msAuthSourceId: opts.authSourceId
-        }).then((response) => {
+        const params = {
+            ...baseParams,
+            resultOffset: offset,
+            resultRecordCount: recordCount
+        };
+        // an identifier list outgrows a query string
+        const request = params.objectIds
+            ? axios.post(queryUrl, new URLSearchParams(params).toString(), {
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                _msAuthSourceId: opts.authSourceId
+            })
+            : axios.get(queryUrl, { params, _msAuthSourceId: opts.authSourceId });
+        return request.then((response) => {
             const data = response?.data;
+            // the service reports errors as a 200 response with an error body
+            if (data?.error) {
+                throw new Error(data.error.message || 'ArcGIS query failed');
+            }
             const pageFeatures = data?.features || [];
             const newFeatures = pageFeatures.filter((f) => {
                 const id = f.id ?? f.properties?.OBJECTID;
@@ -359,7 +368,13 @@ export const fetchFeatureLayerCollection = (url, name, opts = {}) => {
                 ? allFeatures.slice(0, opts.maxFeatures)
                 : allFeatures;
             return { type: 'FeatureCollection', features };
-        }).catch(() => ({ type: 'FeatureCollection', features: allFeatures }));
+        }).catch((error) => {
+            // a later page failing still hands back what was fetched
+            if (offset === 0) {
+                throw error;
+            }
+            return { type: 'FeatureCollection', features: allFeatures };
+        });
     };
     return fetchPage(0);
 };
@@ -395,6 +410,9 @@ export const queryFeatureLayerForClassification = (layer, opts = {}) => {
             delete _classificationCache[cacheKey];
         }
         return collection;
+    }).catch(() => {
+        delete _classificationCache[cacheKey];
+        return { type: 'FeatureCollection', features: [] };
     });
     _classificationCache[cacheKey] = request;
     return request;
