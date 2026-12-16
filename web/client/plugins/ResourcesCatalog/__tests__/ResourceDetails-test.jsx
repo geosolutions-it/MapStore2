@@ -139,6 +139,7 @@ describe('ResourceDetailsPlugin integration and behavior', () => {
         ReactDOM.render(<BrandNavbarComponent items={[navbarConfig]} />, document.getElementById('container'));
         const iconEl = document.querySelector('#ms-brand-navbar .glyphicon-details');
         expect(iconEl).toBeTruthy();
+        expect(document.querySelector('#ms-brand-navbar').textContent).toContain('Test Map');
 
         Simulate.click(iconEl.closest('button'));
         expect(store.getState().resources?.showDetails).toBe(true);

@@ -10,6 +10,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { connect } from 'react-redux';
 import { createStructuredSelector } from 'reselect';
 import isEmpty from 'lodash/isEmpty';
+import { Glyphicon } from 'react-bootstrap';
 
 import { createPlugin } from '../../utils/PluginsUtils';
 import resourcesReducer from './reducers/resources';
@@ -42,9 +43,16 @@ import { withResizeDetector } from 'react-resize-detector';
 import { requestResource, facets } from '../../api/ResourcesCatalog';
 import PendingStatePrompt from './containers/PendingStatePrompt';
 import ResourceDetailsComponent from './containers/ResourceDetails';
+import Button from '../../components/layout/Button';
 import { parseResourceProperties } from '../../utils/GeostoreUtils';
+import { getResourceInfo } from '../../utils/ResourcesUtils';
+import Text from '../../components/layout/Text';
+import FlexBox from '../../components/layout/FlexBox';
+import tooltip from '../../components/misc/enhancers/tooltip';
 import useComputedPendingChanges from './hooks/useComputedPendingChanges';
 import { DEFAULT_TABS, mergeConfig } from './utils/ResourceDetailsUtils';
+
+const ButtonWithTooltip = tooltip(Button);
 
 const tabComponents = {
     permissions: ResourcePermissions,
@@ -301,7 +309,8 @@ function DetailsButton({
     onShow,
     show,
     component,
-    menuItem
+    menuItem,
+    isSidebar
 }) {
 
     if (!resourceType) {
@@ -319,17 +328,39 @@ function DetailsButton({
         }
         onShow(true);
     };
-    const Component = component;
+    if (isSidebar) {
+        const Component = component;
+        return (
+            <Component
+                active={show}
+                onClick={handleClick}
+                glyph="details"
+                labelId="resourcesCatalog.viewResourceProperties"
+                menuItem={menuItem}
+            />
+        );
+    }
+    const { title } = getResourceInfo(resource || selectedResource);
     return (
-        <Component
-            active={show}
-            onClick={handleClick}
-            glyph="details"
-            labelId="resourcesCatalog.viewResourceProperties"
-            menuItem={menuItem}
-        />
+        <FlexBox component="li" centerChildrenVertically>
+            <ButtonWithTooltip
+                active={show}
+                square
+                tooltipId="resourcesCatalog.viewResourceProperties"
+                tooltipPosition="bottom"
+                onClick={handleClick}
+                borderTransparent
+            >
+                <Glyphicon glyph="details" />
+            </ButtonWithTooltip>
+            <Text ellipsis>
+                {title}
+            </Text>
+        </FlexBox>
     );
 }
+
+const ConnectedDetailsButton = resourceDetailsConnect(DetailsButton);
 
 export default createPlugin('ResourceDetails', {
     component: resourceDetailsConnect(withResizeDetector(ResourceDetails)),
@@ -337,14 +368,14 @@ export default createPlugin('ResourceDetails', {
         BrandNavbar: {
             priority: 2,
             target: 'left-menu',
-            Component: resourceDetailsConnect(DetailsButton),
+            Component: ConnectedDetailsButton,
             doNotHide: true,
             position: 5
         },
         SidebarMenu: {
             priority: 1,
             position: 32,
-            tool: resourceDetailsConnect(DetailsButton),
+            tool: (props) => <ConnectedDetailsButton {...props} isSidebar />,
             doNotHide: true
         },
         ResourcesGrid: {
