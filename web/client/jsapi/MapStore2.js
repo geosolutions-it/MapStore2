@@ -13,15 +13,21 @@ import { connect } from 'react-redux';
 import { configureMap, MAP_CONFIG_LOADED } from '../actions/config';
 import { logout, refreshSuccess, updateRequestsRules } from '../actions/security';
 import { loadVersion } from '../actions/version';
-import { loadRequestsRulesFromConfigEpic, refreshLayersOnRulesUpdateEpic } from '../epics/security';
-import { updateActiveDockEpic, updateMapLayoutEpic } from '../epics/maplayout';
 import StandardApp from '../components/app/StandardApp';
+import StandardContainerComponent from '../components/app/StandardContainer';
 import withExtensions from '../components/app/withExtensions';
 import defaultConfig from '../configs/config.json';
 import defaultLocalConfig from '../configs/localConfig.json';
-import { versionSelector } from '../selectors/version';
+import Embedded from '../containers/Embedded';
+import { updateActiveDockEpic, updateMapLayoutEpic } from '../epics/maplayout';
+import { loadRequestsRulesFromConfigEpic, refreshLayersOnRulesUpdateEpic } from '../epics/security';
+import maplayout from '../reducers/maplayout';
+import security from '../reducers/security';
+import version from '../reducers/version';
 import { loadAfterThemeSelector } from '../selectors/config';
+import { versionSelector } from '../selectors/version';
 import { standardEpics, standardReducers, standardRootReducerFunc } from '../stores/defaultOptions';
+import StandardStore from '../stores/StandardStore';
 import ConfigUtils from '../utils/ConfigUtils';
 import { REG_GEOSERVER_RULE, setRegGeoserverRule } from '../utils/LayersUtils';
 import { normalizeName } from '../utils/PluginsUtils';
@@ -109,6 +115,7 @@ const MapStore2 = {
      * @param {boolean|string} [options.loadVersion] opt-in version fetch (boolean or URL string)
      * @param {object} [plugins] internal plugins definition bound by entry point
      * @param {object} [component] optional page component (defaults to MapStore2 Embedded page)
+     * @param {object} [defaults] internal bundle-resolved default paths (`basePath`, `themePath`, `translationsPath`, `versionUrl`)
      * @returns {object} instance handle (`ready`, `getState`, `triggerAction`, `onAction`, `offAction`, `onStateChange`, `offStateChange`, `setSecurityToken`, `setRequestsConfigurationRules`, `destroy`)
      * @example
      * const instance = MapStore2.create('container', {
@@ -120,7 +127,7 @@ const MapStore2 = {
      * });
      * instance.ready.then(() => instance.triggerAction({ type: 'ZOOM_TO_EXTENT', extent, crs: 'EPSG:4326' }));
      */
-    create(container, options = {}, plugins, component) {
+    create(container, options = {}, plugins, component, defaults = {}) {
         if (activeInstance) {
             throw new Error('A MapStore2 instance is already active. Call destroy() before creating another.');
         }
@@ -163,8 +170,8 @@ const MapStore2 = {
         if (hasExtensions) {
             prevConfigProps.translationsPath = ConfigUtils.getConfigProp('translationsPath');
         }
-        if (!appLocalConfig.translationsPath && options._defaultTranslationsPath) {
-            setTrackedConfigProp('translationsPath', options._defaultTranslationsPath);
+        if (!appLocalConfig.translationsPath && defaults.translationsPath) {
+            setTrackedConfigProp('translationsPath', defaults.translationsPath);
         }
         Object.keys(appLocalConfig).forEach((key) => {
             if (appLocalConfig[key] !== undefined) {
@@ -175,24 +182,23 @@ const MapStore2 = {
         const targetPlugins = resolvePluginLists(rawPlugins || defaultPlugins);
         const printingEnabled = hasPluginNamed(targetPlugins, 'Print');
 
-        const embedded = require('../containers/Embedded').default;
         const StandardContainer = connect((state) => ({
             locale: state.locale || {},
             componentConfig: {
-                component: component || embedded,
+                component: component || Embedded,
                 config: { pluginsConfig: targetPlugins }
             },
             version: versionSelector(state) || 'no-version',
             loadAfterTheme: loadAfterThemeSelector(state)
-        }))(require('../components/app/StandardContainer').default);
+        }))(StandardContainerComponent);
 
         // Partially apply store options. StandardApp invokes appStore(pluginsReducers, storeOpts)
-        const appStore = require('../stores/StandardStore').default.bind(null, {
+        const appStore = StandardStore.bind(null, {
             initialState: EMBEDDED_INITIAL_STATE,
             appReducers: {
-                security: require('../reducers/security').default,
-                version: require('../reducers/version').default,
-                maplayout: require('../reducers/maplayout').default,
+                security,
+                version,
+                maplayout,
                 ...standardReducers
             },
             appEpics: {
@@ -209,7 +215,7 @@ const MapStore2 = {
             ...(options.securityToken ? [refreshSuccess.bind(null, { access_token: options.securityToken })] : []),
             ...resourceHandler.getInitialActions(options),
             ...(options.loadVersion
-                ? [loadVersion.bind(null, typeof options.loadVersion === 'string' ? options.loadVersion : options._defaultVersionUrl)]
+                ? [loadVersion.bind(null, typeof options.loadVersion === 'string' ? options.loadVersion : defaults.versionUrl)]
                 : [])
         ];
 
@@ -227,7 +233,7 @@ const MapStore2 = {
             : (domElement.id ? '#' + domElement.id : '');
         const themeCfg = {
             ...(containerSelector ? { prefixContainer: containerSelector } : {}),
-            ...(options._defaultThemePath ? { path: options._defaultThemePath } : {})
+            ...(defaults.themePath ? { path: defaults.themePath } : {})
         };
 
         // Only wrap with withExtensions when options.extensions is provided
@@ -256,7 +262,7 @@ const MapStore2 = {
                     initialActions={initialActions}
                     appComponent={StandardContainer}
                     extensions={options.extensions}
-                    extensionsFolder={options._defaultBasePath}
+                    extensionsFolder={defaults.basePath}
                     enableExtensions={hasExtensions}
                     storeOpts={{ notify: true, noRouter: true }}
                     onStoreInit={onStoreInit}
@@ -304,5 +310,4 @@ const MapStore2 = {
     }
 };
 
-export { createApiBridge };
 export default MapStore2;

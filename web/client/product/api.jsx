@@ -42,15 +42,15 @@ const basePrefix = scriptPath === 'dist' ? '' : `${scriptPath.replace(/\/dist$/,
 const api = {
     create: (container, opts = {}, component) => MapStore2.create(
         container,
-        {
-            ...opts,
-            _defaultBasePath: basePrefix,
-            _defaultThemePath: scriptPath + '/themes',
-            _defaultTranslationsPath: basePrefix + 'translations',
-            _defaultVersionUrl: basePrefix + 'version.txt'
-        },
+        opts,
         pluginsDefinition,
-        component
+        component,
+        {
+            basePath: basePrefix,
+            themePath: scriptPath + '/themes',
+            translationsPath: basePrefix + 'translations',
+            versionUrl: basePrefix + 'version.txt'
+        }
     )
 };
 

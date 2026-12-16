@@ -68,13 +68,15 @@ describe('product api entrypoint', () => {
         api.create('container', { loadVersion: true });
 
         expect(createSpy).toHaveBeenCalled();
-        const [container, opts, pluginsDef] = createSpy.calls[0].arguments;
+        const [container, opts, pluginsDef, component, defaults] = createSpy.calls[0].arguments;
         expect(container).toBe('container');
-        expect(opts._defaultBasePath).toBe('https://cdn.example.com/mapstore/');
-        expect(opts._defaultThemePath).toBe('https://cdn.example.com/mapstore/dist/themes');
-        expect(opts._defaultTranslationsPath).toBe('https://cdn.example.com/mapstore/translations');
-        expect(opts._defaultVersionUrl).toBe('https://cdn.example.com/mapstore/version.txt');
         expect(opts.loadVersion).toBe(true);
+        expect(opts._defaultBasePath).toNotExist();
+        expect(component).toNotExist();
+        expect(defaults.basePath).toBe('https://cdn.example.com/mapstore/');
+        expect(defaults.themePath).toBe('https://cdn.example.com/mapstore/dist/themes');
+        expect(defaults.translationsPath).toBe('https://cdn.example.com/mapstore/translations');
+        expect(defaults.versionUrl).toBe('https://cdn.example.com/mapstore/version.txt');
         expect(pluginsDef && pluginsDef.plugins).toExist();
     });
 });

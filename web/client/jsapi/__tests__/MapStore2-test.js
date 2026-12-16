@@ -17,7 +17,8 @@ import { CHANGE_BROWSER_PROPERTIES } from '../../actions/browser';
 import { MAP_CONFIG_LOADED } from '../../actions/config';
 import { LOCAL_CONFIG_LOADED } from '../../actions/localConfig';
 import { LOAD_REQUESTS_RULES, REFRESH_SUCCESS, UPDATE_REQUESTS_RULES, loginSuccess } from '../../actions/security';
-import MapStore2, { createApiBridge } from '../MapStore2';
+import MapStore2 from '../MapStore2';
+import { createApiBridge } from '../createApiBridge';
 
 const baseResourceConfig = {
     version: 2,
