@@ -581,6 +581,13 @@
       "dependencies": ["SidebarMenu"]
     },
     {
+      "name": "TimeSeries",
+      "glyph": "chart",
+      "title": "plugins.TimeSeries.title",
+      "description": "plugins.TimeSeries.description",
+      "dependencies": ["SidebarMenu"]
+    },
+    {
       "name": "BrandNavbar",
       "title": "plugins.BrandNavbar.title",
       "description": "plugins.BrandNavbar.description",
