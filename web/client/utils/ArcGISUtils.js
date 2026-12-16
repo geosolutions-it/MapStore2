@@ -237,69 +237,85 @@ export const esriLayerToFeatureType = (metadata = {}, typeName, geometryProperty
     };
 };
 
-const quote = (value) => `'${`${value}`.replace(/'/g, "''")}'`;
-
-const pad = (value) => `${value}`.padStart(2, '0');
-
-// SQL-92 literal, in the UTC the service stores its dates in
-const dateLiteral = (value) => {
-    const date = value instanceof Date ? value : new Date(value);
-    if (isNaN(date.getTime())) {
-        return null;
-    }
-    const day = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-    const time = `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
-    return `DATE '${day} ${time}'`;
-};
-
-// the comparison operators reach the grid only through the picker, hidden for this source
-const fieldCondition = ({ attribute, value, type } = {}) => {
-    if (!attribute) {
-        return null;
-    }
-    if (type === 'date' || type === 'date-time' || type === 'time') {
-        const date = dateLiteral(value?.startDate);
-        return date ? `${attribute} = ${date}` : null;
-    }
-    if (value === undefined || value === null || value === '') {
-        return null;
-    }
-    if (type === 'number' || type === 'int' || type === 'integer') {
-        const number = parseFloat(value);
-        return isNaN(number) ? null : `${attribute} = ${number}`;
-    }
-    return `UPPER(${attribute}) LIKE UPPER(${quote(`%${value}%`)})`;
-};
-
-const joinConditions = (conditions, logic) => {
-    const parts = conditions.filter(Boolean);
-    if (!parts.length) {
-        return null;
-    }
-    if (parts.length === 1) {
-        return parts[0];
-    }
-    return `(${parts.join(` ${logic === 'OR' ? 'OR' : 'AND'} `)})`;
+const FILTER_TYPES = {
+    'xsd:int': 'number',
+    'xsd:long': 'number',
+    'xsd:double': 'number',
+    'xsd:date': 'date',
+    'xsd:date-time': 'date',
+    'xsd:time': 'date'
 };
 
 /**
- * Translate the basic column filters of a filter object into an ArcGIS `where` clause,
- * ignoring the spatial and advanced ones
- * @param {object} [filterObj={}] the filter object, with `filterFields` and `groupFields`
- * @return {string} the `where` clause, `1=1` when nothing is filtered
+ * Types the filter literals of a FeatureServer layer are rendered against
+ * @param {object[]} [fields=[]] ESRI fields metadata
+ * @return {object} `{attributeName: 'number'|'string'|'date'}`
  */
-export const filterToWhere = (filterObj = {}) => {
-    const { filterFields = [], groupFields = [] } = filterObj || {};
-    if (!filterFields.length) {
-        return '1=1';
+export const esriFieldsToFilterTypes = (fields = []) => (fields || []).reduce((acc, field) => {
+    const type = esriFieldTypeToXsd(field?.type);
+    if (!field?.name || !type) {
+        return acc;
     }
-    const groups = filterFields.reduce((acc, field) => {
-        const groupId = field?.groupId ?? 1;
-        return { ...acc, [groupId]: [...(acc[groupId] || []), fieldCondition(field)] };
-    }, {});
-    const conditions = Object.keys(groups).map((groupId) => {
-        const group = groupFields.find((g) => `${g?.id}` === `${groupId}`);
-        return joinConditions(groups[groupId], group?.logic);
-    });
-    return joinConditions(conditions, 'AND') || '1=1';
+    return { ...acc, [field.name]: FILTER_TYPES[type] ?? 'string' };
+}, {});
+
+const GEOJSON_ESRI_GEOMETRY_TYPES = {
+    Point: 'esriGeometryPoint',
+    MultiPoint: 'esriGeometryMultipoint',
+    LineString: 'esriGeometryPolyline',
+    MultiLineString: 'esriGeometryPolyline',
+    Polygon: 'esriGeometryPolygon',
+    MultiPolygon: 'esriGeometryPolygon'
+};
+
+/**
+ * ESRI geometry type of a GeoJSON geometry
+ * @param {object} geometry GeoJSON geometry
+ * @return {string} the ESRI geometry type, undefined when it has no representation
+ */
+export const geoJSONToEsriGeometryType = (geometry) => GEOJSON_ESRI_GEOMETRY_TYPES[geometry?.type];
+
+// legacy web mercator codes a service does not know
+const WKID_ALIASES = {
+    900913: 3857,
+    102113: 3857
+};
+
+const wkid = (projection = '') => {
+    const [authority, code] = `${projection}`.split(':');
+    if (`${authority}`.toUpperCase() !== 'EPSG') {
+        return null;
+    }
+    const parsed = parseInt(code, 10);
+    return isNaN(parsed) ? null : WKID_ALIASES[parsed] ?? parsed;
+};
+
+/**
+ * Convert a GeoJSON geometry to the ESRI geometry a query request carries
+ * @param {object} geometry GeoJSON geometry, with an optional `projection`
+ * @return {object} the ESRI geometry, null when the type has no representation
+ */
+export const geoJSONToEsriGeometry = (geometry) => {
+    const { type, coordinates, projection } = geometry || {};
+    const spatialReference = wkid(projection) ? { spatialReference: { wkid: wkid(projection) } } : {};
+    if (type === 'Point') {
+        const [x, y] = coordinates || [];
+        return { x, y, ...spatialReference };
+    }
+    if (type === 'MultiPoint') {
+        return { points: coordinates, ...spatialReference };
+    }
+    if (type === 'LineString') {
+        return { paths: [coordinates], ...spatialReference };
+    }
+    if (type === 'MultiLineString') {
+        return { paths: coordinates, ...spatialReference };
+    }
+    if (type === 'Polygon') {
+        return { rings: coordinates, ...spatialReference };
+    }
+    if (type === 'MultiPolygon') {
+        return { rings: (coordinates || []).reduce((acc, polygon) => [...acc, ...polygon], []), ...spatialReference };
+    }
+    return null;
 };

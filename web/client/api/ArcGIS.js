@@ -406,35 +406,68 @@ export const queryFeatureLayerForClassification = (layer, opts = {}) => {
  * @param {string|number} name layer id within the service
  * @param {object} [opts]
  * @param {string} [opts.where] the `where` clause
+ * @param {object} [opts.geometry] ESRI geometry the features are tested against
+ * @param {string} [opts.geometryType] ESRI type of that geometry
+ * @param {string} [opts.spatialRel] ESRI spatial relation, e.g. `esriSpatialRelIntersects`
+ * @param {number} [opts.inSR] wkid of that geometry
+ * @param {number} [opts.distance] buffer around the geometry
+ * @param {string} [opts.units] unit of the distance
  * @param {string} [opts.orderByFields] the sort clause, e.g. `FIELD ASC`
  * @param {number} [opts.resultOffset] index of the first feature
  * @param {number} [opts.resultRecordCount] size of the page
+ * @param {number[]} [opts.objectIds] restrict the query to these identifiers
  * @param {boolean} [opts.returnCountOnly] ask for the count of the matches instead of the features
+ * @param {boolean} [opts.returnIdsOnly] ask for the identifiers of the matches instead of the features
  * @param {object} [opts.params] extra query params merged into the request
  * @param {string} [opts.authSourceId] security source id forwarded to axios
- * @returns {object} promise resolving with the response payload, a GeoJSON
- * FeatureCollection or `{count}` when `returnCountOnly` is set
+ * @returns {object} promise of the payload: a FeatureCollection, {count} or {objectIds}
  */
 export const queryFeatureLayer = (url, name, opts = {}) => {
-    const { where, orderByFields, resultOffset, resultRecordCount, returnCountOnly, params, authSourceId } = opts;
-    return axios.get(`${buildFeatureLayerUrl(url, name)}/query`, {
-        params: {
-            where: where || '1=1',
-            ...(returnCountOnly
-                ? { returnCountOnly: true, f: 'json' }
-                : {
-                    f: 'geojson',
-                    outFields: '*',
-                    outSR: 4326,
-                    returnGeometry: true,
-                    ...(orderByFields ? { orderByFields } : {}),
-                    ...(isNil(resultOffset) ? {} : { resultOffset }),
-                    ...(isNil(resultRecordCount) ? {} : { resultRecordCount })
-                }),
-            ...(params || {})
-        },
-        _msAuthSourceId: authSourceId
-    }).then(({ data }) => {
+    const {
+        where, geometry, geometryType, spatialRel, inSR, distance, units,
+        orderByFields, resultOffset, resultRecordCount, objectIds,
+        returnCountOnly, returnIdsOnly, params, authSourceId
+    } = opts;
+    const spatial = geometry ? {
+        geometry: JSON.stringify(geometry),
+        geometryType,
+        spatialRel: spatialRel || 'esriSpatialRelIntersects',
+        ...(isNil(inSR) ? {} : { inSR }),
+        ...(isNil(distance) ? {} : { distance, units })
+    } : {};
+    const shape = () => {
+        if (returnCountOnly) {
+            return { returnCountOnly: true, f: 'json' };
+        }
+        if (returnIdsOnly) {
+            return { returnIdsOnly: true, f: 'json' };
+        }
+        return {
+            f: 'geojson',
+            outFields: '*',
+            outSR: 4326,
+            returnGeometry: true,
+            ...(orderByFields ? { orderByFields } : {}),
+            ...(isNil(resultOffset) ? {} : { resultOffset }),
+            ...(isNil(resultRecordCount) ? {} : { resultRecordCount })
+        };
+    };
+    const body = {
+        where: where || '1=1',
+        ...spatial,
+        ...(objectIds?.length ? { objectIds: objectIds.join(',') } : {}),
+        ...shape(),
+        ...(params || {})
+    };
+    const queryUrl = `${buildFeatureLayerUrl(url, name)}/query`;
+    // ids and geometries can exceed the query string length
+    const request = objectIds?.length || geometry
+        ? axios.post(queryUrl, new URLSearchParams(body).toString(), {
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            _msAuthSourceId: authSourceId
+        })
+        : axios.get(queryUrl, { params: body, _msAuthSourceId: authSourceId });
+    return request.then(({ data }) => {
         if (data?.error) {
             throw new Error(data.error.message || 'Error from the ArcGIS Feature Service');
         }
