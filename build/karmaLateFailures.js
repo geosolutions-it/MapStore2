@@ -1,8 +1,14 @@
 /**
- * karma-mocha sends the result of a test to karma when the test ends.
- * A failure that mocha raises after that moment (an error thrown later by a callback of the test,
- * or a second call to `done`) is never sent, so karma would end the run as successful.
- * This sends each of those failures to karma as an additional failed result.
+ * Sends to karma the failures that mocha raises after the end of a test.
+ *
+ * karma-mocha sends the result of a test on the `test end` event of mocha, and on the `fail` event
+ * it only stores the error in the test. So a `fail` emitted after `test end` (an error thrown later
+ * by a callback of the test, or a second call to `done`) never reaches karma, and the run ends as successful.
+ * karma-mocha is archived and has no option for this,
+ * see https://github.com/karma-runner/karma-mocha/issues/227.
+ *
+ * This wraps the `run` method of the mocha runner, to send each of those failures to karma
+ * as an additional failed result, named after the test with the suffix "(failed after its end)".
  */
 (function(karma, Mocha) {
     const run = Mocha.Runner.prototype.run;
