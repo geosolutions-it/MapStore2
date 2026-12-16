@@ -69,6 +69,59 @@ describe('Thumbnail component', () => {
         const loadingNode = document.querySelector('.ms-loading');
         expect(loadingNode).toBeTruthy();
     });
+    it('should pass the byte limit to image optimization before validating the result', (done) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 300;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(0, 0, 300, 180);
+        ReactDOM.render(<Thumbnail
+            maxFileSize={500}
+            thumbnailOptions={{ preserveAspectRatio: true, width: 300, height: 180 }}
+            onError={error => done(new Error(JSON.stringify(error)))}
+            onUpdate={(data) => {
+                try {
+                    expect(atob(data.split(',')[1]).length < 500).toBe(true);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }}
+        />, document.getElementById('container'));
+        canvas.toBlob(blob => {
+            expect(blob.size > 500).toBe(true);
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
+            });
+        });
+    });
+    it('should keep the existing fixed-canvas behavior unless optimization is enabled', (done) => {
+        const src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQYV2NgAAIAAAUAAarVyFEAAAAASUVORK5CYII=';
+        ReactDOM.render(<Thumbnail
+            thumbnailOptions={{ width: 64, height: 32, contain: false, type: 'image/jpeg' }}
+            onUpdate={(data) => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        expect(img.naturalWidth).toBe(64);
+                        expect(img.naturalHeight).toBe(32);
+                        expect(data.startsWith('data:image/jpeg;')).toBe(true);
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
+                };
+                img.onerror = done;
+                img.src = data;
+            }}
+        />, document.getElementById('container'));
+        fetch(src).then(res => res.blob()).then(blob => {
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
+            });
+        }).catch(done);
+    });
     it('should trigger remove', (done) => {
         ReactDOM.render(<Thumbnail
             thumbnail="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQYV2NgAAIAAAUAAarVyFEAAAAASUVORK5CYII="
