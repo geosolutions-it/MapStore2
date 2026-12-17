@@ -174,7 +174,8 @@ describe('wfs feature source', () => {
         mockAxios.onGet().reply((config) => {
             expect(config.url).toContain('request=DescribeFeatureType');
             expect(config.url).toContain('typeName=poi');
-            expect(config.url).toContain('outputFormat=application/json');
+            expect(config.url).toContain('version=1.1.0');
+            expect(config.url).toContain('outputFormat=application%2Fjson');
             return [200, describePois];
         });
         wfs.describe({}, {url: '/dummy', typeName: 'poi'})
@@ -183,6 +184,52 @@ describe('wfs feature source', () => {
                 done();
             })
             .catch(done);
+    });
+    it('describe uses the WFS version of the layer', (done) => {
+        mockAxios.onGet().reply((config) => {
+            expect(config.url).toContain('version=2.0.0');
+            expect(config.url).toContain('typeNames=poi');
+            return [200, describePois];
+        });
+        wfs.describe({search: {wfsVersion: '2.0'}}, {url: '/dummy', typeName: 'poi'})
+            .then((info) => {
+                expect(info.geometry[0].attribute).toBe('the_geom');
+                done();
+            })
+            .catch(done);
+    });
+    it('getFeatures sends the request in the WFS version of the layer', (done) => {
+        mockAxios.onPost().reply(({ data }) => {
+            expect(data).toContain('<wfs:GetFeature service="WFS" version="2.0.0"');
+            expect(data).toContain('<wfs:Query typeNames="poi"');
+            expect(data).toContain('<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>NAME</fes:ValueReference><fes:Literal>museum</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>');
+            expect(data).toNotContain('<ogc:');
+            return [200, { type: 'FeatureCollection', features: [] }];
+        });
+        wfs.getFeatures(
+            {type: 'wms', name: 'poi', params: {CQL_FILTER: "NAME = 'museum'"}, search: {type: 'wfs', url: '/dummy', wfsVersion: '2.0.0'}},
+            {featureTypeName: 'poi', filterType: 'OGC'},
+            {url: '/dummy', featureTypeName: 'poi'}
+        ).subscribe((collection) => {
+            expect(collection.features).toEqual([]);
+            done();
+        }, done);
+    });
+    it('getFeatures keeps the WFS 1.1.0 request for a layer without version', (done) => {
+        mockAxios.onPost().reply(({ data }) => {
+            expect(data).toContain('<wfs:GetFeature service="WFS" version="1.1.0"');
+            expect(data).toContain('<wfs:Query typeName="poi"');
+            expect(data).toContain('<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>NAME</ogc:PropertyName><ogc:Literal>museum</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>');
+            return [200, { type: 'FeatureCollection', features: [] }];
+        });
+        wfs.getFeatures(
+            {type: 'wms', name: 'poi', params: {CQL_FILTER: "NAME = 'museum'"}, search: {type: 'wfs', url: '/dummy'}},
+            {featureTypeName: 'poi', filterType: 'OGC'},
+            {url: '/dummy', featureTypeName: 'poi'}
+        ).subscribe((collection) => {
+            expect(collection.features).toEqual([]);
+            done();
+        }, done);
     });
     it('describe fails with an invalid json', (done) => {
         mockAxios.onGet().reply(() => [200, 'not a json']);

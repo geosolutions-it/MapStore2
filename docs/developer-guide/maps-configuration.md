@@ -245,12 +245,27 @@ Details:
 - `params`: an object with additional parameters to add to the WMS request
 - `layerFilter`: an object to filter the layer. See [LayerFilter](LayerFilter.md) for details.
 - `search`: an object to configure the search features service. It is used to link a WFS service, typically with this shape: `{url: 'http://some.wfs.service', type: 'wfs', typeName: 'workspace:featureType'}`. The optional `typeName` identifies the linked WFS feature type; when omitted, MapStore uses the WMS layer `name` for backward compatibility.
+- `search.wfsVersion`: the WFS version used for the layer's feature requests, for example:
+
+  ```json
+  {
+    "search": {
+      "type": "wfs",
+      "url": "https://example.com/geoserver/wfs",
+      "typeName": "workspace:featureType",
+      "wfsVersion": "2.0.0"
+    }
+  }
+  ```
+
+  Both `2.0` and `2.0.0` select WFS 2.0 requests. When the property is omitted, MapStore sends WFS 1.1.0 requests, with the existing pagination parameters. This setting applies to the WFS service, independently of a WMS layer's version, and is saved as part of the layer configuration in the map.
 - `serverType`: the WMS server vendor: `geoserver`, `qgis`, or `no-vendor`. If omitted, GeoServer is assumed for backward compatibility. Set `qgis` explicitly for QGIS Server layers to use QGIS Identify tolerance parameters and avoid GeoServer vendor extensions.
 - `featureInfo.buffer`: optional Identify search radius in pixels, from `0` to `1000`. GeoServer uses `BUFFER`; QGIS Server uses the same value for `FI_POINT_TOLERANCE`, `FI_LINE_TOLERANCE`, and `FI_POLYGON_TOLERANCE`. The option is not available for `no-vendor` layers. Leave it unset to use the server default.
 - `fields`: if the layer has a wfs service configured, this can contain the fields (attributes) of the features, with custom configuration (e.g. aliases, types, etc.). See [Fields](#fields) for details.
 - `credits`: includes the information to show in attribution.(`imageUrl`, `link`, `title`).
 - `singleTile`: By default, WMS is invoked using tiled requests. If you want to use a single tile request, you can set this property to `true`.
 - `tileSize`: defines the size of the tiles in pixels for tiled requests. It is a number and it can be `256` or `512`. Default is `256`.
+- `ncwms`: `{object}`: configuration for ncWMS time-series extraction, e.g. `{"mode": "auto"}` (supported modes: `'auto'` (default), `'enabled'`, `'disabled'`).
 
 ##### Fields
 

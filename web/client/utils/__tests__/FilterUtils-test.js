@@ -396,11 +396,11 @@ describe('FilterUtils', () => {
         };
 
         let filterParts = toOGCFilterParts(objFilter, versionOGC, nsplaceholder);
-        expect(filterParts[0]).toEqual('<ogc:Or><ogc:PropertyIsBetween>'
+        expect(filterParts[0]).toEqual('<ogc:PropertyIsBetween>'
             + '<ogc:PropertyName>attributeEmpty</ogc:PropertyName>'
                 + '<ogc:LowerBoundary><ogc:Literal>' + startDate + '</ogc:Literal></ogc:LowerBoundary>'
                 + '<ogc:UpperBoundary><ogc:Literal>' + endDate + '</ogc:Literal></ogc:UpperBoundary>'
-            + '</ogc:PropertyIsBetween></ogc:Or>');
+            + '</ogc:PropertyIsBetween>');
         let cqlFilter = toCQLFilter(objFilter);
         expect(cqlFilter).toBe("((attributeEmpty>='2000-01-01T00:00:00.000Z' AND attributeEmpty<='3000-01-01T00:00:00.000Z'))");
     });
@@ -456,7 +456,7 @@ describe('FilterUtils', () => {
         };
 
         let filterParts = toOGCFilterParts(objFilter, versionOGC, nsplaceholder);
-        const R1 = '<ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>attributeEmpty</ogc:PropertyName><ogc:Literal></ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or>';
+        const R1 = '<ogc:PropertyIsEqualTo><ogc:PropertyName>attributeEmpty</ogc:PropertyName><ogc:Literal></ogc:Literal></ogc:PropertyIsEqualTo>';
         const R2 = '<ogc:PropertyIsEqualTo><ogc:PropertyName>prop</ogc:PropertyName><ogc:Literal>value</ogc:Literal></ogc:PropertyIsEqualTo>';
         expect(filterParts[0]).toEqual(R1);
         expect(filterParts[1]).toEqual(R2);
@@ -515,7 +515,7 @@ describe('FilterUtils', () => {
         };
 
         let filterParts = toOGCFilterParts(objFilter, versionOGC, nsplaceholder);
-        const R1 = '<fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>attributeEmpty</fes:ValueReference><fes:Literal></fes:Literal></fes:PropertyIsEqualTo></fes:Or>';
+        const R1 = '<fes:PropertyIsEqualTo><fes:ValueReference>attributeEmpty</fes:ValueReference><fes:Literal></fes:Literal></fes:PropertyIsEqualTo>';
         const R2 = '<fes:PropertyIsEqualTo><fes:ValueReference>prop</fes:ValueReference><fes:Literal>value</fes:Literal></fes:PropertyIsEqualTo>';
         expect(filterParts[0]).toEqual(R1);
         expect(filterParts[1]).toEqual(R2);
@@ -597,7 +597,7 @@ describe('FilterUtils', () => {
                 value: ''
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>attributeEmpty</fes:ValueReference><fes:Literal></fes:Literal></fes:PropertyIsEqualTo></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>attributeEmpty</fes:ValueReference><fes:Literal></fes:Literal></fes:PropertyIsEqualTo></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         expect(filter).toEqual(expected);
     });
@@ -727,7 +727,7 @@ describe('FilterUtils', () => {
                 value: undefined
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         let filterNumber = toOGCFilter("ft_name_test", filterObjNumbers);
         let filterList = toOGCFilter("ft_name_test", filterObjList);
@@ -808,7 +808,7 @@ describe('FilterUtils', () => {
                 logic: "AND NOT"
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         let filterNumber = toOGCFilter("ft_name_test", filterObjNumbers);
         let filterList = toOGCFilter("ft_name_test", filterObjList);
@@ -844,7 +844,7 @@ describe('FilterUtils', () => {
                 value: "isNull"
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" '
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" '
             + 'xmlns:wfs="http://www.opengis.net/wfs/2.0" '
             + 'xmlns:fes="http://www.opengis.net/fes/2.0" '
             + 'xmlns:gml="http://www.opengis.net/gml/3.2" '
@@ -873,7 +873,7 @@ describe('FilterUtils', () => {
             filterFields: null
         };
         let filterObjNoFields2 = {};
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         let filterNoFields1 = toOGCFilter("ft_name_test", filterObjNoFields1);
         let filterNoFields2 = toOGCFilter("ft_name_test", filterObjNoFields2);
@@ -893,7 +893,7 @@ describe('FilterUtils', () => {
                 value: "value1"
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>attribute1</fes:ValueReference><fes:Literal>value1</fes:Literal></fes:PropertyIsEqualTo></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>attribute1</fes:ValueReference><fes:Literal>value1</fes:Literal></fes:PropertyIsEqualTo></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         expect(filter).toEqual(expected);
     });
@@ -918,7 +918,7 @@ describe('FilterUtils', () => {
                 "collapsible": true
             }]
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:And><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>highway_system</fes:ValueReference><fes:Literal>state</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:And></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:And><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>highway_system</fes:ValueReference><fes:Literal>state</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:And></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
         expect(filter).toEqual(expected);
     });
@@ -1015,9 +1015,9 @@ describe('FilterUtils', () => {
                 }
             }
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Point srsDimension="2" srsName="EPSG:4326"><gml:pos>1 1</gml:pos></gml:Point></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Point gml:id="ID" srsDimension="2" srsName="EPSG:4326"><gml:pos>1 1</gml:pos></gml:Point></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj, "2.0");
-        expect(filter).toEqual(expected);
+        expect(filter.replace(/gml:id="ms-[a-z0-9]+-\d+"/g, 'gml:id="ID"')).toEqual(expected);
     });
     it('Check SpatialFilterField ogc 2.0 Polygon', () => {
         let filterObj = {
@@ -1031,9 +1031,9 @@ describe('FilterUtils', () => {
                 }
             }
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Polygon srsName="EPSG:4326"><gml:exterior><gml:LinearRing><gml:posList>1 1 1 2 2 2 2 1 1 1</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Polygon gml:id="ID" srsName="EPSG:4326"><gml:exterior><gml:LinearRing><gml:posList>1 1 1 2 2 2 2 1 1 1</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj, "2.0");
-        expect(filter).toEqual(expected);
+        expect(filter.replace(/gml:id="ms-[a-z0-9]+-\d+"/g, 'gml:id="ID"')).toEqual(expected);
     });
     it('Check SpatialFilterField ogc default version is 2.0', () => {
         let filterObj = {
@@ -1047,9 +1047,9 @@ describe('FilterUtils', () => {
                 }
             }
         };
-        let expected = '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Point srsDimension="2" srsName="EPSG:4326"><gml:pos>1 1</gml:pos></gml:Point></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
+        let expected = '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter><fes:Intersects><fes:ValueReference>geometry</fes:ValueReference><gml:Point gml:id="ID" srsDimension="2" srsName="EPSG:4326"><gml:pos>1 1</gml:pos></gml:Point></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
-        expect(filter).toEqual(expected);
+        expect(filter.replace(/gml:id="ms-[a-z0-9]+-\d+"/g, 'gml:id="ID"')).toEqual(expected);
     });
     it('Check SpatialFilterField OGC collectGeometries', () => {
         let filterObj = {
@@ -1070,17 +1070,17 @@ describe('FilterUtils', () => {
                 }
             }
         };
-        const expectedGeom = "<ogc:Intersects>"
-         + '<ogc:PropertyName>geometry</ogc:PropertyName>'
-         + '<ogc:Function name="collectGeometries">'
-         + '<ogc:Function name="queryCollection">'
-         + '<ogc:Literal>TEST</ogc:Literal>'
-         + '<ogc:Literal>GEOMETRY</ogc:Literal>'
-         + '<ogc:Literal><![CDATA[INCLUDE]]></ogc:Literal>'
-         + '</ogc:Function></ogc:Function>'
-         + "</ogc:Intersects>";
+        const expectedGeom = "<fes:Intersects>"
+         + '<fes:ValueReference>geometry</fes:ValueReference>'
+         + '<fes:Function name="collectGeometries">'
+         + '<fes:Function name="queryCollection">'
+         + '<fes:Literal>TEST</fes:Literal>'
+         + '<fes:Literal>GEOMETRY</fes:Literal>'
+         + '<fes:Literal><![CDATA[INCLUDE]]></fes:Literal>'
+         + '</fes:Function></fes:Function>'
+         + "</fes:Intersects>";
         let expected =
-            '<wfs:GetFeature service="WFS" version="2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter>'
+            '<wfs:GetFeature service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"><wfs:Query typeNames="ft_name_test" srsName="EPSG:4326"><fes:Filter>'
             + expectedGeom
             + '</fes:Filter></wfs:Query></wfs:GetFeature>';
         let filter = toOGCFilter("ft_name_test", filterObj);
@@ -1963,12 +1963,10 @@ describe('FilterUtils', () => {
         const filterPart = query.split('<ogc:Filter>')[1].split('</ogc:Filter>')[0];
         expect(filterPart).toEqual(
             '<ogc:And>' +
-                '<ogc:Or>' +
-                    '<ogc:PropertyIsEqualTo>' +
-                        '<ogc:PropertyName>attribute1</ogc:PropertyName>' +
-                        '<ogc:Literal>value1</ogc:Literal>' +
-                    '</ogc:PropertyIsEqualTo>' +
-                '</ogc:Or>' +
+                '<ogc:PropertyIsEqualTo>' +
+                    '<ogc:PropertyName>attribute1</ogc:PropertyName>' +
+                    '<ogc:Literal>value1</ogc:Literal>' +
+                '</ogc:PropertyIsEqualTo>' +
                 '<ogc:PropertyIsEqualTo>' +
                     '<ogc:PropertyName>prop</ogc:PropertyName>' +
                     '<ogc:Literal>test</ogc:Literal>' +
@@ -2347,7 +2345,7 @@ describe('FilterUtils', () => {
             addXmlnsToRoot: true,
             xmlnsToAdd: ['xmlns:ogc="http://www.opengis.net/ogc"', 'xmlns:gml="http://www.opengis.net/gml"']
         }, undefined, filterObj);
-        let expectedFilter = '<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:And><ogc:Intersects><ogc:PropertyName>shape</ogc:PropertyName><gml:Polygon srsName="EPSG:3857"><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>-189291.52323397118,6127162.329125555 -189291.52323397118,6127042.8962688595 -189157.75843447214,6127042.8962688595 -189157.75843447214,6127162.329125555 -189291.52323397118,6127162.329125555</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></ogc:Intersects></ogc:And></ogc:Filter>';
+        let expectedFilter = '<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:Intersects><ogc:PropertyName>shape</ogc:PropertyName><gml:Polygon srsName="EPSG:3857"><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>-189291.52323397118,6127162.329125555 -189291.52323397118,6127042.8962688595 -189157.75843447214,6127042.8962688595 -189157.75843447214,6127162.329125555 -189291.52323397118,6127162.329125555</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></ogc:Intersects></ogc:Filter>';
         expect(filter).toEqual(expectedFilter);
 
         // ogcVersion - 1.1.0
@@ -2357,26 +2355,19 @@ describe('FilterUtils', () => {
             addXmlnsToRoot: true,
             xmlnsToAdd: ['xmlns:ogc="http://www.opengis.net/ogc"', 'xmlns:gml="http://www.opengis.net/gml"']
         }, undefined, {...filterObj, ogcVersion});
-        expectedFilter = '<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:And><ogc:Intersects><ogc:PropertyName>shape</ogc:PropertyName><gml:Polygon srsName="EPSG:3857"><gml:exterior><gml:LinearRing><gml:posList>-189291.52323397118 6127162.329125555 -189291.52323397118 6127042.8962688595 -189157.75843447214 6127042.8962688595 -189157.75843447214 6127162.329125555 -189291.52323397118 6127162.329125555</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></ogc:Intersects></ogc:And></ogc:Filter>';
+        expectedFilter = '<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:Intersects><ogc:PropertyName>shape</ogc:PropertyName><gml:Polygon srsName="EPSG:3857"><gml:exterior><gml:LinearRing><gml:posList>-189291.52323397118 6127162.329125555 -189291.52323397118 6127042.8962688595 -189157.75843447214 6127042.8962688595 -189157.75843447214 6127162.329125555 -189291.52323397118 6127162.329125555</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></ogc:Intersects></ogc:Filter>';
         expect(filter).toEqual(expectedFilter);
 
-        // ogcVersion - 2.0
-        ogcVersion = '2.0';
-        filter = mergeFiltersToOGC({
-            ogcVersion,
-            addXmlnsToRoot: true,
-            xmlnsToAdd: ['xmlns:ogc="http://www.opengis.net/ogc"', 'xmlns:gml="http://www.opengis.net/gml"']
-        }, undefined, {...filterObj, ogcVersion});
-        expect(filter).toEqual(expectedFilter);
-
-        // ogcVersion - 2.0.0
-        ogcVersion = '2.0.0';
-        filter = mergeFiltersToOGC({
-            ogcVersion,
-            addXmlnsToRoot: true,
-            xmlnsToAdd: ['xmlns:ogc="http://www.opengis.net/ogc"', 'xmlns:gml="http://www.opengis.net/gml"']
-        }, undefined, {...filterObj, ogcVersion});
-        expect(filter).toEqual(expectedFilter);
+        // ogcVersion - 2.0 and 2.0.0 produce the same FES 2.0 filter
+        expectedFilter = '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:Intersects><fes:ValueReference>shape</fes:ValueReference><gml:Polygon gml:id="ID" srsName="EPSG:3857"><gml:exterior><gml:LinearRing><gml:posList>-189291.52323397118 6127162.329125555 -189291.52323397118 6127042.8962688595 -189157.75843447214 6127042.8962688595 -189157.75843447214 6127162.329125555 -189291.52323397118 6127162.329125555</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></fes:Intersects></fes:Filter>';
+        ['2.0', '2.0.0'].forEach((version) => {
+            filter = mergeFiltersToOGC({
+                ogcVersion: version,
+                addXmlnsToRoot: true,
+                xmlnsToAdd: ['xmlns:fes="http://www.opengis.net/fes/2.0"', 'xmlns:gml="http://www.opengis.net/gml/3.2"']
+            }, undefined, {...filterObj, ogcVersion: version});
+            expect(filter.replace(/gml:id="ms-[a-z0-9]+-\d+"/, 'gml:id="ID"')).toEqual(expectedFilter);
+        });
         const args = [{
             "ogcVersion": "1.1.0"
         }, "P1 = 'V1' AND P2 = 'V2' OR P1 = 'V3' AND P2 = 'V4'", undefined, {
@@ -2388,7 +2379,7 @@ describe('FilterUtils', () => {
                 "maxFeatures": 20
             }
         }];
-        expect(mergeFiltersToOGC(...args)).toEqual(`<ogc:Filter><ogc:And><ogc:Or><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>P1</ogc:PropertyName><ogc:Literal>V1</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>P2</ogc:PropertyName><ogc:Literal>V2</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>P1</ogc:PropertyName><ogc:Literal>V3</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>P2</ogc:PropertyName><ogc:Literal>V4</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Or></ogc:And></ogc:Filter>`);
+        expect(mergeFiltersToOGC(...args)).toEqual(`<ogc:Filter><ogc:Or><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>P1</ogc:PropertyName><ogc:Literal>V1</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>P2</ogc:PropertyName><ogc:Literal>V2</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>P1</ogc:PropertyName><ogc:Literal>V3</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>P2</ogc:PropertyName><ogc:Literal>V4</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Or></ogc:Filter>`);
 
     });
     // sub function to convert filters from other formats
@@ -2970,6 +2961,15 @@ describe('FilterUtils', () => {
             expect(isFilterFromWidgetOnly({ filters: [{ appliedFromWidget: 'w1' }, { appliedFromWidget: 'w2' }] })).toBe(true);
         });
     });
+    it('a single BBOX extent is not wrapped in Or', () => {
+        const bbox = (extent) => toOGCFilterParts({
+            spatialField: { geometry: { extent, projection: 'EPSG:4326' }, method: 'BBOX', operation: 'BBOX' }
+        }, '2.0.0', 'fes')[0];
+        const single = bbox([[1, 2, 3, 4]]);
+        expect(single.indexOf('<fes:BBOX>')).toBe(0);
+        expect(single).toNotContain('<fes:Or>');
+        expect(bbox([[1, 2, 3, 4], [5, 6, 7, 8]]).indexOf('<fes:Or><fes:BBOX>')).toBe(0);
+    });
 
     describe('getCQLGeometryElement circle simplification', () => {
         const createRing = (sides, radius = 1000, cx = 1000000, cy = 5000000) => {
@@ -3070,6 +3070,255 @@ describe('FilterUtils', () => {
                     expect((value.split('.')[1] || '').length).toBeLessThanOrEqualTo(1);
                 });
             });
+        });
+    });
+    it('mergeFiltersToOGC returns no filter when the filters have no condition', () => {
+        const noValue = {
+            groupFields: [{ id: 1, logic: 'OR', index: 0 }],
+            filterFields: [{ attribute: 'day', groupId: 1, operator: '=', type: 'date', value: null, rowId: '1' }]
+        };
+        const withValue = {
+            groupFields: [{ id: 1, logic: 'OR', index: 0 }],
+            filterFields: [{ attribute: 'name', groupId: 1, operator: '=', type: 'string', value: 'Roma', rowId: '1' }]
+        };
+        expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, noValue)).toBe('');
+        expect(mergeFiltersToOGC({ ogcVersion: '1.1.0' }, noValue)).toBe('');
+        expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, noValue, withValue))
+            .toBe('<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>');
+    });
+    it('toOGCFilter writes only the sort orders of the schema', () => {
+        const order = (version, sortOrder) => toOGCFilter("topp:states", { filterFields: [], groupFields: [] }, version, { sortBy: "name", sortOrder }).match(/SortOrder>([^<]*)</)[1];
+        ["1.1.0", "2.0.0"].forEach((version) => {
+            expect(["ASC", "A", "NONE"].map((sortOrder) => order(version, sortOrder))).toEqual(["ASC", "ASC", "ASC"]);
+            expect(["DESC", "D"].map((sortOrder) => order(version, sortOrder))).toEqual(["DESC", "DESC"]);
+        });
+    });
+    describe('logic groups with a single condition', () => {
+        const field = (value, groupId = 1) => ({ attribute: 'name', groupId, operator: '=', type: 'string', value, rowId: `${value}${groupId}` });
+        const equals = (ns, value) => ns === 'fes'
+            ? `<fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>${value}</fes:Literal></fes:PropertyIsEqualTo>`
+            : `<ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>${value}</ogc:Literal></ogc:PropertyIsEqualTo>`;
+        [['1.1.0', 'ogc'], ['2.0.0', 'fes']].forEach(([ogcVersion, ns]) => {
+            it(`none of one condition is its negation, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }], filterFields: [field('Roma')] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not>${equals(ns, 'Roma')}</${ns}:Not></${ns}:Filter>`);
+            });
+            it(`none of two conditions keeps the Or, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }], filterFields: [field('Roma'), field('Milano')] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not><${ns}:Or>${equals(ns, 'Roma')}${equals(ns, 'Milano')}</${ns}:Or></${ns}:Not></${ns}:Filter>`);
+            });
+            it(`none of a sub group of two conditions has one Or, WFS ${ogcVersion}`, () => {
+                const none = { groupFields: [{ id: 1, logic: 'NOR', index: 0 }, { id: 2, logic: 'OR', index: 0, groupId: 1 }], filterFields: [field('Roma', 2), field('Milano', 2)] };
+                expect(mergeFiltersToOGC({ ogcVersion }, none)).toBe(`<${ns}:Filter><${ns}:Not><${ns}:Or>${equals(ns, 'Roma')}${equals(ns, 'Milano')}</${ns}:Or></${ns}:Not></${ns}:Filter>`);
+            });
+            it(`a logic filter skips its empty filters, WFS ${ogcVersion}`, () => {
+                const cql = (body) => ({ format: 'cql', body });
+                const logic = (name, filters) => ({ format: 'logic', logic: name, filters });
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('AND', [cql("name = 'Roma'"), logic('OR', [])])] }))
+                    .toBe(`<${ns}:Filter>${equals(ns, 'Roma')}</${ns}:Filter>`);
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('AND', [logic('OR', [])])] })).toBe('');
+                expect(mergeFiltersToOGC({ ogcVersion }, { filters: [logic('NOT', [cql("name = 'Roma'")])] }))
+                    .toBe(`<${ns}:Filter><${ns}:Not>${equals(ns, 'Roma')}</${ns}:Not></${ns}:Filter>`);
+            });
+        });
+        it('the same geometry in two merged filters gets different ids in WFS 2.0.0', () => {
+            const spatial = { groupFields: [{ id: 1, logic: 'AND', index: 0 }], filterFields: [], spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Point', projection: 'EPSG:4326', coordinates: [1, 2] } } };
+            const ids = mergeFiltersToOGC({ ogcVersion: '2.0.0' }, spatial, JSON.parse(JSON.stringify(spatial))).match(/gml:id="[^"]+"/g);
+            expect(ids.length).toBe(2);
+            expect(ids[1]).toNotBe(ids[0]);
+        });
+    });
+    describe('mergeFiltersToOGC writes logic operators only around two or more conditions', () => {
+        const f = (attribute, operator, value, groupId = 1, type = 'string') => ({ attribute, operator, value, groupId, type, rowId: `${attribute}${operator}${value}${groupId}` });
+        const g = (id, logic, groupId, index = 0) => ({ id, logic, index, ...(groupId && { groupId }) });
+        const obj = (groupFields, filterFields, more = {}) => ({ groupFields, filterFields, ...more });
+        const cases = [
+            {
+                name: 'single field, root OR',
+                filters: [obj([g(1, 'OR')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'single field, root AND',
+                filters: [obj([g(1, 'AND')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'two fields AND',
+                filters: [obj([g(1, 'AND')], [f('category', '=', 'city'), f('population', '>', 600000, 1, 'number')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsGreaterThan><ogc:PropertyName>population</ogc:PropertyName><ogc:Literal>600000</ogc:Literal></ogc:PropertyIsGreaterThan></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsGreaterThan><fes:ValueReference>population</fes:ValueReference><fes:Literal>600000</fes:Literal></fes:PropertyIsGreaterThan></fes:And></fes:Filter>'
+            },
+            {
+                name: 'two fields OR',
+                filters: [obj([g(1, 'OR')], [f('name', '=', 'Roma'), f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'single field, root NOR',
+                filters: [obj([g(1, 'NOR')], [f('name', '=', 'Roma')])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'two fields NOR',
+                filters: [obj([g(1, 'NOR')], [f('name', '=', 'Roma'), f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'root AND field + subgroup OR single',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('category', '=', 'city'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'root AND, only subgroup OR with two',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('name', '=', 'Roma', 2), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'root OR field + subgroup AND two',
+                filters: [obj([g(1, 'OR'), g(2, 'AND', 1)], [f('name', '=', 'Roma'), f('category', '=', 'city', 2), f('population', '>', 1000000, 2, 'number')])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsGreaterThan><ogc:PropertyName>population</ogc:PropertyName><ogc:Literal>1000000</ogc:Literal></ogc:PropertyIsGreaterThan></ogc:And></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsGreaterThan><fes:ValueReference>population</fes:ValueReference><fes:Literal>1000000</fes:Literal></fes:PropertyIsGreaterThan></fes:And></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'root AND field + subgroup NOR single',
+                filters: [obj([g(1, 'AND'), g(2, 'NOR', 1)], [f('category', '=', 'city'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:And></fes:Filter>'
+            },
+            {
+                name: 'root NOR with subgroup OR two',
+                filters: [obj([g(1, 'NOR'), g(2, 'OR', 1)], [f('name', '=', 'Roma', 2), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'root NOR field + subgroup AND single',
+                filters: [obj([g(1, 'NOR'), g(2, 'AND', 1)], [f('name', '=', 'Roma'), f('name', '=', 'Milano', 2)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'three levels, single field at bottom',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1), g(3, 'AND', 2)], [f('name', '=', 'Napoli', 3)])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Napoli</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Napoli</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'two sibling subgroups under OR',
+                filters: [obj([g(1, 'OR'), g(2, 'AND', 1), g(3, 'AND', 1, 1)], [f('name', '=', 'Napoli', 2), f('name', '=', 'Genova', 3)])],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Napoli</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Genova</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Napoli</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Genova</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'ilike',
+                filters: [obj([g(1, 'AND')], [f('name', 'ilike', 'rom')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsLike matchCase="false" wildCard="*" singleChar="." escapeChar="!"><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>*rom*</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsLike matchCase="false" wildCard="*" singleChar="." escapeChar="!"><fes:ValueReference>name</fes:ValueReference><fes:Literal>*rom*</fes:Literal></fes:PropertyIsLike></fes:Filter>'
+            },
+            {
+                name: 'isNull single',
+                filters: [obj([g(1, 'AND')], [f('name', 'isNull', undefined)])],
+                ogc: '<ogc:Filter><ogc:PropertyIsNull><ogc:PropertyName>name</ogc:PropertyName></ogc:PropertyIsNull></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsNull><fes:ValueReference>name</fes:ValueReference></fes:PropertyIsNull></fes:Filter>'
+            },
+            {
+                name: 'NOR isNull',
+                filters: [obj([g(1, 'NOR')], [f('name', 'isNull', undefined)])],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsNull><ogc:PropertyName>name</ogc:PropertyName></ogc:PropertyIsNull></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsNull><fes:ValueReference>name</fes:ValueReference></fes:PropertyIsNull></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'range',
+                filters: [obj([g(1, 'AND')], [f('population', '><', { lowBound: 500000, upBound: 1000000 }, 1, 'number')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsBetween><ogc:PropertyName>population</ogc:PropertyName><ogc:LowerBoundary><ogc:Literal>500000</ogc:Literal></ogc:LowerBoundary><ogc:UpperBoundary><ogc:Literal>1000000</ogc:Literal></ogc:UpperBoundary></ogc:PropertyIsBetween></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsBetween><fes:ValueReference>population</fes:ValueReference><fes:LowerBoundary><fes:Literal>500000</fes:Literal></fes:LowerBoundary><fes:UpperBoundary><fes:Literal>1000000</fes:Literal></fes:UpperBoundary></fes:PropertyIsBetween></fes:Filter>'
+            },
+            {
+                name: 'field without value + field with value',
+                filters: [obj([g(1, 'AND')], [f('name', '=', undefined), f('category', '=', 'capital')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>capital</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>capital</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'empty subgroup + field',
+                filters: [obj([g(1, 'AND'), g(2, 'OR', 1)], [f('category', '=', 'capital')])],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>capital</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>capital</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND empty',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [] }] }],
+                ogc: '',
+                fes: ''
+            },
+            {
+                name: 'filters logic OR single cql',
+                filters: [{ filters: [{ format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: "name = 'Roma'" }] }] }],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'filters logic NOT single cql',
+                filters: [{ filters: [{ format: 'logic', logic: 'NOT', filters: [{ format: 'cql', body: "name = 'Roma'" }] }] }],
+                ogc: '<ogc:Filter><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:Filter>',
+                fes: '<fes:Filter><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND nested OR single',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [{ format: 'cql', body: "category = 'city'" }, { format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: "name = 'Milano'" }] }] }] }],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'filters logic AND with empty nested',
+                filters: [{ filters: [{ format: 'logic', logic: 'AND', filters: [{ format: 'cql', body: "category = 'city'" }, { format: 'logic', logic: 'OR', filters: [] }] }] }],
+                ogc: '<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>',
+                fes: '<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+            },
+            {
+                name: 'cql string + single field',
+                filters: ["category = 'city'", obj([g(1, 'OR')], [f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:And></fes:Filter>'
+            },
+            {
+                name: 'cql string alone',
+                filters: ["name = 'Roma' OR name = 'Milano'"],
+                ogc: '<ogc:Filter><ogc:Or><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Roma</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Or></ogc:Filter>',
+                fes: '<fes:Filter><fes:Or><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Roma</fes:Literal></fes:PropertyIsEqualTo><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Or></fes:Filter>'
+            },
+            {
+                name: 'three filters, one empty',
+                filters: [obj([g(1, 'AND')], [f('name', '=', undefined)]), "category = 'city'", obj([g(1, 'NOR')], [f('name', '=', 'Milano')])],
+                ogc: '<ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>category</ogc:PropertyName><ogc:Literal>city</ogc:Literal></ogc:PropertyIsEqualTo><ogc:Not><ogc:PropertyIsEqualTo><ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Milano</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Not></ogc:And></ogc:Filter>',
+                fes: '<fes:Filter><fes:And><fes:PropertyIsEqualTo><fes:ValueReference>category</fes:ValueReference><fes:Literal>city</fes:Literal></fes:PropertyIsEqualTo><fes:Not><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Milano</fes:Literal></fes:PropertyIsEqualTo></fes:Not></fes:And></fes:Filter>'
+            }
+        ];
+        cases.forEach(({ name, filters, ogc, fes }) => {
+            it(name, () => {
+                expect(mergeFiltersToOGC({ ogcVersion: '1.1.0' }, ...filters)).toBe(ogc);
+                expect(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, ...filters)).toBe(fes);
+            });
+        });
+        it('a BBOX filter has an Or only with two or more extents', () => {
+            const bbox = (extent) => obj([g(1, 'AND')], [], { spatialField: { attribute: 'geom', operation: 'BBOX', geometry: { projection: 'EPSG:4326', extent } } });
+            const tags = (filter) => (filter.match(/<fes:(Or|And|BBOX)[ >]/g) || []).map(tag => tag.slice(5, -1));
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, bbox([[12, 41, 13, 43]])))).toEqual(['BBOX']);
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, bbox([[12, 41, 13, 43], [9, 45, 10, 46]])))).toEqual(['Or', 'BBOX', 'BBOX']);
+        });
+        it('a spatial filter and a single condition are joined by one And', () => {
+            const spatialField = { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Point', projection: 'EPSG:4326', coordinates: [1, 2] } };
+            const tags = (filter) => (filter.match(/<fes:(Or|And|Intersects|PropertyIsEqualTo)[ >]/g) || []).map(tag => tag.slice(5, -1));
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, obj([g(1, 'OR')], [f('category', '=', 'capital')], { spatialField })))).toEqual(['And', 'PropertyIsEqualTo', 'Intersects']);
+            expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, obj([g(1, 'AND')], [], { spatialField })))).toEqual(['Intersects']);
         });
     });
 });

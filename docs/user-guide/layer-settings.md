@@ -47,6 +47,8 @@ In this page it is possible to:
 
 * Set the layer **Group**
 
+* Set the **WFS version** for a WFS layer or a WMS layer with a linked WFS service. Choose *WFS 2.0.0* or *WFS 1.1.0*; a layer saved before this option existed uses *WFS 1.1.0*. Use the button beside the selector to detect a supported version from the service. The setting is saved with the map and controls WFS requests; a WMS layer's WMS version is separate.
+
 * Configure the **Tooltip** that appears moving the cursor over the layer's item in TOC. In this case the user can decide that the *Title*, the *Description*, both or nothing will be displayed. Moreover you can set the *Placement* of the tooltip, choosing between *Top*, *Right* or *Bottom*:
 
 <img src="../img/layer-settings/tooltip_options.jpg" class="ms-docimage"  style="max-width:400px;"/>
@@ -98,6 +100,11 @@ In particular, the user is allowed to:
 When the *Use cache options* is enabled, more controls are enabled so that it is possible for the user to check if the current map settings match any GWC ***standard*** Gridset defined on the server side for the given WMS layer (**Check available tile grids information** <img src="../img/button/update_button.jpg" class="ms-docbutton"/>). At the same time, it is also possible to change the setting strategy (based on the WMTS service response) to strictly adapt layer settings on the client side to the ones matching any remote ***custom*** Gridset defined for the current map settings (**Use remote custom tile grids** <img src="../img/button/tile_grid.jpg" class="ms-docbutton"/> button).
 
 * Enable/disable the **Exclude from combined requests option**. If checked, the layer is always loaded with its own separate request, even when the [Combine WMS requests (coalesce)](mapstore-toolbars.md#side-toolbar) option is enabled in the map Settings, where adjacent WMS layers from the same service are combined into a single request.
+
+* Configure the **Time series** support mode for time-enabled WMS layers. This controls whether the WMS layer can be queried via GeoServer ncWMS `GetTimeSeries` in the [Time Series tool](time-series.md). The available options are:
+  * **Auto-detect** (default): dynamically checks whether the WMS server supports the ncWMS `GetTimeSeries` vendor operation by sending a probe request once for time-enabled layers.
+  * **Enabled**: forces ncWMS `GetTimeSeries` querying for this layer.
+  * **Disabled**: disables ncWMS `GetTimeSeries` querying for this layer.
 
 !!!note
 

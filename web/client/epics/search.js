@@ -50,6 +50,7 @@ import {
 import CoordinatesUtils, { reproject } from '../utils/CoordinatesUtils';
 import {defaultIconStyle, getSearchResultCrs, getSearchResultLatLng, getSearchServiceOptions, layerIsVisibleForGFI, searchServiceUsesMapCrs, showGFIForService, wfsSearchUsesMapCrs} from '../utils/SearchUtils';
 import {generateTemplateString} from '../utils/TemplateUtils';
+import {getSearchUrl, getWFSLayerName, getWFSVersion} from '../utils/LayersUtils';
 
 import {API} from '../api/searchText';
 import {getFeatureSimple} from '../api/WFS';
@@ -423,14 +424,14 @@ export const searchOnStartEpic = (action$, store) =>
             if (layer && cqlFilter) {
                 return Rx.Observable.defer(() =>
                 // take geoserver url from layer
-                    getFeatureSimple(layer.url, {
+                    getFeatureSimple(getSearchUrl(layer), {
                         maxFeatures: 1,
-                        typeName: name,
+                        typeName: getWFSLayerName(layer),
                         srsName: "EPSG:4326",
                         outputFormat: "application/json",
                         // create a filter like : `(ATTR ilike '%word1%') AND (ATTR ilike '%word2%')`
                         cql_filter: cqlFilter
-                    })
+                    }, getWFSVersion(layer))
                         .then( (response = {}) => response.features && response.features.length && {...response.features[0], typeName: name})
                 )
                     .switchMap(({ type, geometry, typeName, bbox }) => {

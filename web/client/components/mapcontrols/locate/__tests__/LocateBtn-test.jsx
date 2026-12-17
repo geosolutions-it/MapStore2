@@ -12,6 +12,11 @@ import ReactDOM from 'react-dom';
 import ReactTestUtils from 'react-dom/test-utils';
 
 import LocateBtn from '../LocateBtn';
+import Localized from '../../../I18N/Localized';
+import english from '../../../../translations/data.en-US.json';
+
+// only the keys the button reads: Localized flattens the whole messages object on every render
+const messages = {locate: english.messages.locate};
 
 describe("test the Locate Button", () => {
     beforeEach((done) => {
@@ -77,4 +82,41 @@ describe("test the Locate Button", () => {
         expect(button.classList.contains('disabled')).toEqual(true);
     });
 
+    it('sets a localized aria-label that follows the locate state', () => {
+        const render = (props) => ReactDOM.render(
+            <Localized locale={english.locale} messages={messages}>
+                <LocateBtn {...props}/>
+            </Localized>,
+            document.getElementById("container"));
+        const getLabel = () => document.getElementById('locate-btn').getAttribute('aria-label');
+
+        render({locate: 'DISABLED'});
+        expect(getLabel()).toBe('Show my position');
+        render({locate: 'FOLLOWING'});
+        expect(getLabel()).toBe('Stop showing my position');
+        render({locate: 'LOCATING'});
+        expect(getLabel()).toBe('Show my position');
+        render({locate: 'ENABLED', tooltip: 'locate.tooltipDeactivate'});
+        expect(getLabel()).toBe('Stop showing my position');
+        render({locate: 'ENABLED', 'aria-label': 'Custom label'});
+        expect(getLabel()).toBe('Custom label');
+    });
+
+    it('uses a tooltip id based on the button id', () => {
+        ReactDOM.render(
+            <Localized locale={english.locale} messages={messages}>
+                <LocateBtn locate="ENABLED" tooltip="locate.tooltip"/>
+            </Localized>,
+            document.getElementById("container"));
+        const button = document.getElementById('locate-btn');
+        expect(document.querySelectorAll('[role="tooltip"]').length).toBe(0);
+
+        ReactTestUtils.Simulate.mouseOver(button);
+
+        const tooltips = [...document.querySelectorAll('[role="tooltip"]')];
+        expect(tooltips.map(({id, textContent}) => [id, textContent])).toEqual([
+            ['locate-btn-tooltip', 'Show my position']
+        ]);
+        expect(button.getAttribute('aria-describedby')).toBe('locate-btn-tooltip');
+    });
 });
