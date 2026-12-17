@@ -142,6 +142,11 @@ const fetchWFSFilterData = (filterData, options = {}) => {
         Object.assign(filterObj, mergedFilterParts);
     }
 
+    if (options.excludeNullValues) {
+        const attribute = valueAttribute.replace(/"/g, '""');
+        filterObj.filters = [...(filterObj.filters || []), { format: 'cql', body: `NOT ("${attribute}" IS NULL)` }];
+    }
+
     // Property names to fetch
     const propertyNames = [valueAttribute];
     if (labelAttribute && labelAttribute !== valueAttribute) {
@@ -202,7 +207,7 @@ const fetchRangeBound = (data, sortOrder, options) =>
         maxFeatures: RANGE_BOUND_SAMPLE_SIZE,
         sortByAttribute: data.valueAttribute,
         sortOrder
-    }, options).then(items => items[0]?.value ?? null);
+    }, { ...options, excludeNullValues: true }).then(items => items[0]?.value ?? null);
 
 /**
  * Returns the bounds of an interval filter: the manual ones, or the smallest and largest value of the layer.
