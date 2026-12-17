@@ -505,9 +505,9 @@ By selecting Features, the user can retrieve information from an underlying feat
 
 - Filter the Layer by clicking the <img src="../img/button/filter-icon.jpg" class="ms-docbutton"/> button
 
-* Select the number of **Values** choosing between `Unique Attribute`, `Attributes` or `Interval`. With `Interval` the user selects a range of values instead of picking them from a list (see [Interval](widgets.md#interval) below).
+- Select the number of **Values** choosing between `Unique Attribute`, `Attributes` or `Interval`. With `Interval` the user selects a range of values instead of picking them from a list (see [Interval](widgets.md#interval) below).
 
-* Choose the **Values Attribute** from the available *Features* of the selected layer. For date and number attributes, the button next to the attribute sets the **Format** of the values shown, using the available date and number format options.
+- Choose the **Values Attribute** from the available *Features* of the selected layer. For date and number attributes, the button next to the attribute sets the **Format** of the values shown, using the available date and number format options.
 
 - Select which attribute to use for sorting the filter and specify whether the values should be in **Ascending** or **Descending** order
 
@@ -524,14 +524,14 @@ By selecting Features, the user can retrieve information from an underlying feat
 
 With **Values** set to `Interval`, the filter lets the user select a range between a minimum and a maximum value, for example a period of time. Only numeric and date attributes can be used. Instead of the sorting and the maximum number of features, the user sets the **Limits** of the interval:
 
-* `Automatic`: the smallest and the largest value of the attribute, read from the layer.
-* `Manual`: a minimum and a maximum typed by the user.
+- `Automatic`: the smallest and the largest value of the attribute, read from the layer.
+- `Manual`: a minimum and a maximum typed by the user.
 
 In the **Layout** tab the user can then choose:
 
-* The **Variant**: `Fields` (calendar or number fields) or `Slider` (a slider with two handles). The slider can also show the fields below it.
-* The **Ends** the user can set: `From - to`, `From only` (all the values from the start onwards) or `Up to only`.
-* The **Step**: day, month or year for dates, a number for numeric attributes. With a month step, an interval ending in March includes the whole of March.
+- The **Variant**: `Fields` (calendar or number fields) or `Slider` (a slider with two handles). The slider can also show the fields below it.
+- The **Ends** the user can set: `From - to`, `From only` (all the values from the start onwards) or `Up to only`.
+- The **Step**: day, month or year for dates, a number for numeric attributes. With a month step, an interval ending in March includes the whole of March.
 
 An empty field or a slider handle at the outer `any` position means no limit on that side. The minimum and maximum remain selectable values. With **Force Selection** enabled the ends shown must always be set and the `any` positions are unavailable. An interval of dates can also drive the *Time* dimension of a layer (see [Applying Time and Elevation dimensions](widgets.md#applying-time-and-elevation-dimensions)).
 
