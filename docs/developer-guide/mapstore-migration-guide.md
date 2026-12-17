@@ -20,6 +20,23 @@ This is a list of things to check if you want to update from a previous version 
 - Optionally check also accessory files like `.eslinrc`, if you want to keep aligned with lint standards.
 - Follow the instructions below, in order, from your version to the one you want to update to.
 
+## Migration from 2026.03.01 to 2027.01.00
+
+### Removed `mkdirp` dependency
+
+The `mkdirp` package is not used anymore: webpack creates the output folder by itself. In your project, remove it from the `fe:build` script and from the `devDependencies` of `package.json`.
+
+```diff
+-    "fe:build": "npm run clean && mkdirp ./dist && webpack build --progress --color --config prod-webpack.config.js",
++    "fe:build": "npm run clean && webpack build --progress --color --config prod-webpack.config.js",
+```
+
+```diff
+-    "mkdirp": "0.5.1",
+```
+
+If other scripts of your project use `mkdirp`, replace them or keep the dependency, updating it to a maintained version.
+
 ## Migration from 2026.03.00 to 2026.03.01
 
 ### Jackson updated to 2.22.4

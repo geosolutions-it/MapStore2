@@ -4,7 +4,7 @@
 
   "fe:start": "webpack serve --progress --color --port 8081 --hot --config webpack.config.js",
   "fe:start-prod": "webpack serve --progress --color --port 8081 --hot --config prod-webpack.config.js",
-  "fe:build": "npm run clean && mkdirp ./dist && webpack build --progress --color --config prod-webpack.config.js",
+  "fe:build": "npm run clean && webpack build --progress --color --config prod-webpack.config.js",
   "compile": "npm run fe:build",
 
   "be:build": "mvn clean install -Pprinting",

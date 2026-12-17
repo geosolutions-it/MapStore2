@@ -1,6 +1,6 @@
 const denodeify = require('denodeify');
 const fs = require('fs');
-const mkdirp = denodeify(require('mkdirp'));
+const mkdirp = (dir) => fs.promises.mkdir(dir, { recursive: true });
 const writeFile = denodeify(fs.writeFile);
 const readdir = denodeify(fs.readdir);
 const readFile = denodeify(fs.readFile);
