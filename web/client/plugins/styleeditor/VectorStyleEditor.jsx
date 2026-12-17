@@ -27,6 +27,7 @@ import {
 } from '../../utils/VectorStyleUtils';
 import { getCapabilities } from '../../api/ThreeDTiles';
 import { describeFeatureType } from '../../api/WFS';
+import { getWFSVersion } from '../../utils/LayersUtils';
 import { classificationVector } from '../../api/StyleEditor';
 import {
     getFeatureLayerSchema,
@@ -116,7 +117,7 @@ const capabilitiesRequest = {
         });
     },
     'wfs': (layer) => layer.url
-        ? describeFeatureType(layer.url, layer.name)
+        ? describeFeatureType(layer.url, layer.name, getWFSVersion(layer))
             .then((response) => {
                 const featureProps =  extractFeatureProperties({
                     describeLayer: {

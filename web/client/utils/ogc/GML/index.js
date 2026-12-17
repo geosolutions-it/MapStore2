@@ -77,13 +77,18 @@ const lineStringElement = (coordinates, srsName, version) => {
 };
 
 
-/**
- * Processes the geometry in geojson format to provide the GML version of it
- * @param  {string} version  GML version
- * @param  {object} geometry the geometry in GeoJSON format
- * @return {string}          the GML version of the Geometry
- */
-const processOGCGeometry = (version, geometry) => {
+// GML 3.2 requires a gml:id, unique in the document, on every geometry element.
+// The id derives from the geometry, so the same geometry always produces the same filter
+// and the components comparing filters do not see a change.
+const GML32_GEOMETRY_TAGS = /<gml:(Point|LineString|Polygon|MultiPoint|MultiCurve|MultiSurface)(?=[ >])/g;
+const hashCode = (text) => [...text].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) | 0, 7) >>> 0;
+const addGMLIds = (gml) => {
+    const hash = hashCode(gml).toString(36);
+    let index = 0;
+    return gml.replace(GML32_GEOMETRY_TAGS, (tag) => `${tag} gml:id="ms-${hash}-${++index}"`);
+};
+
+const processGeometry = (version, geometry) => {
     let ogc = '';
     const srsName = geometry.projection || "EPSG:4326";
     switch (geometry.type) {
@@ -159,7 +164,33 @@ const processOGCGeometry = (version, geometry) => {
     return ogc;
 };
 
+/**
+ * Processes the geometry in geojson format to provide the GML version of it
+ * @param  {string} version  GML version
+ * @param  {object} geometry the geometry in GeoJSON format
+ * @return {string}          the GML version of the Geometry
+ */
+const processOGCGeometry = (version, geometry) => {
+    const gml = processGeometry(version, geometry);
+    return version === "3.2" ? addGMLIds(gml) : gml;
+};
+
+/**
+ * Makes the gml:id values of a document unique. The id of a geometry derives from the geometry,
+ * so the same geometry used twice in a request produces the same id twice.
+ * @param  {string} xml the document
+ * @return {string}     the document, where a repeated id gets a progressive suffix
+ */
+const uniqueGMLIds = (xml = "") => {
+    const seen = {};
+    return xml.replace(/ gml:id="([^"]+)"/g, (match, id) => {
+        seen[id] = (seen[id] ?? 0) + 1;
+        return seen[id] === 1 ? match : ` gml:id="${id}-${seen[id]}"`;
+    });
+};
+
 module.exports = {
+    uniqueGMLIds,
     closePolygon,
     pointElement,
     polygonElement,
