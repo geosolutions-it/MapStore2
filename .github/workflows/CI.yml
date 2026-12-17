@@ -121,6 +121,10 @@ jobs:
       ##############
       - name: java
         run: mvn --batch-mode --update-snapshots verify -Pprintingbundle
+        env:
+          # JDK 17 can throw a spurious "Java heap space" while the WAR is zipped, when an allocation
+          # gives up waiting for the GC locker: on that version it retries more times before failing
+          MAVEN_OPTS: ${{ matrix.java-version == '17.x' && '-XX:+UnlockDiagnosticVMOptions -XX:GCLockerRetryAllocationCount=100' || '' }}
       # The printing bundle is unpacked over the WAR, so the two are checked together.
       - name: "checking duplicated libraries"
         run: python3 utility/build/check_duplicate_jars.py product/target/mapstore.war java/printing/target/mapstore-printing.zip
@@ -193,6 +197,10 @@ jobs:
       ##############
       - name: java
         run: mvn --batch-mode --update-snapshots verify
+        env:
+          # JDK 17 can throw a spurious "Java heap space" while the WAR is zipped, when an allocation
+          # gives up waiting for the GC locker: on that version it retries more times before failing
+          MAVEN_OPTS: ${{ matrix.java-version == '17.x' && '-XX:+UnlockDiagnosticVMOptions -XX:GCLockerRetryAllocationCount=100' || '' }}
       ################
       # DOCKER CHECKS
       ##############
