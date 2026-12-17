@@ -10,8 +10,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import expect from 'expect';
+import { waitFor } from '@testing-library/react';
 import DetailsThumbnail from '../DetailsThumbnail';
-import { Simulate } from 'react-dom/test-utils';
+import { act, Simulate } from 'react-dom/test-utils';
 import { THUMBNAIL_DATA_KEY } from '../../../../utils/GeostoreUtils';
 
 describe('DetailsThumbnail component', () => {
@@ -81,6 +82,80 @@ describe('DetailsThumbnail component', () => {
         const buttons = detailsThumbnail.querySelectorAll('button');
         expect(buttons.length).toBe(2);
         Simulate.click(buttons[1]);
+    });
+    it('should upload the documented 300x180 thumbnail unchanged', (done) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 300;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(0, 0, 300, 180);
+        ctx.fillStyle = '#000000';
+        ctx.fillText('Text near the top edge', 0, 10);
+        const original = canvas.toDataURL('image/png');
+        ReactDOM.render(<DetailsThumbnail
+            editing
+            onChange={(data) => {
+                try {
+                    expect(data).toBe(original);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }}
+        />, document.getElementById('container'));
+        fetch(original).then(res => res.blob()).then(blob => {
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
+            });
+        }).catch(done);
+    });
+    it('should display upload errors and clear them on a successful retry', (done) => {
+        const original = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        ReactDOM.render(<DetailsThumbnail
+            editing
+            onChange={() => {
+                try {
+                    expect(document.querySelector('.alert-danger')).toBeFalsy();
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }}
+        />, document.getElementById('container'));
+        Simulate.change(document.querySelector('input'), {
+            target: { files: [new File(['invalid image'], 'invalid.png', { type: 'image/png' })] }
+        });
+        waitFor(() => expect(document.querySelector('.alert-danger')).toBeTruthy())
+            .then(() => fetch(original)).then(res => res.blob()).then(blob => {
+                Simulate.change(document.querySelector('input'), {
+                    target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
+                });
+            }).catch(done);
+    });
+    it('should clear upload errors when leaving and reopening edit mode', () => {
+        const container = document.getElementById('container');
+        const onChange = expect.createSpy();
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing onChange={onChange} />, container);
+        });
+        act(() => {
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File(['unsupported file'], 'invalid.txt', { type: 'text/plain' })] }
+            });
+        });
+        expect(document.querySelector('.alert-danger')).toBeTruthy();
+
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing={false} onChange={onChange} />, container);
+        });
+        expect(document.querySelector('.alert-danger')).toBeFalsy();
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing onChange={onChange} />, container);
+        });
+        expect(document.querySelector('.alert-danger')).toBeFalsy();
+        expect(document.querySelector('input')).toBeTruthy();
+        expect(onChange).toNotHaveBeenCalled();
     });
     it('should render the thumbnail in editing if the attributes THUMBNAIL_DATA_KEY is available', () => {
         ReactDOM.render(<DetailsThumbnail
