@@ -58,4 +58,35 @@ describe('RuleLegendIcon', () => {
         expect(icon.length).toBe(1);
         expect(icon[0].getAttribute('class')).toBe('glyphicon glyphicon-point');
     });
+    it('should fade only the fill of a polygon symbol with fill opacity', () => {
+        const symbolizer = {
+            "kind": "Fill",
+            "color": "#ffff00",
+            "fillOpacity": 0,
+            "outlineColor": "#ff0000",
+            "outlineOpacity": 1,
+            "outlineWidth": 3
+        };
+        ReactDOM.render(<RuleLegendIcon rule={{ symbolizers: [symbolizer] }} />, document.getElementById('container'));
+        const path = document.querySelector('svg path');
+        expect(path.getAttribute('fill-opacity')).toBe('0');
+        expect(path.getAttribute('opacity')).toBe(null);
+        expect(path.getAttribute('stroke-opacity')).toBe('1');
+    });
+
+    it('should draw a dashed outline for a polygon symbol with an outline dash', () => {
+        const symbolizer = {
+            "kind": "Fill",
+            "color": "#ffff00",
+            "fillOpacity": 1,
+            "outlineColor": "#ff0000",
+            "outlineOpacity": 1,
+            "outlineWidth": 3,
+            "outlineDasharray": [10, 10]
+        };
+        ReactDOM.render(<RuleLegendIcon rule={{ symbolizers: [symbolizer] }} />, document.getElementById('container'));
+        expect(document.querySelector('svg path').getAttribute('stroke-dasharray')).toBe('18 18');
+        ReactDOM.render(<RuleLegendIcon rule={{ symbolizers: [{ ...symbolizer, outlineDasharray: undefined }] }} />, document.getElementById('container'));
+        expect(document.querySelector('svg path').getAttribute('stroke-dasharray')).toBe(null);
+    });
 });

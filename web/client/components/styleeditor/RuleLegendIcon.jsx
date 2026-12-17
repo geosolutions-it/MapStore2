@@ -38,9 +38,10 @@ const icon = {
             <svg viewBox="0 0 50 50">
                 <path d="M 1 1 L 1 49 L 49 49 L 49 1 L 1 1"
                     fill={symbolizer.color}
-                    opacity={symbolizer.fillOpacity}
+                    fillOpacity={symbolizer.fillOpacity}
                     stroke={symbolizer.outlineColor}
                     strokeWidth={symbolizer.outlineWidth}
+                    strokeDasharray={symbolizer.outlineDasharray ? "18 18" : null}
                     strokeOpacity={symbolizer.outlineOpacity}
                 />
             </svg>
