@@ -48,26 +48,57 @@ describe('Thumbnail component', () => {
         const loadingNode = document.querySelector('.ms-loading');
         expect(loadingNode).toBeTruthy();
     });
-    it('should trigger error', (done) => {
+    [undefined, { preserveAspectRatio: true }].forEach(thumbnailOptions => {
+        it(`should reject unsupported files without reading or loading them ${thumbnailOptions ? 'with optimization' : 'by default'}`, () => {
+            const onError = expect.createSpy();
+            const onUpdate = expect.createSpy();
+            const readFile = expect.spyOn(FileReader.prototype, 'readAsDataURL').andCallThrough();
+            try {
+                ReactDOM.render(<Thumbnail
+                    thumbnailOptions={thumbnailOptions}
+                    onError={onError}
+                    onUpdate={onUpdate}
+                />, document.getElementById('container'));
+                const file = new Blob(['unsupported file'], { type: 'text/plain' });
+                Simulate.drop(document.querySelector('input'), { dataTransfer: { files: [file] } });
+
+                expect(onError).toHaveBeenCalledWith(['FORMAT'], [file]);
+                expect(onUpdate).toNotHaveBeenCalled();
+                expect(readFile).toNotHaveBeenCalled();
+                expect(document.querySelector('.ms-loading')).toBeFalsy();
+                expect(document.querySelector('input')).toBeTruthy();
+            } finally {
+                readFile.restore();
+            }
+        });
+    });
+    it('should allow a valid upload after rejecting an unsupported file', (done) => {
+        const original = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQYV2NgAAIAAAUAAarVyFEAAAAASUVORK5CYII=';
+        const onError = expect.createSpy();
         ReactDOM.render(<Thumbnail
-            onError={(error) =>{
+            thumbnailOptions={{ preserveAspectRatio: true }}
+            onError={onError}
+            onUpdate={(data) => {
                 try {
-                    expect(error).toEqual([ 'FORMAT' ]);
+                    expect(data).toBe(original);
+                    expect(onError.calls.length).toBe(1);
+                    expect(document.querySelector('.ms-loading')).toBeFalsy();
+                    done();
                 } catch (e) {
                     done(e);
                 }
-                done();
             }}
-        />, document.getElementById("container"));
-        const container = document.getElementById('container');
-        expect(container.querySelector('.ms-thumbnail-dropzone')).toBeTruthy();
+        />, document.getElementById('container'));
+        const unsupported = new File(['unsupported file'], 'invalid.txt', { type: 'text/plain' });
+        Simulate.change(document.querySelector('input'), { target: { files: [unsupported] } });
+        expect(onError).toHaveBeenCalledWith(['FORMAT'], [unsupported]);
+        expect(document.querySelector('.ms-loading')).toBeFalsy();
 
-        const file = new Blob([null], { type: 'text/plain' });
-        const input = document.querySelector('input');
-        Simulate.drop(input, { dataTransfer: { files: [file] } });
-
-        const loadingNode = document.querySelector('.ms-loading');
-        expect(loadingNode).toBeTruthy();
+        fetch(original).then(res => res.blob()).then(blob => {
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
+            });
+        }).catch(done);
     });
     it('should pass the byte limit to image optimization before validating the result', (done) => {
         const canvas = document.createElement('canvas');

@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Glyphicon } from 'react-bootstrap';
 
 import Thumbnail from '../../../components/misc/Thumbnail';
@@ -31,6 +31,12 @@ function DetailsThumbnail({
 
     const thumbnail = resource?.attributes?.[THUMBNAIL_DATA_KEY] ?? thumbnailProp;
     const [errors, setErrors] = useState([]);
+
+    useEffect(() => {
+        if (!editing) {
+            setErrors([]);
+        }
+    }, [editing]);
 
     const thumbnailRef = useRef(null);
     const handleUpload = () => {

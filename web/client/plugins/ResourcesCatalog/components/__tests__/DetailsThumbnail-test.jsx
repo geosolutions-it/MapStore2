@@ -12,7 +12,7 @@ import ReactDOM from 'react-dom';
 import expect from 'expect';
 import { waitFor } from '@testing-library/react';
 import DetailsThumbnail from '../DetailsThumbnail';
-import { Simulate } from 'react-dom/test-utils';
+import { act, Simulate } from 'react-dom/test-utils';
 import { THUMBNAIL_DATA_KEY } from '../../../../utils/GeostoreUtils';
 
 describe('DetailsThumbnail component', () => {
@@ -132,6 +132,30 @@ describe('DetailsThumbnail component', () => {
                     target: { files: [new File([blob], 'thumbnail.png', { type: 'image/png' })] }
                 });
             }).catch(done);
+    });
+    it('should clear upload errors when leaving and reopening edit mode', () => {
+        const container = document.getElementById('container');
+        const onChange = expect.createSpy();
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing onChange={onChange} />, container);
+        });
+        act(() => {
+            Simulate.change(document.querySelector('input'), {
+                target: { files: [new File(['unsupported file'], 'invalid.txt', { type: 'text/plain' })] }
+            });
+        });
+        expect(document.querySelector('.alert-danger')).toBeTruthy();
+
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing={false} onChange={onChange} />, container);
+        });
+        expect(document.querySelector('.alert-danger')).toBeFalsy();
+        act(() => {
+            ReactDOM.render(<DetailsThumbnail editing onChange={onChange} />, container);
+        });
+        expect(document.querySelector('.alert-danger')).toBeFalsy();
+        expect(document.querySelector('input')).toBeTruthy();
+        expect(onChange).toNotHaveBeenCalled();
     });
     it('should render the thumbnail in editing if the attributes THUMBNAIL_DATA_KEY is available', () => {
         ReactDOM.render(<DetailsThumbnail

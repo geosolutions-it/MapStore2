@@ -101,6 +101,9 @@ const Thumbnail = forwardRef(({
         if (checkOriginalFileSize && imageSize >= maxFileSize) {
             return onError(['SIZE'], files);
         }
+        if (!isASupportedImage) {
+            return onError(['FORMAT'], files);
+        }
         setPending(true);
         return getThumbnail(files, thumbnailOptions, maxFileSize)
             .then(({ data, size }) => {
