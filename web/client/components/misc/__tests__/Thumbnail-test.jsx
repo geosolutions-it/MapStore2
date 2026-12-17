@@ -48,30 +48,32 @@ describe('Thumbnail component', () => {
         const loadingNode = document.querySelector('.ms-loading');
         expect(loadingNode).toBeTruthy();
     });
+   it('should reject unsupported files without reading or loading them', () => {
     [undefined, { preserveAspectRatio: true }].forEach(thumbnailOptions => {
-        it(`should reject unsupported files without reading or loading them ${thumbnailOptions ? 'with optimization' : 'by default'}`, () => {
-            const onError = expect.createSpy();
-            const onUpdate = expect.createSpy();
-            const readFile = expect.spyOn(FileReader.prototype, 'readAsDataURL').andCallThrough();
-            try {
-                ReactDOM.render(<Thumbnail
-                    thumbnailOptions={thumbnailOptions}
-                    onError={onError}
-                    onUpdate={onUpdate}
-                />, document.getElementById('container'));
-                const file = new Blob(['unsupported file'], { type: 'text/plain' });
-                Simulate.drop(document.querySelector('input'), { dataTransfer: { files: [file] } });
+        const onError = expect.createSpy();
+        const onUpdate = expect.createSpy();
+        const readFile = expect.spyOn(FileReader.prototype, 'readAsDataURL').andCallThrough();
 
-                expect(onError).toHaveBeenCalledWith(['FORMAT'], [file]);
-                expect(onUpdate).toNotHaveBeenCalled();
-                expect(readFile).toNotHaveBeenCalled();
-                expect(document.querySelector('.ms-loading')).toBeFalsy();
-                expect(document.querySelector('input')).toBeTruthy();
-            } finally {
-                readFile.restore();
-            }
-        });
+        try {
+            ReactDOM.render(<Thumbnail
+                thumbnailOptions={thumbnailOptions}
+                onError={onError}
+                onUpdate={onUpdate}
+            />, document.getElementById('container'));
+
+            const file = new Blob(['unsupported file'], { type: 'text/plain' });
+            Simulate.drop(document.querySelector('input'), { dataTransfer: { files: [file] } });
+
+            expect(onError).toHaveBeenCalledWith(['FORMAT'], [file]);
+            expect(onUpdate).toNotHaveBeenCalled();
+            expect(readFile).toNotHaveBeenCalled();
+            expect(document.querySelector('.ms-loading')).toBeFalsy();
+            expect(document.querySelector('input')).toBeTruthy();
+        } finally {
+            readFile.restore();
+        }
     });
+});
     it('should allow a valid upload after rejecting an unsupported file', (done) => {
         const original = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQYV2NgAAIAAAUAAarVyFEAAAAASUVORK5CYII=';
         const onError = expect.createSpy();
