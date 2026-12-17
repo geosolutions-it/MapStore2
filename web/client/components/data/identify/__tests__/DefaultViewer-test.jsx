@@ -145,6 +145,18 @@ describe('DefaultViewer', () => {
         expect(gfiViewer.childNodes[1]).toEqual(alertInfo);
     });
 
+    it('shows no feature info when all registered requests fail', () => {
+        ReactDOM.render(
+            <DefaultViewer
+                requests={[{reqId: 'top'}, {reqId: 'bottom'}]}
+                responses={[{reqId: 'top', failed: true}, {reqId: 'bottom', failed: true}]}/>,
+            document.getElementById("container")
+        );
+
+        expect(document.querySelector('.alert-danger')).toExist();
+        expect(document.querySelector('.alert-info')).toNotExist();
+    });
+
     it('creates the DefaultViewer component with Identify floating', () => {
         const responses = [{
             response: "A",

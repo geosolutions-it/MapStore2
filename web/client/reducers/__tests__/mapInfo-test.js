@@ -11,6 +11,10 @@ import expect from 'expect';
 import mapInfo from '../mapInfo';
 import {
     featureInfoClick,
+    loadFeatureInfo,
+    errorFeatureInfo,
+    exceptionsFeatureInfo,
+    purgeMapInfoResults,
     toggleEmptyMessageGFI,
     toggleShowCoordinateEditor,
     changeFormat,
@@ -47,52 +51,29 @@ describe('Test the mapInfo reducer', () => {
         expect(state).toBe(1);
     });
 
-    it('creates a general error ', () => {
-        let testAction = {
-            type: 'ERROR_FEATURE_INFO',
-            error: "error",
-            requestParams: "params",
-            layerMetadata: "meta",
-            reqId: 10
-        };
+    [errorFeatureInfo, exceptionsFeatureInfo].forEach(failRequest => {
+        it(`selects a lower result when the higher request settles through ${failRequest.name}`, () => {
+            const lowerResponse = loadFeatureInfo(11, {}, createViewResponses('lower'), {});
+            const pending = mapInfo({ ...appState, requests: appState.requests.slice(0, 2) }, lowerResponse);
+            const state = mapInfo(pending, failRequest(10, 'error'));
 
-        let state = mapInfo( appState, testAction);
-        expect(state.responses).toExist();
-        expect(state.responses.length).toBe(0);
-
-        state = mapInfo(Object.assign({}, appState, {responses: []}), testAction);
-        expect(state.responses).toExist();
-        expect(state.responses.length).toBe(0);
-
-        state = mapInfo(Object.assign({}, appState, {responses: ["test"]}), {...testAction, reqId: 11});
-        expect(state.responses).toExist();
-        expect(state.responses.length).toBe(1);
-        expect(state.responses[0]).toBe("test");
-        expect(state.responses[1]).toBeFalsy();
+            expect(pending.index).toBe(undefined);
+            expect(state.requests).toEqual([{ reqId: 10 }, { reqId: 11 }]);
+            expect(state.responses[0].failed).toBe(true);
+            expect(state.responses[1].reqId).toBe(11);
+            expect(state.loaded).toBe(true);
+            expect(state.index).toBe(1);
+        });
     });
 
-    it('creates an wms feature info exception', () => {
-        let testAction = {
-            type: 'EXCEPTIONS_FEATURE_INFO',
-            exceptions: "exception",
-            requestParams: "params",
-            layerMetadata: "meta",
-            reqId: 10
-        };
+    it('preserves the pending response slots when a request fails in show-all mode', () => {
+        const state = { ...appState, showAllResponses: true };
+        const pending = mapInfo(state, loadFeatureInfo(3, {}, createViewResponses('bottom'), {}));
+        const failed = mapInfo(pending, errorFeatureInfo(10, 'error'));
+        const complete = mapInfo(failed, loadFeatureInfo(11, {}, createViewResponses('middle'), {}));
 
-        let state = mapInfo(appState, testAction);
-        expect(state.responses).toBeTruthy();
-        expect(state.responses.length).toBe(0);
-
-        state = mapInfo(Object.assign({}, appState, {responses: []}), testAction);
-        expect(state.responses).toExist();
-        expect(state.responses.length).toBe(0);
-
-        state = mapInfo(Object.assign({}, appState, {responses: ["test"]}), {...testAction, reqId: 11});
-        expect(state.responses).toExist();
-        expect(state.responses.length).toBe(1);
-        expect(state.responses[0]).toBe("test");
-
+        expect(complete.responses.map(({reqId}) => reqId)).toEqual([11, 3]);
+        expect(complete.index).toBe(0);
     });
 
     it('creates a feature info data from successful request', () => {
@@ -211,12 +192,12 @@ describe('Test the mapInfo reducer', () => {
             reqId: 10
         };
 
-        let state = mapInfo({...appState, showInMapPopup: true}, testAction);
+        let state = mapInfo({...appState, responses: ["test"], showInMapPopup: true}, testAction);
         expect(state.responses).toExist();
         expect(state.responses.length).toBe(2);
-        expect(state.responses[0].viewResponses.default.response).toBe("data");
-        expect(state.responses[0].viewResponses.default.queryParams).toBe("params");
-        expect(state.responses[0].layerMetadata).toBe("meta");
+        expect(state.responses[1].viewResponses.default.response).toBe("data");
+        expect(state.responses[1].viewResponses.default.queryParams).toBe("params");
+        expect(state.responses[1].layerMetadata).toBe("meta");
         expect(state.index).toBe(0);
 
         state = mapInfo(Object.assign({}, appState, {responses: [], showInMapPopup: true}), testAction);
@@ -255,12 +236,12 @@ describe('Test the mapInfo reducer', () => {
         expect(state.responses[1].viewResponses.default.queryParams).toBe("params");
         expect(state.responses[1].layerMetadata).toBe("meta");
 
-        state = mapInfo(Object.assign({}, appState, {responses: [{response: "test"}, {response: "test"}]}), {...testAction, layerMetadata: "meta3", reqId: 3});
+        state = mapInfo({...appState, responses: [{response: ""}, {response: ""}]}, {...testAction, layerMetadata: "meta3", reqId: 3});
         expect(state.responses).toExist();
         expect(state.responses.length).toBe(3);
         expect(state.responses[0]).toBeTruthy();
-        expect(state.responses[0].response).toBe("test");
-        expect(state.responses[1].response).toBe("test");
+        expect(state.responses[0].response).toBe("");
+        expect(state.responses[1].response).toBe("");
         expect(state.responses[2].viewResponses.default.queryParams).toBe("params");
         expect(state.responses[2].layerMetadata).toBe("meta3");
         expect(state.index).toBe(undefined);
@@ -297,7 +278,9 @@ describe('Test the mapInfo reducer', () => {
         expect(state.requests).toExist();
         expect(state.requests.length).toBe(0);
 
-        state = mapInfo(Object.assign({}, appState, {responses: ["test"]}), {type: 'PURGE_MAPINFO_RESULTS'});
+        state = mapInfo({...appState, responses: ["test"], index: 1, loaded: true}, purgeMapInfoResults());
+        expect(state.index).toBe(undefined);
+        expect(state.loaded).toBe(undefined);
         expect(state.responses).toExist();
         expect(state.responses.length).toBe(0);
         expect(state.requests).toExist();
@@ -619,40 +602,38 @@ describe('Test the mapInfo reducer', () => {
         expect(newState.loaded).toBe(true);
         expect(newState.index).toBe(1);
     });
-    it('receiveResponse does not treat a sparse response array as fully loaded', () => {
-        const state = {
-            index: 0,
-            configuration: { infoFormat: 'text/plain' },
-            requests: [
-                { reqId: 10, request: 'test0' },
-                { reqId: 11, request: 'test1' },
-                { reqId: 12, request: 'test2' }
-            ],
-            responses: []
-        };
-        const lastRequestAction = {
-            type: 'LOAD_FEATURE_INFO',
-            viewResponses: createViewResponses('data2'),
-            layerMetadata: {title: 'valid2'},
-            reqId: 12
-        };
+    it('waits for every higher request before selecting an overlapping layer', () => {
+        const pending = mapInfo(appState, loadFeatureInfo(3, {}, createViewResponses('bottom'), {}));
+        const topEmpty = mapInfo(pending, loadFeatureInfo(10, {}, createViewResponses(null), {}));
+        const complete = mapInfo(topEmpty, loadFeatureInfo(11, {}, createViewResponses('middle'), {}));
 
-        const sparseState = mapInfo(state, lastRequestAction);
+        expect(appState.responses).toEqual([]);
+        expect(pending.responses[2].reqId).toBe(3);
+        expect(pending.loaded).toBe(undefined);
+        expect(pending.index).toBe(undefined);
+        expect(topEmpty.loaded).toBe(undefined);
+        expect(topEmpty.index).toBe(undefined);
+        expect(complete.loaded).toBe(true);
+        expect(complete.index).toBe(1);
+    });
+    it('keeps the manually selected layer as a lower result arrives', () => {
+        const middle = mapInfo(appState, loadFeatureInfo(11, {}, createViewResponses('middle'), {}));
+        const top = mapInfo(middle, loadFeatureInfo(10, {}, createViewResponses('top'), {}));
+        const selected = mapInfo(top, changePage(1));
+        const complete = mapInfo(selected, loadFeatureInfo(3, {}, createViewResponses('bottom'), {}));
 
-        expect(sparseState.responses.length).toBe(3);
-        expect(sparseState.loaded).toBe(undefined);
-        expect(sparseState.index).toBe(0);
+        expect(top.loaded).toBe(true);
+        expect(top.index).toBe(0);
+        expect(complete.loaded).toBe(true);
+        expect(complete.index).toBe(1);
+    });
+    it('finishes with no selection when every request fails', () => {
+        const first = mapInfo(appState, errorFeatureInfo(10, 'error'));
+        const second = mapInfo(first, errorFeatureInfo(11, 'error'));
+        const complete = mapInfo(second, errorFeatureInfo(3, 'error'));
 
-        const retainedResponseAction = {
-            type: 'LOAD_FEATURE_INFO',
-            viewResponses: createViewResponses(null),
-            layerMetadata: {title: 'empty0'},
-            reqId: 10
-        };
-        const fallbackState = mapInfo(sparseState, retainedResponseAction);
-
-        expect(fallbackState.loaded).toBe(true);
-        expect(fallbackState.index).toBe(2);
+        expect(complete.loaded).toBe(true);
+        expect(complete.index).toBe(undefined);
     });
     it('receiveResponse recovers from a negative retained index', () => {
         const state = {

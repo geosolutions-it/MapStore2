@@ -100,6 +100,8 @@ In a map it is possible to have several overlapping layers. With the *Identify* 
 
 If the user clicks on the map where one or more overlapping layers are present, the identify panel opens. The panel provides the layers information, therefore the user can navigate different layers information from the **layer select** drop-down menu where the layer options have been sorted as in *TOC*.
 
+By default, the panel selects the highest layer in the TOC that returns information. It waits for higher layers to finish before selecting a lower layer.
+
 <img src="../img/navigation-toolbar/layers.jpg" class="ms-docimage"/>
 
 In order to have information about one layer only the user can select the layer on the [Table of Contents](toc.md#table-of-contents), through the *TOC* button <img src="../img/button/show-layers.jpg" class="ms-docbutton"/>, and then click on the layer in the map to perform the identify operation only for that selected layer in TOC. The identify panel opens containing the layer information corresponding to the clicked point in the map, as follows:

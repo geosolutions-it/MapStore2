@@ -147,12 +147,13 @@ class DefaultViewer extends React.Component {
         if (this.props.missingResponses === 0 && emptyResponses) {
             return null;
         }
-        let allowRender = invalidResponses.length !== 0;
+        const emptyLayerResponses = invalidResponses.filter(({failed}) => !failed);
+        let allowRender = emptyLayerResponses.length !== 0;
         if (!this.props.renderValidOnly) {
             allowRender =  allowRender && this.props.missingResponses === 0;
         }
         if (allowRender) {
-            const titles = invalidResponses.map((res) => {
+            const titles = emptyLayerResponses.map((res) => {
                 const {layerMetadata} = res;
                 return layerMetadata.title;
             });
