@@ -42,7 +42,11 @@ describe("test IdentifyContainer", () => {
     it('test component with missing responses', () => {
         const Viewer = ({missingResponses}) => <div id="test-viewer-gfi">{missingResponses}</div>;
         ReactDOM.render(
-            <IdentifyContainer viewer={Viewer} enabled requests={[{}]}/>,
+            <IdentifyContainer
+                viewer={Viewer}
+                enabled
+                requests={[{reqId: 'top'}, {reqId: 'middle'}, {reqId: 'bottom'}]}
+                responses={[undefined, {reqId: 'middle', failed: true}, {reqId: 'bottom'}]}/>,
             document.getElementById("container")
         );
         const testViewer = document.getElementById('test-viewer-gfi');

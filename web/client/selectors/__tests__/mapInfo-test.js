@@ -367,11 +367,15 @@ describe('Test mapinfo selectors', () => {
         expect(isMapPopup({ mapInfo: {showInMapPopup: true} })).toBeTruthy();
     });
 
-    it('test currentFeatureSelector with default index', () => {
+    it('returns features for the first selected response', () => {
         const state = { mapInfo: {...RESPONSE_STATE_WITH_FEATURES_METADATA.mapInfo, highlight: true}};
         const [feature] = currentFeatureSelector(state);
         expect(feature).toBeTruthy();
         expect(feature.id).toBe('poi.4');
+    });
+    it('returns no features while Identify is waiting to select a response', () => {
+        const state = {mapInfo: {...RESPONSE_STATE_WITH_FEATURES_METADATA.mapInfo, index: undefined}};
+        expect(currentFeatureSelector(state)).toBe(undefined);
     });
     it('test currentFeatureSelector with derived index', () => {
         const mapInfo = RESPONSE_STATE_WITH_FEATURES_METADATA.mapInfo;

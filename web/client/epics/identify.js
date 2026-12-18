@@ -7,7 +7,7 @@
 */
 
 import Rx from 'rxjs';
-import { get, find, reverse, includes } from 'lodash';
+import { get, find, includes } from 'lodash';
 import { v1 as uuidv1, v4 as uuid } from 'uuid';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import {
@@ -17,7 +17,7 @@ import {
     UPDATE_FEATURE_INFO_CLICK_POINT,
     featureInfoClick, updateCenterToMarker, purgeMapInfoResults,
     loadFeatureInfo, errorFeatureInfo,
-    noQueryableLayers, newMapInfoRequest,
+    noQueryableLayers, newMapInfoRequest, skipMapInfoRequest,
     showMapinfoMarker, hideMapinfoMarker, setCurrentEditFeatureQuery,
     SET_MAP_TRIGGER, CLEAR_WARNING
 } from '../actions/mapInfo';
@@ -40,7 +40,7 @@ import {
     isMapPopup, isHighlightEnabledSelector,
     itemIdSelector, overrideParamsSelector, filterNameListSelector,
     currentEditFeatureQuerySelector, mapTriggerSelector, enableInfoForSelectedLayersSelector,
-    responsesSelector,
+    responsesSelector, requestsSelector,
     showMarkerSelector
 } from '../selectors/mapInfo';
 import { centerToMarkerSelector, getSelectedLayers, layersSelector, queryableLayersSelector, queryableSelectedLayersSelector, rawGroupsSelector, selectedNodesSelector } from '../selectors/layers';
@@ -82,24 +82,25 @@ import { getDerivedLayersVisibility } from '../utils/LayersUtils';
 export const getFeatureInfoOnFeatureInfoClick = (action$, { getState = () => { } }) =>
     action$.ofType(FEATURE_INFO_CLICK)
         .switchMap(({ point, filterNameList = [], overrideParams = {}, ignoreVisibilityLimits, bbox, queryParamZoomOption = {} }) => {
-            const groups = rawGroupsSelector(getState());
-            const sidebarIsOpened = (responsesSelector(getState())?.length || 0) > 0;
-
-            // ignoreVisibilityLimits is for ignore limits of layers visibility
-            // Reverse - To query layer in same order as in TOC
-            let queryableLayers = ignoreVisibilityLimits ? reverse(getDerivedLayersVisibility([...layersSelector(getState())], groups).filter(l=>defaultQueryableFilter(l))) :  reverse(getDerivedLayersVisibility(queryableLayersSelector(getState()), groups));
-            const queryableSelectedLayers = ignoreVisibilityLimits ? getDerivedLayersVisibility([...getSelectedLayers(getState())].filter(l => defaultQueryableFilter(l)), groups) : getDerivedLayersVisibility(queryableSelectedLayersSelector(getState()), groups);
-            const enableInfoForSelectedLayers = enableInfoForSelectedLayersSelector(getState());
+            const state = getState();
+            const groups = rawGroupsSelector(state);
+            const layers = layersSelector(state);
+            const previousResponses = responsesSelector(state);
+            const sidebarIsOpened = previousResponses.length > 0;
+            const enableInfoForSelectedLayers = enableInfoForSelectedLayersSelector(state);
+            const queryableSelectedLayers = ignoreVisibilityLimits
+                ? getSelectedLayers(state).filter(defaultQueryableFilter)
+                : queryableSelectedLayersSelector(state);
+            let queryableLayers = ignoreVisibilityLimits
+                ? layers.filter(defaultQueryableFilter)
+                : queryableLayersSelector(state);
             if (enableInfoForSelectedLayers && queryableSelectedLayers.length) {
-                queryableLayers = queryableSelectedLayers;
+                const selectedLayersById = new Map(queryableSelectedLayers.map(layer => [layer.id, layer]));
+                queryableLayers = layers.map(({id}) => selectedLayersById.get(id)).filter(Boolean);
             }
-            // remove invisible layers, visible layer with invisible group already converted to invisible layer using getDerivedLayersVisibility
-            queryableLayers = queryableLayers.filter(l=>l.visibility);
-
-
-            const selectedLayers = selectedNodesSelector(getState());
-
-            if (queryableLayers.length === 0 || enableInfoForSelectedLayers && queryableSelectedLayers.length === 0 && selectedLayers.length !== 0) {
+            // The flat list runs from bottom to top. Register the top layer first.
+            queryableLayers = getDerivedLayersVisibility(queryableLayers, groups).filter(layer => layer.visibility).reverse();
+            if (!queryableLayers.length || (enableInfoForSelectedLayers && !queryableSelectedLayers.length && selectedNodesSelector(state).length)) {
                 return Rx.Observable.of(purgeMapInfoResults(), noQueryableLayers());
             }
 
@@ -112,15 +113,14 @@ export const getFeatureInfoOnFeatureInfoClick = (action$, { getState = () => { }
                 "propertyName"
             ];
 
+            const requests = queryableLayers
+                .filter(({name}) => !filterNameList.length || filterNameList.some(filterName => filterName.includes(name)))
+                .map(layer => ({layer, reqId: uuidv1()}));
+            const isQueryJustOneLayer = requests.length === 1;
             let layoutUpdated = false;
-            // 'isQueryJustOneLayer' if just one layer to query
-            const isQueryJustOneLayer = queryableLayers.filter(l => filterNameList.length ? (filterNameList.filter(name => name.indexOf(l.name) !== -1).length > 0) : true)?.length === 1;
-            const out$ = Rx.Observable.from((queryableLayers.filter(l => {
-            // filtering a subset of layers
-                return filterNameList.length ? (filterNameList.filter(name => name.indexOf(l.name) !== -1).length > 0) : true;
-            })))
-                .mergeMap(identifyLayer => {
-                    let env = localizedLayerStylesEnvSelector(getState());
+            const out$ = Rx.Observable.from(requests)
+                .mergeMap(({layer: identifyLayer, reqId}) => {
+                    const env = localizedLayerStylesEnvSelector(getState());
                     const identifyOptions = {...identifyOptionsSelector(getState()), env};
                     return Rx.Observable
                         .defer(() => resolveIdentifyLayer(identifyLayer, identifyOptions))
@@ -128,7 +128,6 @@ export const getFeatureInfoOnFeatureInfoClick = (action$, { getState = () => { }
                             const appParams = filterRequestParams(layer, includeOptions, excludeParams);
                             const attachJSON = isHighlightEnabledSelector(getState());
                             const itemId = itemIdSelector(getState());
-                            const reqId = uuidv1();
                             const viewResponses$ = getFeatureInfoForViews(layer, identifyOptions, {
                                 params: appParams,
                                 requestOptions: {attachJSON, itemId},
@@ -144,52 +143,52 @@ export const getFeatureInfoOnFeatureInfoClick = (action$, { getState = () => { }
                                     return requestParams;
                                 }
                             });
-                            if (viewResponses$) {
-                                return viewResponses$
-                                    .map(({views, layerMetadata, viewResponses, features, featuresCrs, error}) => {
-                                        if (error) {
-                                            return errorFeatureInfo(reqId, error);
-                                        }
-                                        return loadFeatureInfo(
-                                            reqId,
-                                            {
-                                                ...layerMetadata,
-                                                featureInfo: {
-                                                    ...(layer.featureInfo || {}),
-                                                    views
-                                                },
-                                                features,
-                                                featuresCrs,
-                                                isQueryJustOneLayer,
-                                                sidebarIsOpened,
-                                                featureBbox: (queryParamZoomOption?.overrideZoomLvl || queryParamZoomOption?.isCoordsProvided) ? null : bbox
-                                            },
-                                            viewResponses,
-                                            layer,
-                                            queryParamZoomOption
-                                        );
-                                    })
-                                    .catch((e) => Rx.Observable.of(errorFeatureInfo(reqId, e)))
-                                    .concat(Rx.Observable.defer(() => {
-                                        // update the layout only after the initial response
-                                        // we don't need to trigger this for each query layer
-                                        if (!layoutUpdated) {
-                                            layoutUpdated = true;
-                                            return Rx.Observable.of(forceUpdateMapLayout());
-                                        }
-                                        return Rx.Observable.empty();
-                                    }))
-                                    .startWith(newMapInfoRequest(reqId));
+                            return viewResponses$?.map(({views, layerMetadata, viewResponses, features, featuresCrs, error}) => {
+                                if (error) {
+                                    return errorFeatureInfo(reqId, error);
+                                }
+                                return loadFeatureInfo(
+                                    reqId,
+                                    {
+                                        ...layerMetadata,
+                                        featureInfo: {
+                                            ...(layer.featureInfo || {}),
+                                            views
+                                        },
+                                        features,
+                                        featuresCrs,
+                                        isQueryJustOneLayer,
+                                        sidebarIsOpened,
+                                        featureBbox: (queryParamZoomOption?.overrideZoomLvl || queryParamZoomOption?.isCoordsProvided) ? null : bbox
+                                    },
+                                    viewResponses,
+                                    layer,
+                                    queryParamZoomOption
+                                );
+                            }) ?? Rx.Observable.empty();
+                        })
+                        .defaultIfEmpty(skipMapInfoRequest(reqId))
+                        .catch(error => Rx.Observable.of(errorFeatureInfo(reqId, error)))
+                        .concat(Rx.Observable.defer(() => {
+                            if (layoutUpdated) {
+                                return Rx.Observable.empty();
                             }
+                            layoutUpdated = true;
                             return Rx.Observable.of(forceUpdateMapLayout());
-                        });
+                        }));
                 });
-            // NOTE: multiSelection is inside the event
-            // TODO: move this flag in the application state
-            if (point && point.modifiers && point.modifiers.ctrl === true && point.multiSelection) {
-                return out$;
+            // Reserve every result slot before starting layer preparation or sending any request.
+            const startActions = requests.map(({reqId}) => newMapInfoRequest(reqId));
+            if (point?.modifiers?.ctrl === true && point.multiSelection) {
+                // switchMap has canceled the previous query. Keep its results and settle its pending slots.
+                const settledRequestIds = new Set(previousResponses.map(response => response?.reqId));
+                startActions.push(...requestsSelector(state)
+                    .filter(({reqId}) => !settledRequestIds.has(reqId))
+                    .map(({reqId}) => skipMapInfoRequest(reqId)));
+            } else {
+                startActions.unshift(purgeMapInfoResults());
             }
-            return out$.startWith(purgeMapInfoResults());
+            return Rx.Observable.from(startActions).concat(out$);
         });
 
 /**

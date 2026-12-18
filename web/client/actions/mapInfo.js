@@ -12,6 +12,7 @@ export const ERROR_FEATURE_INFO = 'ERROR_FEATURE_INFO';
 export const EXCEPTIONS_FEATURE_INFO = 'EXCEPTIONS_FEATURE_INFO';
 export const CHANGE_MAPINFO_STATE = 'CHANGE_MAPINFO_STATE';
 export const NEW_MAPINFO_REQUEST = 'NEW_MAPINFO_REQUEST';
+export const SKIP_MAPINFO_REQUEST = 'SKIP_MAPINFO_REQUEST';
 export const PURGE_MAPINFO_RESULTS = 'PURGE_MAPINFO_RESULTS';
 export const CHANGE_MAPINFO_FORMAT = 'CHANGE_MAPINFO_FORMAT';
 export const SHOW_MAPINFO_MARKER = 'SHOW_MAPINFO_MARKER';
@@ -98,6 +99,13 @@ export function clearWarning() {
 export function newMapInfoRequest(reqId) {
     return {
         type: NEW_MAPINFO_REQUEST,
+        reqId
+    };
+}
+
+export function skipMapInfoRequest(reqId) {
+    return {
+        type: SKIP_MAPINFO_REQUEST,
         reqId
     };
 }
