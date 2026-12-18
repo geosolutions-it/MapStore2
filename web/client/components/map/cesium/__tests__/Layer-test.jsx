@@ -2425,6 +2425,39 @@ describe('Cesium layer', () => {
                     expect(map.imageryLayers.length).toBe(0);
                 });
         });
+        it('does not update the layer when the promise resolves after the unmount', () => {
+            let resolveLayer;
+            Layers.registerType('async-test-pending', () => new Promise((resolve) => { resolveLayer = resolve; }));
+            const loading = [];
+            const cmp = ReactDOM.render(
+                <CesiumLayer type="async-test-pending" options={{ id: 'async', name: 'async', visibility: true }}
+                    onLayerLoading={(id) => loading.push(id)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            const pending = cmp.layer;
+            ReactDOM.unmountComponentAtNode(document.getElementById('container'));
+            const provider = createProvider();
+            resolveLayer(provider);
+            return new Promise((resolve) => setTimeout(resolve, 50))
+                .then(() => {
+                    expect(cmp.layer).toBe(pending);
+                    expect(provider.layerId).toBe(undefined);
+                    expect(loading.length).toBe(0);
+                    expect(map.imageryLayers.length).toBe(0);
+                });
+        });
+        it('does not call onCreationError when the promise is rejected after the unmount', () => {
+            let rejectLayer;
+            Layers.registerType('async-test-pending', () => new Promise((resolve, reject) => { rejectLayer = reject; }));
+            const errors = [];
+            ReactDOM.render(
+                <CesiumLayer type="async-test-pending" options={{ id: 'async', visibility: true }}
+                    onCreationError={(opts) => errors.push(opts)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            ReactDOM.unmountComponentAtNode(document.getElementById('container'));
+            rejectLayer(new Error('creation error'));
+            return new Promise((resolve) => setTimeout(resolve, 50))
+                .then(() => expect(errors.length).toBe(0));
+        });
         it('calls onCreationError when the promise resolves null', () => {
             const errors = [];
             ReactDOM.render(

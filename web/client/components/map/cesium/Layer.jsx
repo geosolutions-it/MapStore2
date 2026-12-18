@@ -321,8 +321,11 @@ class CesiumLayer extends React.Component {
             const isPromise = this.layer && isFunction(this.layer.then);
             if (isPromise) {
                 // the imagery provider is added to the map only by addLayerInternal (visible layers),
-                // here the resolved layer is stored and the creation errors are handled
+                // here the resolved layer is stored and the creation errors are handled.
                 this.layer.then((resolvedLayer) => {
+                    if (!this._isMounted) {
+                        return;
+                    }
                     this.layer = resolvedLayer;
                     if (this.layer) {
                         this.layer.layerName = options.name;
@@ -331,10 +334,13 @@ class CesiumLayer extends React.Component {
                     } else {
                         this.props.onCreationError(options);
                     }
-                    if (this._isMounted && !this.props.map.isDestroyed()) {
+                    if (!this.props.map.isDestroyed()) {
                         this.props.map.scene.requestRender();
                     }
                 }).catch(() => {
+                    if (!this._isMounted) {
+                        return;
+                    }
                     this.layer = null;
                     this.props.onCreationError(options);
                 });
@@ -395,6 +401,9 @@ class CesiumLayer extends React.Component {
             this.layer = newLayer;
             if (isFunction(newLayer.then)) {
                 newLayer.catch(() => {
+                    if (!this._isMounted) {
+                        return;
+                    }
                     if (this.layer === newLayer) {
                         this.layer = null;
                     }
