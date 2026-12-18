@@ -54,8 +54,9 @@ export function getMapScaleForCesium(viewer) {
     const leftRay = camera.getPickRay(leftPoint);
     const rightRay = camera.getPickRay(rightPoint);
 
-    const leftPos = scene.globe.pick(leftRay, scene);
-    const rightPos = scene.globe.pick(rightRay, scene);
+    // the camera does not return a ray when the canvas has no size
+    const leftPos = leftRay ? scene.globe.pick(leftRay, scene) : undefined;
+    const rightPos = rightRay ? scene.globe.pick(rightRay, scene) : undefined;
 
     // Check if camera is perpendicular (only if we have a valid position to test against)
     const isPerpendicular = Cesium.defined(leftPos) ? isCameraPerpendicularToSurface(camera, leftPos, ellipsoid, 0.95) : false;

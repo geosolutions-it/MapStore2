@@ -71,13 +71,18 @@ describe('crossLayerFilter enhancer', () => {
             setCrossLayerFilterParameter: () => { }
         };
         const spysetCrossLayerFilterParameter = expect.spyOn(actions, 'setCrossLayerFilterParameter');
+        // the sink can receive the loaded attributes more than once
+        let completed = false;
         const Sink = crossLayerFilter(createSink( props => {
             expect(props).toExist();
             if (!props.loadingAttributes) {
                 expect(props.attributes).toExist();
                 expect(props.attributes.length).toBe(22);
                 expect(spysetCrossLayerFilterParameter).toHaveBeenCalledWith("collectGeometries.queryCollection[geometryName]", "the_geom");
-                done();
+                if (!completed) {
+                    completed = true;
+                    done();
+                }
             }
 
         }));
@@ -105,19 +110,20 @@ describe('crossLayerFilter enhancer', () => {
             setCrossLayerFilterParameter: () => { }
         };
         const spysetCrossLayerFilterParameter = expect.spyOn(actions, 'setCrossLayerFilterParameter');
+        // the sink can receive the loaded attributes more than once
+        let completed = false;
         const Sink = crossLayerFilter(createSink( props => {
-            try {
-                expect(props).toExist();
-                if (!props.loadingAttributes) {
-                    expect(props.attributes).toExist();
-                    expect(props.attributes.length).toBe(22);
-                    // check alias is used as label for the field "STATE_NAME"
-                    expect(props.attributes[0].label).toBe("State Name");
-                    expect(spysetCrossLayerFilterParameter).toHaveBeenCalledWith("collectGeometries.queryCollection[geometryName]", "the_geom");
+            expect(props).toExist();
+            if (!props.loadingAttributes) {
+                expect(props.attributes).toExist();
+                expect(props.attributes.length).toBe(22);
+                // check alias is used as label for the field "STATE_NAME"
+                expect(props.attributes[0].label).toBe("State Name");
+                expect(spysetCrossLayerFilterParameter).toHaveBeenCalledWith("collectGeometries.queryCollection[geometryName]", "the_geom");
+                if (!completed) {
+                    completed = true;
                     done();
                 }
-            } catch (e) {
-                done(e);
             }
 
         }));

@@ -148,6 +148,7 @@ describe('TOCItemsSettings Plugin', () => {
         });
         const checkStylesEpic = action$ => action$
             .ofType(INIT_STYLE_SERVICE)
+            .take(1)
             .map(() => {
                 // TODO: continue, check GUI
                 done();

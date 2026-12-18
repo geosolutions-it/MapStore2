@@ -280,12 +280,8 @@ describe('MapEditor component', () => {
         const selected = container.querySelector(".ms-node-layer.selected");
         expect(selected).toBeTruthy();
     });
-    it('MapEditor call update  ', (done) => {
-        const update = (path, val) => {
-            expect(path).toBe('sections[{"id": "fd6a659f-b520-462d-bcbf-966135043e07"}].contents[{"id": "3d230926-e1a7-41c3-a1b9-20d7c1dabab4"}].contents[{"id": "76d5b94a-80bd-4e89-b226-a816d977af31"}].map[layers]');
-            expect(val[2].visibility).toBe(false);
-            done();
-        };
+    it('MapEditor call update  ', () => {
+        const update = expect.createSpy();
         ReactDOM.render(<Provider store={store}>
             <TestMapEditor
                 update={update}
@@ -300,6 +296,9 @@ describe('MapEditor component', () => {
 
         ReactTestUtils.Simulate.click(visibilityBtn);
 
+        const mapPath = 'sections[{"id": "fd6a659f-b520-462d-bcbf-966135043e07"}].contents[{"id": "3d230926-e1a7-41c3-a1b9-20d7c1dabab4"}].contents[{"id": "76d5b94a-80bd-4e89-b226-a816d977af31"}].map';
+        expect(update.calls.map(({ arguments: [path] }) => path)).toEqual([`${mapPath}[layers]`, `${mapPath}[groups]`]);
+        expect(update.calls[0].arguments[1][2].visibility).toBe(false);
     });
     it('Hide MapEditor in draw mode', () => {
         ReactDOM.render(<Provider store={store}>

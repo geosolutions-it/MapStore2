@@ -92,7 +92,7 @@ Favorites.propTypes = {
 
 Favorites.defaultProps = {
     onSearch: () => {},
-    updateResources: () => {},
+    updateResource: () => {},
     delayTime: 500
 };
 

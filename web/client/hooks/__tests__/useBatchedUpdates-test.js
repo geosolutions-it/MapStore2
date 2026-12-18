@@ -37,14 +37,26 @@ describe('useBatchedUpdates hook', () => {
     });
 
     it('should throw error when reducer is not provided', () => {
-        expect(() => {
-            act(() => {
-                ReactDOM.render(
-                    <TestComponent callback={() => {}} />,
-                    document.getElementById("container")
-                );
-            });
-        }).toThrow('useBatchedUpdates: reducer function is required');
+        // in development React also reports render errors to the window error handler
+        const onError = window.onerror;
+        const windowErrors = [];
+        window.onerror = (message) => {
+            windowErrors.push(message);
+            return true;
+        };
+        try {
+            expect(() => {
+                act(() => {
+                    ReactDOM.render(
+                        <TestComponent callback={() => {}} />,
+                        document.getElementById("container")
+                    );
+                });
+            }).toThrow('useBatchedUpdates: reducer function is required');
+        } finally {
+            window.onerror = onError;
+        }
+        windowErrors.forEach(message => expect(message).toContain('useBatchedUpdates: reducer function is required'));
     });
 
     it('should batch multiple updates into a single callback', (done) => {

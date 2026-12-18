@@ -40,6 +40,7 @@ describe('rulesmanager EPICS', () => {
     });
 
     it('should handle SAVE_GS_INSTANCE (create) successfully', (done) => {
+        mockAxios.onPost().reply(200);
         const newInstance = { name: 'newInstance', url: 'http://new.url' };
 
         testEpic(
@@ -55,7 +56,6 @@ describe('rulesmanager EPICS', () => {
             },
             {}
         );
-        done();
     });
     it('should handle SAVE_RULE error (duplicate)', (done) => {
         mockAxios.onPost().reply(400, "Duplicate is exists");
@@ -120,6 +120,7 @@ describe('rulesmanager EPICS', () => {
         );
     });
     it('should expand slaves and clean cache for master and slaves', (done) => {
+        mockAxios.onGet().reply(200);
         ConfigUtils.setConfigProp('additionalGsInstancesUrls', {
             "master1": [
                 { url: "http://slave1", name: "slave1" },
@@ -143,6 +144,7 @@ describe('rulesmanager EPICS', () => {
 
                 const successAction = actions.find(a => a.type === success().type);
                 expect(successAction).toExist();
+                expect(successAction.level).toBe("success");
                 expect(successAction.values.instancesNames).toContain("master1");
                 expect(successAction.values.instancesNames).toContain("slave1");
                 expect(successAction.values.instancesNames).toContain("slave2");
@@ -153,10 +155,10 @@ describe('rulesmanager EPICS', () => {
             },
             {}
         );
-        done();
     });
 
     it('should report partial failure when some slaves fail', (done) => {
+        mockAxios.onGet().reply(({ baseURL }) => [baseURL.indexOf("slave1") !== -1 ? 500 : 200]);
         ConfigUtils.setConfigProp('additionalGsInstancesUrls', {
             "master1": [
                 { url: "http://slave1", name: "slave1" }
@@ -175,7 +177,7 @@ describe('rulesmanager EPICS', () => {
             3,
             action,
             (actions) => {
-                const errorAction = actions.find(a => a.type === error().type);
+                const errorAction = actions.find(a => a.type === error().type && a.level === "error");
                 expect(errorAction).toExist();
                 expect(errorAction.values.instancesNames).toContain("slave1");
                 expect(errorAction.values.instancesNames).toNotContain("master1");
@@ -184,7 +186,6 @@ describe('rulesmanager EPICS', () => {
             },
             {}
         );
-        done();
     });
     it('should handle SAVE_GS_INSTANCE error (duplicate)', (done) => {
         mockAxios.onPost().reply(400, "Instance is already exists");

@@ -70,7 +70,8 @@ describe('ResourcesMenu component', () => {
             <ResourcesMenu
                 cardLayoutStyle="table"
                 columns={[]}
-                metadata={{ table: [] }}
+                setColumns={() => {}}
+                metadata={[]}
             />,
             document.getElementById('container')
         );

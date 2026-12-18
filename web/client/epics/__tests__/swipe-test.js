@@ -28,7 +28,6 @@ describe('SWIPE EPICS', () => {
                 expect(actions.length).toBe(1);
                 expect(actions[0].type).toEqual(SET_ACTIVE);
                 expect(actions[0].active).toEqual(false);
-                done();
             }, state, done);
     });
     it('reset activation of layer swipe tool when maps are switch', done => {
@@ -45,7 +44,6 @@ describe('SWIPE EPICS', () => {
                 expect(actions.length).toBe(1);
                 expect(actions[0].type).toEqual(SET_ACTIVE);
                 expect(actions[0].active).toEqual(false);
-                done();
             }, state, done);
     });
 });

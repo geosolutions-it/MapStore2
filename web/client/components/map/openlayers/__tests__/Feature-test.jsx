@@ -186,7 +186,7 @@ describe('Test Feature', () => {
         expect(count).toBe(0);
     });
 
-    it('updating a feature', () => {
+    it('updating a feature', (done) => {
         var options = {
             crs: 'EPSG:4326',
             features: {
@@ -243,13 +243,10 @@ describe('Test Feature', () => {
                 crs={"EPSG:4326"}
             />, document.getElementById("container"));
 
-        setTimeout(() => {
-            expect(layer).toExist();
-            // count layers
-            expect(container.getSource().getFeatures().length === 1 );
-            let style = layer._feature[0].getStyle();
-            expect(style).toNotExist();
-        }, 0);
+        expect(layer).toExist();
+        // count layers
+        expect(container.getSource().getFeatures().length).toBe(1);
+        expect(layer._feature[0].getStyle()).toNotExist();
 
         options.features.features[0].properties.name = 'other name';
 
@@ -267,8 +264,13 @@ describe('Test Feature', () => {
             />, document.getElementById("container"));
 
         setTimeout(() => {
-            let style = layer._feature[0].getStyle();
-            expect(style).toExist();
+            try {
+                let style = layer._feature[0].getStyle();
+                expect(style).toExist();
+                done();
+            } catch (e) {
+                done(e);
+            }
         }, 0);
 
         // change geometry
@@ -287,7 +289,7 @@ describe('Test Feature', () => {
         const count = container.getSource().getFeatures().length;
         expect(count).toBe(1);
     });
-    it('updating a feature with no msId', () => {
+    it('updating a feature with no msId', (done) => {
         var options = {
             crs: 'EPSG:4326',
             features: {
@@ -341,13 +343,10 @@ describe('Test Feature', () => {
                 crs={"EPSG:4326"}
             />, document.getElementById("container"));
 
-        setTimeout(() => {
-            expect(layer).toExist();
-            // count layers
-            expect(container.getSource().getFeatures().length === 1 );
-            let style = layer._feature[0].getStyle();
-            expect(style).toNotExist();
-        }, 0);
+        expect(layer).toExist();
+        // count layers
+        expect(container.getSource().getFeatures().length).toBe(1);
+        expect(layer._feature[0].getStyle()).toNotExist();
 
         options.features.features[0].properties.name = 'other name';
         const newGeometry = {
@@ -368,10 +367,7 @@ describe('Test Feature', () => {
                 crs={"EPSG:4326"}
             />, document.getElementById("container"));
 
-        setTimeout(() => {
-            let style = layer._feature[0].getStyle();
-            expect(style).toNotExist();
-        }, 0);
+        expect(layer._feature[0].getStyle()).toNotExist();
 
         layer = ReactDOM.render(
             <Feature
@@ -386,8 +382,13 @@ describe('Test Feature', () => {
             />, document.getElementById("container")
         );
         setTimeout(() => {
-            let style = layer._feature[0].getStyle();
-            expect(style).toExist();
+            try {
+                let style = layer._feature[0].getStyle();
+                expect(style).toExist();
+                done();
+            } catch (e) {
+                done(e);
+            }
         }, 0);
         const count = container.getSource().getFeatures().length;
         expect(count).toBe(1);

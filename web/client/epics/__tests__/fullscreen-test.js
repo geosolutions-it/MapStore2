@@ -10,62 +10,61 @@
 import expect from 'expect';
 
 import configureMockStore from 'redux-mock-store';
+import Rx from 'rxjs';
 import { createEpicMiddleware, combineEpics } from 'redux-observable';
 import { toggleFullscreen } from '../../actions/fullscreen';
-import { SET_CONTROL_PROPERTY } from '../../actions/controls';
+import { setControlProperty } from '../../actions/controls';
 import screenfull from 'screenfull';
 import { toggleFullscreenEpic } from '../fullscreen';
 const rootEpic = combineEpics(toggleFullscreenEpic);
-const epicMiddleware = createEpicMiddleware(rootEpic);
-const mockStore = configureMockStore([epicMiddleware]);
 
 describe('fullscreen Epics', () => {
     let store;
+    let epicMiddleware;
+    let requestSpy;
+    let exitSpy;
     beforeEach((done) => {
-        store = mockStore();
+        epicMiddleware = createEpicMiddleware(rootEpic);
+        store = configureMockStore([epicMiddleware])();
         document.body.innerHTML = '<div id="container"></div>';
+        // the browser allows fullscreen only after a user gesture
+        requestSpy = expect.spyOn(screenfull, 'request').andReturn(Promise.resolve());
+        exitSpy = expect.spyOn(screenfull, 'exit').andReturn(Promise.resolve());
         setTimeout(done);
     });
 
-    afterEach(() => {
-        beforeEach((done) => {
-            document.body.innerHTML = '';
-            setTimeout(done);
-        });
-        epicMiddleware.replaceEpic(rootEpic);
-        screenfull.exit();
+    afterEach((done) => {
+        // stops the epic, that otherwise keeps listening to the events of document and window
+        epicMiddleware.replaceEpic(() => Rx.Observable.empty());
+        expect.restoreSpies();
+        document.body.innerHTML = '';
+        setTimeout(done);
     });
 
-    it('produces the fullscreen epic', (done) => {
-        // commented lines do not work on chrome. Only on Firefox
-        // Uncomment them to better test this component
-        // let changed = false;
-        let action = toggleFullscreen(true, "html");
-        if ( screenfull.enabled ) {
-            // screenfull.onchange( () => {changed = true; });
-        }
-        store.dispatch( action );
+    it('produces the fullscreen epic', () => {
+        store.dispatch(toggleFullscreen(true, "html"));
 
+        expect(requestSpy.calls.length).toBe(1);
+        expect(requestSpy.calls[0].arguments[0]).toBe(document.querySelector("html"));
         const actions = store.getActions();
         expect(actions.length).toBe(2);
-        expect(actions[1].type).toBe(SET_CONTROL_PROPERTY);
+        expect(actions[1]).toEqual(setControlProperty("fullscreen", "enabled", true));
 
-        setTimeout( () => {
-            // emulate user exit by hitting esc
-            if ( screenfull.enabled ) {
-                screenfull.exit();
-            }
-            setTimeout( () => {
-                const newActions = store.getActions();
-                if ( screenfull.enabled ) {
-                    expect(newActions.length >= 2).toBe(true);
-                    expect(newActions[actions.length - 1].type).toBe(SET_CONTROL_PROPERTY);
-                    // expect(changed).toBe(true);
-                }
-                done();
-            }, 10);
+        // emulate user exit by hitting esc
+        document.dispatchEvent(new Event(screenfull.raw.fullscreenchange));
+        const newActions = store.getActions();
+        expect(newActions.length).toBe(3);
+        expect(newActions[2]).toEqual(setControlProperty("fullscreen", "enabled", false));
+        expect(exitSpy).toNotHaveBeenCalled();
+    });
 
-        }, 10);
+    it('exits the fullscreen when disabled', () => {
+        store.dispatch(toggleFullscreen(false, "html"));
 
+        expect(exitSpy.calls.length).toBe(1);
+        expect(requestSpy).toNotHaveBeenCalled();
+        const actions = store.getActions();
+        expect(actions.length).toBe(2);
+        expect(actions[1]).toEqual(setControlProperty("fullscreen", "enabled", false));
     });
 });

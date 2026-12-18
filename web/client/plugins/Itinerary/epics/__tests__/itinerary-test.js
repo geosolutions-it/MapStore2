@@ -495,7 +495,6 @@ describe('Itinerary Epics', () => {
                 expect(actions[3].enabled).toBe(true);
                 expect(actions[4].type).toBe(UPDATE_LOCATIONS);
                 expect(actions[4].locations).toEqual([]);
-                done();
             }, state, done);
         });
 

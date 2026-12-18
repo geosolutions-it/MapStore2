@@ -7,6 +7,8 @@
  */
 
 import expect from 'expect';
+import MockAdapter from 'axios-mock-adapter';
+import axios from '../../libs/ajax';
 
 import {
     CHANGE_MAPINFO_STATE,
@@ -84,14 +86,22 @@ describe('Test correctness of the map actions', () => {
         expect(retval.infoFormat).toBe('testFormat');
     });
 
-    it('get reverse geocode data', () => {
-        let placeId;
-        showMapinfoRevGeocode({lat: 40, lng: 10})((e) => {
-            placeId = e.reverseGeocodeData.place_id;
-            expect(e).toExist();
-            expect(e.type).toBe(SHOW_REVERSE_GEOCODE);
-            expect(placeId).toExist();
+    it('get reverse geocode data', (done) => {
+        const mockAxios = new MockAdapter(axios);
+        mockAxios.onGet().reply((config) => {
+            mockAxios.restore();
+            return config.url.indexOf('nominatim.openstreetmap.org/reverse') !== -1
+                && config.url.indexOf('lat=40') !== -1
+                && config.url.indexOf('lon=10') !== -1
+                ? [200, { place_id: 12345 }]
+                : [404];
         });
+        // the assertions run out of the promise chain of the action
+        showMapinfoRevGeocode({lat: 40, lng: 10})((e) => setTimeout(() => {
+            expect(e.type).toBe(SHOW_REVERSE_GEOCODE);
+            expect(e.reverseGeocodeData).toEqual({ place_id: 12345 });
+            done();
+        }));
     });
 
     it('test featureInfoClick with filterNameList and overrideParams', () => {

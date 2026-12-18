@@ -2410,12 +2410,17 @@ describe('featuregrid Epics', () => {
         testEpic(resetSnappingLayerOnFeatureGridClosed, 1, startActions, actions => {
             expect(actions.length).toBe(1);
             expect(actions[0].type).toBe(SET_SNAPPING_LAYER);
-        }, {draw: { snapping: false }}, done);
-        testEpic(resetSnappingLayerOnFeatureGridClosed, 2, startActions, actions => {
-            expect(actions.length).toBe(2);
-            expect(actions[0].type).toBe(SET_SNAPPING_LAYER);
-            expect(actions[1].type).toBe(TOGGLE_SNAPPING);
-        }, {draw: { snapping: true }}, done);
+        }, {draw: { snapping: false }}, (e) => {
+            if (e) {
+                done(e);
+                return;
+            }
+            testEpic(resetSnappingLayerOnFeatureGridClosed, 2, startActions, actions => {
+                expect(actions.length).toBe(2);
+                expect(actions[0].type).toBe(SET_SNAPPING_LAYER);
+                expect(actions[1].type).toBe(TOGGLE_SNAPPING);
+            }, {draw: { snapping: true }}, done);
+        });
     });
     it('toggleSnappingOffOnFeatureGridViewMode', (done) => {
         const startActions = [toggleViewMode()];

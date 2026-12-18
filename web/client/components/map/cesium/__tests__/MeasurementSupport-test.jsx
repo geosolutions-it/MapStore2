@@ -68,9 +68,10 @@ describe('Cesium MeasurementSupport', () => {
                                     done(e);
                                 }
                                 done();
+                            } else {
+                                // initial is the defaultMeasureType
+                                expect(measureType).toBe(MeasureTypes.POLYLINE_DISTANCE_3D);
                             }
-                            // initial is the defaultMeasureType
-                            expect(measureType).toBe(MeasureTypes.POLYLINE_DISTANCE_3D);
                         }}
                     />
                 </CesiumMap>,

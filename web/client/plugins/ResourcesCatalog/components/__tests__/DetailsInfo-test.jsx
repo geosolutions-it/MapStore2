@@ -131,7 +131,8 @@ describe('DetailsInfo component', () => {
             })
             .catch(done);
     });
-    it('should render tabs items and test onSelectTab', (done) => {
+    it('should render tabs items and test onSelectTab', () => {
+        const onSelectTab = expect.createSpy();
         ReactDOM.render(<DetailsInfo
             editing
             tabs={[
@@ -164,20 +165,15 @@ describe('DetailsInfo component', () => {
                     ]
                 }
             ]}
-            onSelectTab={(tab) => {
-                try {
-                    expect(tab).toEqual('info');
-                } catch (e) {
-                    done(e);
-                }
-                done();
-            }}
+            onSelectTab={onSelectTab}
             selectedTab="info2"
         />, document.getElementById('container'));
         const detailsInfo = document.querySelector('.ms-details-info');
         expect(detailsInfo).toBeTruthy();
         const tabLink = document.querySelector('.ms-details-info li a');
         Simulate.click(tabLink);
+        expect(onSelectTab.calls.length).toBe(1);
+        expect(onSelectTab.calls[0].arguments[0]).toEqual('info');
     });
 
     it('should not render an href that can not be used as a link target', () => {

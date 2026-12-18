@@ -128,8 +128,13 @@ describe("test the BackgroundSelector", () => {
     });
 
     it('confirmDeleteBackgroundModal handles confirm action', (done) => {
+        let removedLayerId;
         const removeBackground = (layerId) => {
-            expect(layerId).toBe('layer_0');
+            removedLayerId = layerId;
+        };
+        const onRemoveBackground = (show) => {
+            expect(removedLayerId).toBe('layer_0');
+            expect(show).toBe(false);
             done();
         };
 
@@ -144,6 +149,7 @@ describe("test the BackgroundSelector", () => {
                     layerTitle: 'title_0'
                 }}
                 removeBackground={removeBackground}
+                onRemoveBackground={onRemoveBackground}
             />,
             document.getElementById("container")
         );

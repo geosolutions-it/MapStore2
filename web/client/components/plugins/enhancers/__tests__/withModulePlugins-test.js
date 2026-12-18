@@ -90,15 +90,17 @@ describe('withModulePlugins enhancer', () => {
     });
 
     it('test that module plugin successfully loaded - no loader component', done => {
+        let listenerProps;
         const Listener = (props) => {
-            if (Object.keys(props.plugins).length === 2) {
-                expect(props.plugins).toExist();
-                expect(props.plugins.Example2Plugin).toExist();
-                expect(registeredEpics.Example2).toBe(true);
-                expect(registeredReducers.example2).toBe(true);
-                done();
-            }
+            listenerProps = props;
             return false;
+        };
+        const onLoaded = () => {
+            expect(Object.keys(listenerProps.plugins).length).toBe(2);
+            expect(listenerProps.plugins.Example2Plugin).toExist();
+            expect(registeredEpics.Example2).toBe(true);
+            expect(registeredReducers.example2).toBe(true);
+            done();
         };
 
         const Component = withModulePlugins(({pluginsConfig}) => pluginsConfig)(Listener);
@@ -112,6 +114,7 @@ describe('withModulePlugins enhancer', () => {
                 'ExamplePlugin',
                 'Example2Plugin'
             ]}
+            onLoaded={onLoaded}
         />, document.getElementById('container'));
         const container = document.getElementById('container');
         expect(container).toBeTruthy();

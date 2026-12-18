@@ -30,6 +30,8 @@ module.exports = ({browsers = [ 'ChromeHeadlessWebGL' ], files, path, testFile, 
     basePath,
 
     files: [
+        // reports to karma the failures that mocha raises after the end of a test
+        nodePath.join(__dirname, 'karmaLateFailures.js'),
         ...files,
         // add all assets needed for Cesium library
         { pattern: './node_modules/cesium/Build/CesiumUnminified/**/*', included: false },

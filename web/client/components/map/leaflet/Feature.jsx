@@ -94,7 +94,6 @@ class FeatureComponent extends React.Component {
             style: styles,
             styleName: props.styleName
         });
-        props.container.addLayer(layer);
         // probably this event should be manage at Map level
         // if possible using the intersected features event
         layer.on('click', (event) => {
@@ -144,6 +143,8 @@ class FeatureComponent extends React.Component {
                 }
             };
         }
+        // added once setOpacity is available, the container applies its opacity to the layers it receives
+        props.container.addLayer(layer);
         this._layers.push(layer);
     }
     /* it removes the layer from a container otherwise we would create and add more

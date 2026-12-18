@@ -27,10 +27,11 @@ describe('handleNodeSelection enhancer', () => {
         const Sink = handleNodeSelection(createSink( props => {
             expect(props).toBeTruthy();
             expect(props.onNodeSelect).toBeTruthy();
-            props.onNodeSelect('LAYER', 'layer');
-            // after onNodeSelect call the selectedNodes array is populated
-            if (props.selectedNodes && props.selectedNodes.length === 1) {
-                expect(props.selectedNodes[0]).toBe('LAYER');
+            if (props.selectedNodes.length === 0) {
+                props.onNodeSelect('LAYER', 'layer');
+            } else {
+                // after onNodeSelect call the selectedNodes array is populated
+                expect(props.selectedNodes).toEqual(['LAYER']);
                 done();
             }
         }));

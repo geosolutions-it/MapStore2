@@ -6,7 +6,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 import {compose, withProps} from 'recompose';
-import {slug} from "@geosolutions/mocha/lib/utils";
+
+/**
+ * Converts a string to a value usable as an HTML id.
+ * @param {string} str the string to convert
+ * @returns {string} the lowercase string, with spaces replaced by dashes and other non-word characters removed
+ */
+const slug = (str = '') => str
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^-\w]/g, '')
+    .replace(/-{2,}/g, '-');
 
 /**
  * Add widget info tool to show widget description.

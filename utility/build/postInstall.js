@@ -44,16 +44,6 @@ function removeModules(nodeModulesPath) {
             fs.removeSync(removePath);
         }
     });
-    /**
-     * this is run 2 times because one from the package.json of the project and one from mapstore2 library
-     * when run from the project there is an error when the version from mapstore is executed therefore
-     * we perform a check before do the copy
-     * */
-    if (fs.existsSync(path.resolve(nodeModulesPath, '@geosolutions/mocha'))) {
-        console.log("* executing the copy of mocha");
-        fs.emptyDirSync(path.resolve(nodeModulesPath, 'mocha'));
-        fs.copySync(path.resolve(nodeModulesPath, '@geosolutions/mocha'), path.resolve(nodeModulesPath, 'mocha'));
-    }
 }
 
 nodeModules.forEach((nodeModule) => {

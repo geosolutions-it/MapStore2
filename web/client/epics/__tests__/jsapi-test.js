@@ -19,7 +19,6 @@ describe('jsapi epic', () => {
                 switch (action.type) {
                 case "C":
                     stop();
-                    done();
                     break;
                 default:
                     expect(true).toBe(false);

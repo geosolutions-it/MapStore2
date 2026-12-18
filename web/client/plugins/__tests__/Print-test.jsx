@@ -174,6 +174,7 @@ describe('Print Plugin', () => {
         const printingService = {
             print(spec) {
                 submittedSpec = spec;
+                return Promise.resolve(spec);
             },
             getMapConfiguration() {
                 return {
@@ -513,7 +514,9 @@ describe('Print Plugin', () => {
 
     it("print using custom printing service", (done) => {
         const printingService = {
-            print() {},
+            print() {
+                return Promise.resolve({});
+            },
             getMapConfiguration() {
                 return {
                     layers: []
@@ -521,7 +524,7 @@ describe('Print Plugin', () => {
             },
             validate() { return {};}
         };
-        let spy = expect.spyOn(printingService, "print");
+        let spy = expect.spyOn(printingService, "print").andCallThrough();
         getPrintPlugin().then(({ Plugin }) => {
             try {
                 ReactDOM.render(<Plugin printingService={printingService}/>, document.getElementById("container"));

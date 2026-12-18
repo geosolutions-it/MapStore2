@@ -196,7 +196,7 @@ describe('leaflet Feature component', () => {
 
     });
 
-    it('test FeatureCollection style', () => {
+    it('test FeatureCollection style', (done) => {
         const geometry1 = {
             type: 'LineString',
             coordinates: [
@@ -232,16 +232,21 @@ describe('leaflet Feature component', () => {
             weight: 4
         };
 
+        // the features of a collection are styled by their own style
         collection = ReactDOM.render(<Feature
             type={type}
             container={container}
-            style={style}
-            features={features} />, document.getElementById("container"));
+            features={features.map(feature => ({ ...feature, style }))} />, document.getElementById("container"));
         setTimeout(() => {
-            expect(collection._layers).toExist();
-            expect(collection._layers.length).toBe(2);
-            expect({ ...collection._layers[0].options }).toEqual({ ...style });
-            expect({ ...collection._layers[1].options }).toEqual({ ...style });
+            try {
+                expect(collection._layers).toExist();
+                expect(collection._layers.length).toBe(2);
+                expect({ ...collection._layers[0].options }).toEqual({ ...style });
+                expect({ ...collection._layers[1].options }).toEqual({ ...style });
+                done();
+            } catch (e) {
+                done(e);
+            }
         }, 0);
 
     });

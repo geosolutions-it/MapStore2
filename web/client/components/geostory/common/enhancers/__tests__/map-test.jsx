@@ -106,7 +106,6 @@ describe("geostory media map component enhancers", () => {
             props.onMapViewChanges({center: {x: 1, y: 1}});
             expect(spyUpdate).toNotHaveBeenCalled();
             expect(spyMapViewLocalChanges).toHaveBeenCalled();
-            done();
         }));
 
         ReactDOM.unmountComponentAtNode(document.getElementById("container"));

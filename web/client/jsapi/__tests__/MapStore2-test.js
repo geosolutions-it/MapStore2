@@ -98,13 +98,17 @@ describe('MapStore2 API', () => {
         MapStore2.create('container', {
             ...testConfig
         });
-        MapStore2.onAction(LOCAL_CONFIG_LOADED, () => done());
+        const listener = () => {
+            MapStore2.offAction(LOCAL_CONFIG_LOADED, listener);
+            done();
+        };
+        MapStore2.onAction(LOCAL_CONFIG_LOADED, listener);
     });
     it('offAction', (done) => {
         MapStore2.create('container', {
             epics: {
                 testEpic1: action$ => action$
-                    .bufferCount(5).do((actions) => {
+                    .bufferCount(5).take(1).do((actions) => {
                         // the action has been emitted but the listener has not been called
                         expect(findIndex(actions, a => a.type === LOCAL_CONFIG_LOADED)).toBeLessThan(5);
                         done();
@@ -117,19 +121,30 @@ describe('MapStore2 API', () => {
         MapStore2.offAction(LOCAL_CONFIG_LOADED, listenerToDeactivate);
     });
     it('onStateChange', (done) => {
-
+        // the listeners are notified also by the stores of the applications created by the previous tests,
+        // so the state of this application is identified with a specific control
         MapStore2.create('container', {
-            ...testConfig
+            ...testConfig,
+            initialState: {
+                defaultState: {
+                    controls: { onStateChangeTest: { enabled: true } }
+                }
+            }
         });
         let counter = 0;
-        MapStore2.onStateChange( state => {
+        const listener = state => {
+            if (!state.controls?.onStateChangeTest) {
+                return;
+            }
             if (state.map) {
+                MapStore2.offStateChange(listener);
                 // this has been triggered more than once before the map to be loaded
                 expect(counter).toBeGreaterThan(0);
                 done();
             } else {
                 counter++;
             }
-        });
+        };
+        MapStore2.onStateChange(listener);
     });
 });

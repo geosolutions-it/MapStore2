@@ -229,9 +229,9 @@ export class OpenlayersMap extends React.Component {
                 }, layerInfo);
             }
         });
-        const mouseMove = throttle(this.mouseMoveEvent, 100);
+        this.throttledMouseMove = throttle(this.mouseMoveEvent, 100);
         // TODO support disableEventListener
-        map.on('pointermove', mouseMove);
+        map.on('pointermove', this.throttledMouseMove);
         this.updateMapInfoState();
         this.setMousePointer(this.props.mousePointer);
         // NOTE: this re-call render function after div creation to have the map initialized.
@@ -346,6 +346,10 @@ export class OpenlayersMap extends React.Component {
         if (this.unsubscribeProjAdapter) {
             this.unsubscribeProjAdapter();
             this.unsubscribeProjAdapter = null;
+        }
+        if (this.throttledMouseMove) {
+            // the pending call would read the pixel of the event from a map without a target
+            this.throttledMouseMove.cancel();
         }
         if (this.map) {
             this.map.setTarget(null);

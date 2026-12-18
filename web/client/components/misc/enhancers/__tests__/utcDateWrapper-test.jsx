@@ -105,9 +105,16 @@ describe('utcDateWrapper enhancher', () => {
             "2018-06-01T12:38:42.100Z"
         ];
         TESTS.map((t, i) =>
-            ReactDOM.render(<Sink onSetDate={actions.onSetDate} date={new Date(t)} check={check(new Date(t), t, i, i === TESTS.length - 1 ? () => done() : undefined)}/>, document.getElementById("container")));
+            ReactDOM.render(<Sink onSetDate={actions.onSetDate} date={new Date(t)} check={check(new Date(t), t, i)}/>, document.getElementById("container")));
+        // with type date only the date part is returned
+        const checkDate = (expectedUTCString, index, callback = () => {}) => (props) => {
+            expect(props).toExist();
+            props.onSetDate(props.date);
+            expect(spyonSetDate.calls[index].arguments[0]).toBe(expectedUTCString);
+            callback();
+        };
         TESTS.map((t, i) =>
-            ReactDOM.render(<Sink onSetDate={actions.onSetDate} date={new Date(t)} type="date" check={check(new Date(t), t, i, i === TESTS.length - 1 ? () => done() : undefined)} />, document.getElementById("container")));
+            ReactDOM.render(<Sink onSetDate={actions.onSetDate} date={new Date(t)} type="date" check={checkDate(`${t.split("T")[0]}Z`, TESTS.length + i, i === TESTS.length - 1 ? () => done() : undefined)} />, document.getElementById("container")));
     });
     it('UTCDateWrapper calls onSetDate', (done) => {
         const actions = {

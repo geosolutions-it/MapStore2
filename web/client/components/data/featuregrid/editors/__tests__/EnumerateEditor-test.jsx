@@ -243,8 +243,8 @@ describe('FeatureGrid EnumerateEditor component', () => {
         expect(option.label).toBe('42');
     });
 
-    it('should handle onTemporaryChanges callback', (done) => {
-        const onTemporaryChanges = () => done();
+    it('should handle onTemporaryChanges callback', () => {
+        const onTemporaryChanges = expect.createSpy();
         ReactDOM.render(
             <EnumerateEditor
                 value="option1"
@@ -254,6 +254,8 @@ describe('FeatureGrid EnumerateEditor component', () => {
             />,
             document.getElementById("container")
         );
+        expect(onTemporaryChanges.calls.length).toBe(1);
+        expect(onTemporaryChanges.calls[0].arguments).toEqual([true]);
     });
 
     it('should handle column without key', () => {

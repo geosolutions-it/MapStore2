@@ -425,6 +425,10 @@ class GeoJSONStyledFeatures {
             getPreviousStyledFeature: (styledFeature) => previousStyledById.get(styledFeature.id)
         })
             .then((styledFeatures) => {
+                // the map could have been destroyed while the style was computed
+                if (this._map?.isDestroyed?.()) {
+                    return;
+                }
                 this._updateEntities(styledFeatures, forceUpdate);
                 if (this._mergePolygonFeatures) {
                     this._updatePolygonPrimitive(styledFeatures, forceUpdate);

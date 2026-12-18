@@ -65,7 +65,7 @@ describe('MapCatalog component', () => {
 
     it('mapCatalog enhancer', (done) => {
         const Sink = mapCatalog(createSink( props => {
-            if (props.items && props.items.length > 0) {
+            if (props.items && props.items.length > 0 && !props.loading) {
                 expect(props).toExist();
                 const item = props.items[0];
                 expect(props.skip).toNotExist();
@@ -78,7 +78,7 @@ describe('MapCatalog component', () => {
     });
     it('mapCatalogWithEmptyMap enhancer', (done) => {
         const Sink = mapCatalogWithEmptymap(createSink(props => {
-            if (props.items && props.items.length > 0) {
+            if (props.items && props.items.length > 0 && !props.loading) {
                 expect(props).toExist();
                 const item = props.items[0];
                 expect(props.skip).toBe(1);
