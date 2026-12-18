@@ -55,7 +55,9 @@ const setErrorState = (image) => {
     image.changed();
 };
 
-const loadFunction = (options, headers) => function(image, src) {
+const loadFunction = (options, auth) => function(image, src) {
+    // read at request time, the headers change when the security token is refreshed
+    const headers = auth.headers;
 
     if (failTiles.has(src)) {  // avoids custom reload in cases of tiles that have already returned exceptions
         setErrorState(image);
@@ -147,10 +149,10 @@ const createLayer = (options, map, mapId) => {
     const urls = getWMSURLs(isArray(options.url) ? options.url : [options.url]);
     let queryParameters = wmsToOpenlayersOptions(options) || {};
     queryParameters = addAuthenticationParameter(urls, queryParameters, options.securityToken, options.security?.sourceId);
-    const headers = getAuthenticationHeaders(urls, options.securityToken, options.security);
+    const auth = { headers: getAuthenticationHeaders(urls, options.securityToken, options.security) };
     const vectorFormat = isVectorFormat(options.format);
     if (options.singleTile && !vectorFormat) {
-        return new ImageLayer({
+        const imageLayer = new ImageLayer({
             msId: options.id,
             opacity: options.opacity !== undefined ? options.opacity : 1,
             visible: options.visibility !== false,
@@ -163,9 +165,11 @@ const createLayer = (options, map, mapId) => {
                 attributions: toOLAttributions(options.credits),
                 params: queryParameters,
                 ratio: options.ratio || 1,
-                imageLoadFunction: loadFunction(options, headers)
+                imageLoadFunction: loadFunction(options, auth)
             })
         });
+        imageLayer.set('auth', auth);
+        return imageLayer;
     }
     const sourceOptions = {
         attributions: toOLAttributions(options.credits),
@@ -173,7 +177,7 @@ const createLayer = (options, map, mapId) => {
         crossOrigin: options.crossOrigin,
         params: queryParameters,
         tileGrid: generateTileGrid(options, map),
-        tileLoadFunction: loadFunction(options, headers),
+        tileLoadFunction: loadFunction(options, auth),
         transition: options.transition ?? 0
     };
 
@@ -207,6 +211,7 @@ const createLayer = (options, map, mapId) => {
         });
     }
     layer.set('map', map);
+    layer.set('auth', auth);
     if (vectorFormat) {
         layer.set('wmsSource', wmsSource);
         if (options.vectorStyle) {
@@ -216,11 +221,30 @@ const createLayer = (options, map, mapId) => {
     return layer;
 };
 
+/**
+ * A new security token needs a new layer only when it ends up in the request parameters (e.g. authkey).
+ * When it is sent through headers the layer is kept, the load function reads the headers for each request.
+ */
+const securityTokenNeedsNewLayer = (oldOptions, newOptions) => {
+    if (oldOptions.securityToken === newOptions.securityToken) {
+        return false;
+    }
+    if (!oldOptions.securityToken || !newOptions.securityToken || newOptions.useForElevation) {
+        return true;
+    }
+    const urls = getWMSURLs(isArray(newOptions.url) ? newOptions.url : [newOptions.url]);
+    const sourceId = newOptions.security?.sourceId;
+    return !isEqual(
+        addAuthenticationParameter(urls, {}, oldOptions.securityToken, sourceId),
+        addAuthenticationParameter(urls, {}, newOptions.securityToken, sourceId)
+    );
+};
+
 const mustCreateNewLayer = (oldOptions, newOptions) => {
     return (oldOptions.singleTile !== newOptions.singleTile
         || !isEqual(oldOptions.url, newOptions.url)
         || oldOptions.cropToProjectionExtent !== newOptions.cropToProjectionExtent
-        || oldOptions.securityToken !== newOptions.securityToken
+        || securityTokenNeedsNewLayer(oldOptions, newOptions)
         || oldOptions.ratio !== newOptions.ratio
         // no way to remove attribution when credits are removed, so have re-create the layer is needed. Seems to be solved in OL v5.3.0, due to the ol commit 9b8232f65b391d5d381d7a99a7cd070fc36696e9 (https://github.com/openlayers/openlayers/pull/7329)
         || oldOptions.credits !== newOptions.credits && !newOptions.credits
@@ -244,6 +268,10 @@ Layers.registerType('wms', {
         if (mustCreateNewLayer(oldOptions, newOptions)) {
             // TODO: do we need to clean anything before re-creating stuff from scratch?
             return createLayer(newOptions, map);
+        }
+        if (oldOptions.securityToken !== newOptions.securityToken && layer.get('auth')) {
+            const urls = getWMSURLs(isArray(newOptions.url) ? newOptions.url : [newOptions.url]);
+            layer.get('auth').headers = getAuthenticationHeaders(urls, newOptions.securityToken, newOptions.security);
         }
         let needsRefresh = false;
         if (newIsVector && newOptions.vectorStyle && !isEqual(newOptions.vectorStyle, oldOptions.vectorStyle || {})) {
