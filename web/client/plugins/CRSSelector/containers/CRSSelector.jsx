@@ -130,7 +130,8 @@ const Selector = ({
     }, [customResolutions, projectionsConfig?.customResolutions]);
 
     const changeCrs = (crs) => {
-        const allowedLayerTypes = ["wms", "osm", "tileprovider", "terrain", "empty"];
+        // googletile (Google Map Tiles API) is reprojected by OpenLayers from EPSG:3857
+        const allowedLayerTypes = ["wms", "osm", "tileprovider", "terrain", "empty", "googletile"];
         if (indexOf(allowedLayerTypes, currentBackground?.type) > -1
             || (currentBackground.allowedSRS && has(currentBackground.allowedSRS, crs))
         ) {

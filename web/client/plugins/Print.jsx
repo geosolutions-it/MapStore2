@@ -109,7 +109,8 @@ import Portal from '../components/misc/Portal';
  * printed maps, but the preview is not accurate
  * @prop {string} cfg.overrideOptions.outputFilename name of output file
  * @prop {object} cfg.mapPreviewOptions options for the map preview tool
- * @prop {string[]} cfg.ignoreLayers list of layer types to ignore in preview and when printing, default ["google"]
+ * @prop {string[]} cfg.ignoreLayers list of layer types to ignore in preview and when printing, default ["google", "googletile"].
+ * Google backgrounds are ignored because their tiles cannot be printed by the print service (Google terms do not allow cache and offline use)
  * @prop {boolean} cfg.mapPreviewOptions.enableScalebox if true a combobox to select the printing scale is shown over the preview
  * this is particularly useful if useFixedScales is also true, to show the real printing scales
  * @prop {boolean} cfg.mapPreviewOptions.enableRefresh true by default, if false the preview is not updated if the user pans or zooms the main map
@@ -156,7 +157,7 @@ import Portal from '../components/misc/Portal';
  * {
  *   "name": "Print",
  *   "cfg": {
- *       "ignoreLayers": ["google"],
+ *       "ignoreLayers": ["google", "googletile"],
  *       "useFixedScales": true,
  *       "mapPreviewOptions": {
  *          "enableScalebox": true
@@ -399,7 +400,7 @@ export default {
                         syncMapPreview: false,      // make it false to prevent map sync
                         useFixedScales: false,
                         scales: [],
-                        ignoreLayers: ["google"],
+                        ignoreLayers: ["google", "googletile"],
                         defaultBackground: ["osm", "wms", "empty"],
                         closeGlyph: "1-close",
                         submitConfig: {

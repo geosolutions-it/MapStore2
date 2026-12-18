@@ -391,6 +391,28 @@ describe('Print Plugin', () => {
         });
     });
 
+    it('default configuration with a googletile background (not allowed)', (done) => {
+        getPrintPlugin({
+            layers: [{visibility: true, type: "googletile", name: "HYBRID", group: "background"}]
+        }).then(({ Plugin }) => {
+            try {
+                ReactDOM.render(<Plugin
+                    mapPreviewOptions={{
+                        onLoadingMapPlugins: (loading) => {
+                            if (!loading) {
+                                expectDefaultItems();
+                                expect(getByXPath("//*[text()='print.defaultBackground']")).toExist();
+                                done();
+                            }
+                        }
+                    }}
+                />, document.getElementById("container"));
+            } catch (ex) {
+                done(ex);
+            }
+        });
+    });
+
     it('custom plugin', (done) => {
         getPrintPlugin({items: [{
             plugin: CustomComponent,

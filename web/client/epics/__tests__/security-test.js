@@ -9,7 +9,7 @@ import expect from 'expect';
 
 import { testEpic, addTimeoutEpic, TEST_TIMEOUT } from './epicTestUtils';
 import { refreshLayersOnRulesUpdateEpic } from '../security';
-import { loadRequestsRules } from '../../actions/security';
+import { loadRequestsRules, updateRequestsRules } from '../../actions/security';
 import { CHANGE_LAYER_PROPERTIES } from '../../actions/layers';
 
 describe('security epics', () => {
@@ -35,5 +35,46 @@ describe('security epics', () => {
             expect(actions.slice(0, 3).map(({ layer }) => layer)).toEqual(['relative', 'absolute', 'named-host']);
             done();
         }, state);
+    });
+    describe('googletile layers (Google Map Tiles API)', () => {
+        const googleRule = { urlPattern: '^https://tile\\.googleapis\\.com/', params: { key: 'RULE_KEY' } };
+        const geoserverRule = { urlPattern: '^\\/geoserver\\/', params: { authkey: '${securityToken}' } };
+        const layers = {
+            flat: [
+                { id: 'google-hybrid', type: 'googletile', name: 'HYBRID', group: 'background' },
+                { id: 'google-roadmap', type: 'googletile', name: 'ROADMAP', group: 'background' },
+                { id: 'wms', type: 'wms', url: '/geoserver/wms' },
+                { id: 'osm', type: 'osm', source: 'osm', group: 'background' }
+            ]
+        };
+        it('refreshes the googletile layers when the Google Map Tiles rule is added', (done) => {
+            const state = { security: { previousRules: [geoserverRule] }, layers };
+            testEpic(addTimeoutEpic(refreshLayersOnRulesUpdateEpic, 50), 3, updateRequestsRules([geoserverRule, googleRule]), actions => {
+                expect(actions.map(({ type }) => type)).toEqual([CHANGE_LAYER_PROPERTIES, CHANGE_LAYER_PROPERTIES, TEST_TIMEOUT]);
+                expect(actions.slice(0, 2).map(({ layer }) => layer)).toEqual(['google-hybrid', 'google-roadmap']);
+                actions.slice(0, 2).forEach(({ newProperties }) => expect(newProperties.requestRuleRefreshHash).toExist());
+                done();
+            }, state);
+        });
+        it('refreshes the googletile layers when the Google Map Tiles rule changes or is removed', (done) => {
+            const state = { security: { previousRules: [googleRule] }, layers };
+            testEpic(addTimeoutEpic(refreshLayersOnRulesUpdateEpic, 50), 3, updateRequestsRules([{ ...googleRule, params: { key: 'NEW_KEY' } }]), actions => {
+                expect(actions.slice(0, 2).map(({ layer }) => layer)).toEqual(['google-hybrid', 'google-roadmap']);
+                expect(actions[2].type).toBe(TEST_TIMEOUT);
+                testEpic(addTimeoutEpic(refreshLayersOnRulesUpdateEpic, 50), 3, updateRequestsRules([]), removedActions => {
+                    expect(removedActions.slice(0, 2).map(({ layer }) => layer)).toEqual(['google-hybrid', 'google-roadmap']);
+                    expect(removedActions[2].type).toBe(TEST_TIMEOUT);
+                    done();
+                }, state);
+            }, state);
+        });
+        it('does not refresh the googletile layers when other rules change', (done) => {
+            const state = { security: { previousRules: [googleRule] }, layers };
+            testEpic(addTimeoutEpic(refreshLayersOnRulesUpdateEpic, 50), 2, updateRequestsRules([googleRule, geoserverRule]), actions => {
+                expect(actions.map(({ type }) => type)).toEqual([CHANGE_LAYER_PROPERTIES, TEST_TIMEOUT]);
+                expect(actions[0].layer).toBe('wms');
+                done();
+            }, state);
+        });
     });
 });

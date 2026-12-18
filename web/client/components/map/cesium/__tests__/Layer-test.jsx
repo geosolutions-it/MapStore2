@@ -2443,4 +2443,94 @@ describe('Cesium layer', () => {
             expect(cmp.layer.getStyledFeatures()).toBeTruthy();
         });
     });
+
+    describe('layers created asynchronously (Promise)', () => {
+        const createProvider = () => new Cesium.UrlTemplateImageryProvider({ url: 'https://async.test/{z}/{x}/{y}.png' });
+        beforeEach(() => {
+            Layers.registerType('async-test-resolve', () => Promise.resolve(createProvider()));
+            Layers.registerType('async-test-reject', () => Promise.reject(new Error('creation error')));
+            Layers.registerType('async-test-null', () => Promise.resolve(null));
+        });
+        it('adds the provider only once for visible layers', () => {
+            const cmp = ReactDOM.render(
+                <CesiumLayer type="async-test-resolve" options={{ id: 'async', name: 'async', visibility: true }}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            expect(cmp).toBeTruthy();
+            return waitFor(() => expect(map.imageryLayers.length).toBe(1))
+                .then(() => new Promise((resolve) => setTimeout(resolve, 50)))
+                .then(() => {
+                    expect(map.imageryLayers.length).toBe(1);
+                    expect(cmp.layer.layerId).toBe('async');
+                    expect(cmp.layer.layerName).toBe('async');
+                });
+        });
+        it('does not add the provider for hidden layers until they become visible', () => {
+            const options = { id: 'async', name: 'async', visibility: false };
+            let cmp = ReactDOM.render(
+                <CesiumLayer type="async-test-resolve" options={options}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            return waitFor(() => expect(typeof cmp.layer.then).toBe('undefined'))
+                .then(() => {
+                    expect(map.imageryLayers.length).toBe(0);
+                    cmp = ReactDOM.render(
+                        <CesiumLayer type="async-test-resolve" options={{ ...options, visibility: true }}
+                            map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+                    return waitFor(() => expect(map.imageryLayers.length).toBe(1));
+                });
+        });
+        it('calls onCreationError when the promise is rejected', () => {
+            const errors = [];
+            ReactDOM.render(
+                <CesiumLayer type="async-test-reject" options={{ id: 'async', visibility: true }}
+                    onCreationError={(opts) => errors.push(opts)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            return waitFor(() => expect(errors.length).toBe(1))
+                .then(() => {
+                    expect(errors[0].id).toBe('async');
+                    expect(map.imageryLayers.length).toBe(0);
+                });
+        });
+        it('does not update the layer when the promise resolves after the unmount', () => {
+            let resolveLayer;
+            Layers.registerType('async-test-pending', () => new Promise((resolve) => { resolveLayer = resolve; }));
+            const loading = [];
+            const cmp = ReactDOM.render(
+                <CesiumLayer type="async-test-pending" options={{ id: 'async', name: 'async', visibility: true }}
+                    onLayerLoading={(id) => loading.push(id)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            const pending = cmp.layer;
+            ReactDOM.unmountComponentAtNode(document.getElementById('container'));
+            const provider = createProvider();
+            resolveLayer(provider);
+            return new Promise((resolve) => setTimeout(resolve, 50))
+                .then(() => {
+                    expect(cmp.layer).toBe(pending);
+                    expect(provider.layerId).toBe(undefined);
+                    expect(loading.length).toBe(0);
+                    expect(map.imageryLayers.length).toBe(0);
+                });
+        });
+        it('does not call onCreationError when the promise is rejected after the unmount', () => {
+            let rejectLayer;
+            Layers.registerType('async-test-pending', () => new Promise((resolve, reject) => { rejectLayer = reject; }));
+            const errors = [];
+            ReactDOM.render(
+                <CesiumLayer type="async-test-pending" options={{ id: 'async', visibility: true }}
+                    onCreationError={(opts) => errors.push(opts)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            ReactDOM.unmountComponentAtNode(document.getElementById('container'));
+            rejectLayer(new Error('creation error'));
+            return new Promise((resolve) => setTimeout(resolve, 50))
+                .then(() => expect(errors.length).toBe(0));
+        });
+        it('calls onCreationError when the promise resolves null', () => {
+            const errors = [];
+            ReactDOM.render(
+                <CesiumLayer type="async-test-null" options={{ id: 'async', visibility: true }}
+                    onCreationError={(opts) => errors.push(opts)}
+                    map={map} onImageryLayersTreeUpdate={() => {}}/>, document.getElementById('container'));
+            return waitFor(() => expect(errors.length).toBe(1))
+                .then(() => expect(map.imageryLayers.length).toBe(0));
+        });
+    });
 });

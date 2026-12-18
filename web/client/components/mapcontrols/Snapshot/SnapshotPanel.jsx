@@ -26,6 +26,7 @@ import shotingImg from './shoting.gif';
 import snapshotSupportComp from './SnapshotSupport';
 import PanelHeader from "../../misc/panels/PanelHeader";
 import { MapLibraries } from '../../../utils/MapTypeUtils';
+import { isGoogleLayer as isGoogleLayerType } from '../../../utils/LayersUtils';
 
 let SnapshotSupport;
 /**
@@ -278,7 +279,7 @@ class SnapshotPanel extends React.Component {
 
     isGoogle = () => {
         return this.props.layers.some((layer) => {
-            return layer.type === 'google' && layer.visibility;
+            return isGoogleLayerType(layer) && layer.visibility;
         });
     };
 

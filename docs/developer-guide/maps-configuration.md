@@ -201,7 +201,6 @@ In the case of the background the `thumbURL` is used to show a preview of the la
 - `osm`: OpenStreetMap layers format
 - `tileprovider`: Some other mixed specific tile providers
 - `wmts`: WMTS: Web Map Tile Service layers
-- `google`: Google Maps layers
 - `mapquest`: MapQuest layers
 - `graticule`: Vector layer that shows a coordinates grid over the map, with optional labels
 - `empty`: special type for empty background
@@ -210,6 +209,7 @@ In the case of the background the `thumbURL` is used to show a preview of the la
 - `cog`: Cloud Optimized GeoTIFF layers
 - `model`: 3D model layers like: IFC
 - `flatgeobuf`: FlatGeobuf vector layers
+- `googletile`: Google Maps tiles from the Google Map Tiles API
 
 #### WMS
 
@@ -725,27 +725,79 @@ e.g. (embed tileMatrixSet without link to sources)
   }
 ```
 
-#### Google
+#### Google Map Tiles
+
+The `googletile` layer shows Google Maps tiles using the [Google Map Tiles API](https://developers.google.com/maps/documentation/tile/2d-tiles-overview). It is supported by the OpenLayers (2D) and Cesium (3D) maps.
 
 !!! note
-    The use of Google maps tiles in MapStore is not enabled and maintained due to licensing reasons. If your usage conditions respect the google license, you can enable the google layers by:
-
-    * Adding `<script src="https://maps.google.com/maps/api/js?v=3"></script>` to all `html` files you need it.
-    * Add your API-KEY to the request
-    * Fix the code, if needed.
+    The use of Google Maps tiles is subject to the [Google Maps Platform Terms of Service](https://cloud.google.com/maps-platform/terms). The Google logo and the attributions of the visible area are shown automatically.
 
 example:
 
 ```json
-    {
-        "type": "google",
-        "title": "Google HYBRID",
-        "name": "HYBRID",
-        "source": "google",
-        "group": "background",
-        "visibility": false
-    }
+{
+    "type": "googletile",
+    "title": "Google Roadmap",
+    "name": "ROADMAP",
+    "group": "background",
+    "visibility": false
+}
 ```
+
+The `name` property selects one of the predefined map styles case insensitive:
+
+| `name` | Description | Session options |
+| --- | --- | --- |
+| `ROADMAP` (default) | standard Google road map | `mapType: "roadmap"` |
+| `SATELLITE` | satellite imagery | `mapType: "satellite"` |
+| `HYBRID` | satellite imagery with roads and labels | `mapType: "satellite"`, `layerTypes: ["layerRoadmap"]` |
+| `TERRAIN` | physical relief with roads and labels | `mapType: "terrain"`, `layerTypes: ["layerRoadmap"]` |
+
+The following options can be added to the layer to customize the map. They override the values of the `name` preset and are sent to Google when the session is created:
+
+| Option | Values | Description |
+| --- | --- | --- |
+| `mapType` | `roadmap`, `satellite`, `terrain` | the base map |
+| `language` | IETF language tag, default `en-US` | language of the labels |
+| `region` | CLDR region code, default `US` | region used for borders and local policies |
+| `imageFormat` | `jpeg`, `png` | format of the tiles |
+
+Learn more options are supported. See the Official [Google Map Tiles API documentation](https://developers.google.com/maps/documentation/tile) for the complete list of options and values.
+
+##### API key
+
+The Google Map Tiles API requires an API key with the Map Tiles API enabled. The key is never read from the layer configuration, so it is not saved with the map. MapStore looks for the key in this order:
+
+1. the `key` parameter of the rule in `requestsConfigurationRules` that matches `https://tile.googleapis.com/`
+2. `apiKeys.googleMapTilesAPIKey` in `localConfig.json`
+3. `apiKeys.googleAPIKey` in `localConfig.json`
+
+example with `apiKeys` in `localConfig.json`:
+
+```json
+"apiKeys": { "googleMapTilesAPIKey": "<API_KEY>" }
+```
+
+example with a request configuration rule in `localConfig.json`:
+
+```json
+"requestsConfigurationRules": [
+    {
+        "urlPattern": "^https://tile\\.googleapis\\.com/",
+        "params": { "key": "<API_KEY>" }
+    }
+]
+```
+
+The rule can also be provided at runtime by the application state (e.g. the request rules of GeoNode). In this case the Google layers are created again when the rules change. Notes:
+
+##### Limitations
+- the parameter name must be `key` and the value must be the API key itself
+- without an API key the background is empty and a warning is printed in the browser console
+- the key is visible to the browser: restrict it to your domains with the HTTP referrer restriction in the Google Cloud Console
+- the tiles are in `EPSG:3857`; in other projections they are reprojected by OpenLayers
+- the layer is not printed (it is in the default `ignoreLayers` of the Print plugin)
+- the Leaflet map does not support this layer
 
 #### OSM
 

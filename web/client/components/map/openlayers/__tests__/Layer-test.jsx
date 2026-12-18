@@ -14,7 +14,6 @@ import Layers from '../../../../utils/openlayers/Layers';
 import '../plugins/OSMLayer';
 import '../plugins/WMSLayer';
 import '../plugins/WMTSLayer';
-import '../plugins/GoogleLayer';
 import '../plugins/MapQuest';
 import '../plugins/VectorLayer';
 import '../plugins/GraticuleLayer';
@@ -1405,57 +1404,6 @@ describe('Openlayers layer', () => {
         expect(layer.layer).toBeTruthy();
     });
 
-    describe('Google layer', () => {
-        it('layer creator returns null without failing if window.google doesn\'t exist', () => {
-            var options = {
-                "type": "google",
-                "name": "ROADMAP",
-                "visibility": true
-            };
-            window.google = undefined;
-            let layer = ReactDOM.render(
-                <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-            expect(layer).toBeTruthy(); // no exception on creation
-        });
-        it('creates a google layer for openlayers map', () => {
-            var google = {
-                maps: {
-                    MapTypeId: {
-                        HYBRID: 'hybrid',
-                        SATELLITE: 'satellite',
-                        ROADMAP: 'roadmap',
-                        TERRAIN: 'terrain'
-                    },
-                    Map: function() {
-                        this.setMapTypeId = function() {};
-                        this.setCenter = function() {};
-                        this.setZoom = function() {};
-                        this.setTilt = function() {};
-                    },
-                    LatLng: function() {
-
-                    }
-                }
-            };
-            var options = {
-                "type": "google",
-                "name": "ROADMAP",
-                "visibility": true
-            };
-            window.google = google;
-
-            // create layers
-            let layer = ReactDOM.render(
-                <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-            expect(layer).toBeTruthy();
-            // count layers
-            // google maps does not create a real ol layer, it is just injecting a gmaps api layer into DOM
-            expect(map.getLayers().getLength()).toBe(0);
-        });
-    });
-
-
     it('creates and overlay layer for openlayers map', () => {
         let container = document.createElement('div');
         container.id = 'ovcontainer';
@@ -1870,98 +1818,6 @@ describe('Openlayers layer', () => {
         const filteredFeatsNum = 1;
         expect(renderedFeatsNum).toEqual(filteredFeatsNum);
     });
-    it('change layer visibility for Google Layer', () => {
-        var google = {
-            maps: {
-                MapTypeId: {
-                    HYBRID: 'hybrid',
-                    SATELLITE: 'satellite',
-                    ROADMAP: 'roadmap',
-                    TERRAIN: 'terrain'
-                },
-                Map: function() {
-                    this.setMapTypeId = function() {};
-                    this.setCenter = function() {};
-                    this.setZoom = function() {};
-                    this.setTilt = function() {};
-                },
-                LatLng: function() {
-
-                }
-            }
-        };
-        var options = {
-            "type": "google",
-            "name": "ROADMAP",
-            "visibility": true
-        };
-        window.google = google;
-
-        // create layers
-        let layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-        expect(layer).toBeTruthy();
-        // count layers
-        // google maps does not create a real ol layer, it is just injecting a gmaps api layer into DOM
-        expect(map.getLayers().getLength()).toBe(0);
-        let div = document.getElementById("mapgmaps");
-        expect(div).toBeTruthy();
-
-        // if only one layer for google exists, the div will be hidden
-        let newOpts = Object.assign({}, options, {visibility: false});
-        layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={newOpts} map={map} mapId="map"/>, document.getElementById("container"));
-        expect(div.style.visibility).toBe('hidden');
-    });
-
-    it('rotates google layer when ol map is', () => {
-        var google = {
-            maps: {
-                MapTypeId: {
-                    HYBRID: 'hybrid',
-                    SATELLITE: 'satellite',
-                    ROADMAP: 'roadmap',
-                    TERRAIN: 'terrain'
-                },
-                Map: function() {
-                    this.setMapTypeId = function() {};
-                    this.setCenter = function() {};
-                    this.setZoom = function() {};
-                    this.setTilt = function() {};
-                },
-                LatLng: function() {
-
-                },
-                event: {
-                    trigger() {}
-                }
-            }
-        };
-        var options = {
-            "type": "google",
-            "name": "ROADMAP",
-            "visibility": true
-        };
-        window.google = google;
-
-        // create layers
-        let layer = ReactDOM.render(
-            <OpenlayersLayer type="google" options={options} map={map} mapId="map"/>, document.getElementById("container"));
-
-        expect(layer).toBeTruthy();
-        map.getView().setRotation(Math.PI / 2.0);
-
-        let viewport = map.getViewport();
-        viewport.dispatchEvent(new MouseEvent('mousedown'));
-        viewport.dispatchEvent(new MouseEvent('mousemove'));
-        viewport.dispatchEvent(new MouseEvent('mouseup'));
-
-        let dom = document.getElementById("mapgmaps");
-        expect(dom).toBeTruthy();
-        expect(dom.style.transform).toBe('rotate(90deg)');
-    });
-
     it('creates a mapquest layer for openlayers map', () => {
         var options = {
             "type": "mapquest",
