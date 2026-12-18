@@ -263,31 +263,28 @@ module.exports = (...args) => mapArgumentsToObject(args, ({
             {
                 test: /\.woff(2)?(\?v=[0-9].[0-9].[0-9])?$/,
                 exclude: /themes[\\\/]default[\\\/]fonts[\\\/]/,
-                use: [{
-                    loader: 'url-loader',
-                    options: {
-                        mimetype: "application/font-woff"
-                    }
-                }]
+                type: 'asset/inline',
+                generator: {
+                    dataUrl: { mimetype: "application/font-woff" }
+                }
             },
             {
                 test: /\.(ttf|eot|svg)(\?v=[0-9].[0-9].[0-9])?$/,
-                use: [{
-                    loader: 'file-loader',
-                    options: {
-                        name: "[name].[ext]"
-                    }
-                }]
+                type: 'asset/resource',
+                generator: {
+                    filename: '[name][ext]'
+                }
             },
             {
                 test: /\.(png|jpg|gif)$/,
-                use: [{
-                    loader: 'url-loader',
-                    options: {
-                        name: "[path][name].[ext]",
-                        limit: 8192
-                    }
-                }] // inline base64 URLs for <=8k images, direct URLs for the rest
+                // inline base64 URLs for <=8k images, direct URLs for the rest
+                type: 'asset',
+                parser: {
+                    dataUrlCondition: { maxSize: 8192 }
+                },
+                generator: {
+                    filename: '[path][name][ext]'
+                }
             },
             {
                 test: /\.jsx?$/,
