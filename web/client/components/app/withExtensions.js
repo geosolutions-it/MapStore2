@@ -27,11 +27,21 @@ import {reducersLoaded} from "../../actions/storemanager";
  */
 function withExtensions(AppComponent) {
 
+    /**
+     * Wrapper component that loads extension plugins and merges them into `pluginsDef`.
+     * @prop {object} [pluginsDef={ plugins: {}, requires: {} }] base plugins definition
+     * @prop {boolean} [enableExtensions=true] enables/disables dynamic extension loading
+     * @prop {object} [extensions] in-memory extensions registry `{ [name]: { bundle, translations } }`
+     * @prop {string} [extensionsFolder] base path prepended to relative extension assets
+     * @prop {function} [onInit] optional init callback invoked after extensions load
+     */
     class WithExtensions extends Component {
 
         static propTypes = {
             pluginsDef: PropTypes.object,
             enableExtensions: PropTypes.bool,
+            extensions: PropTypes.object,
+            extensionsFolder: PropTypes.string,
             onInit: PropTypes.func
         };
 
@@ -44,6 +54,11 @@ function withExtensions(AppComponent) {
             pluginsRegistry: {},
             removedPlugins: []
         };
+
+        componentWillUnmount() {
+            // Prevent async extension callbacks from updating state or continuing init after unmount
+            this._unmounted = true;
+        }
 
         shouldComponentUpdate(nextProps, nextState) {
             if (!isEqual(this.state.pluginsRegistry, nextState.pluginsRegistry)) {
@@ -64,6 +79,10 @@ function withExtensions(AppComponent) {
          * @param {*} store application redux store, used to dispatch reloading localized messages if needed
          */
         onPluginsLoaded = (plugins, translations, store) => {
+            // Skip setState/loadLocale if unmounted before async loadExtensions (e.g. LOAD_EXTENSIONS) completes
+            if (this._unmounted) {
+                return;
+            }
             this.setState({
                 pluginsRegistry: plugins
             });
@@ -77,11 +96,12 @@ function withExtensions(AppComponent) {
         };
 
         onInit = (store, afterInit, config) => {
+            const extensionsSource = () => this.props.extensions || ConfigUtils.getConfigProp('extensionsRegistry');
             if (store.addActionListener) {
                 store.addActionListener((action) => {
                     if (action.type === LOAD_EXTENSIONS) {
                         this.loadExtensions(
-                            ConfigUtils.getConfigProp('extensionsRegistry'),
+                            extensionsSource(),
                             (plugins, translations) => this.onPluginsLoaded(plugins, translations, store),
                             store
                         );
@@ -91,7 +111,11 @@ function withExtensions(AppComponent) {
                     }
                 });
             }
-            this.loadExtensions(ConfigUtils.getConfigProp('extensionsRegistry'), (plugins, translations) => {
+            this.loadExtensions(extensionsSource(), (plugins, translations) => {
+                // Skip onPluginsLoaded and afterInit if unmounted while initial extensions loaded
+                if (this._unmounted) {
+                    return;
+                }
                 this.onPluginsLoaded(plugins, translations, store);
                 if (this.props.onInit) {
                     this.props.onInit(store, afterInit, config);
@@ -102,7 +126,12 @@ function withExtensions(AppComponent) {
         };
 
         getAssetPath = (asset) => {
-            return ConfigUtils.getConfigProp("extensionsFolder") + asset;
+            // Skip prefixing for absolute, protocol-relative, root-relative, or explicit ./ ../ paths
+            if (!asset || /^(https?:)?\/\/|^\/|^\.\.?\//i.test(asset)) {
+                return asset;
+            }
+            const folder = this.props.extensionsFolder ?? ConfigUtils.getConfigProp("extensionsFolder") ?? "";
+            return folder + asset;
         };
 
         render() {
@@ -153,12 +182,14 @@ function withExtensions(AppComponent) {
             }, {});
         };
 
-        loadExtensions = (path, callback, store) => {
-            if (this.props.enableExtensions) {
+        loadExtensions = (pathOrRegistry, callback, store) => {
+            if (this.props.enableExtensions && pathOrRegistry) {
                 let reducersList = [];
-                return axios.get(path).then((response) => {
-                    const plugins = response.data;
-                    Promise.all(Object.keys(plugins).map((pluginName) => {
+                const loadRegistry = typeof pathOrRegistry === 'object'
+                    ? Promise.resolve(pathOrRegistry)
+                    : axios.get(pathOrRegistry).then((response) => response.data);
+                return loadRegistry.then((plugins) => {
+                    return Promise.all(Object.keys(plugins || {}).map((pluginName) => {
                         const bundlePath = this.getAssetPath(plugins[pluginName].bundle);
                         return PluginsUtils.loadPlugin(bundlePath, pluginName).then((loaded) => {
                             const impl = loaded.plugin?.default ?? loaded.plugin;
