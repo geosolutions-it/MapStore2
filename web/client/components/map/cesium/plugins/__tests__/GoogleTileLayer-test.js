@@ -66,7 +66,7 @@ describe('Cesium googletile layer', () => {
     it('returns undefined without API key (waiting for the rules, not a creation error)', () => {
         removeConfigProp('apiKeys');
         const warn = expect.spyOn(console, 'warn');
-        expect(Layers.createLayer('googletile', { name: 'ROADMAP' })).toBe(undefined);
+        expect(Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true })).toBe(undefined);
         expect.restoreSpies();
         expect(warn.calls.length).toBe(1);
         expect(mockAxios.history.post.length).toBe(0);
@@ -93,7 +93,7 @@ describe('Cesium googletile layer', () => {
 
     it('creates the provider with the session of the preset', (done) => {
         mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(200, SESSION_RESPONSE);
-        Layers.createLayer('googletile', { name: 'HYBRID', language: 'it-IT', region: 'IT' })
+        Layers.createLayer('googletile', { name: 'HYBRID', language: 'it-IT', region: 'IT', visibility: true })
             .then((provider) => {
                 expect(provider instanceof Cesium.Google2DImageryProvider).toBe(true);
                 expect(provider.tileWidth).toBe(256);
@@ -110,13 +110,22 @@ describe('Cesium googletile layer', () => {
 
     it('rejects when the session request fails', (done) => {
         mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(403, { error: { message: 'API not enabled' } });
-        Layers.createLayer('googletile', { name: 'ROADMAP' })
+        Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true })
             .then(() => done(new Error('should reject')))
             .catch((e) => {
                 expect(e.message).toBe('API not enabled');
                 done();
             })
             .catch(done);
+    });
+
+    it('does not create the provider for hidden layers', () => {
+        const warn = expect.spyOn(console, 'warn');
+        expect(Layers.createLayer('googletile', { name: 'ROADMAP', visibility: false })).toBe(undefined);
+        expect(Layers.createLayer('googletile', { name: 'ROADMAP' })).toBe(undefined);
+        expect.restoreSpies();
+        expect(warn.calls.length).toBe(0);
+        expect(mockAxios.history.post.length).toBe(0);
     });
 
     it('creates a new provider only when the session options change', () => {
@@ -141,6 +150,28 @@ describe('Cesium googletile layer', () => {
             map.destroy();
             document.body.innerHTML = '';
             setTimeout(done);
+        });
+        it('creates the provider only when the layer becomes visible', () => {
+            mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(200, SESSION_RESPONSE);
+            const errors = [];
+            const options = { id: 'google', type: 'googletile', name: 'ROADMAP', group: 'background', visibility: false };
+            const render = (opts) => ReactDOM.render(<CesiumLayer type="googletile" options={opts} map={map}
+                onCreationError={(o) => errors.push(o)} onImageryLayersTreeUpdate={() => {}} />, document.getElementById('container'));
+            const cmp = render(options);
+            expect(cmp.layer).toBe(undefined);
+            expect(mockAxios.history.post.length).toBe(0);
+            expect(map.imageryLayers.length).toBe(0);
+            render({ ...options, visibility: true });
+            return waitFor(() => expect(map.imageryLayers.length).toBe(1))
+                .then(() => {
+                    expect(map.imageryLayers.get(0).imageryProvider instanceof Cesium.Google2DImageryProvider).toBe(true);
+                    expect(mockAxios.history.post.length).toBe(1);
+                    render(options);
+                    expect(map.imageryLayers.length).toBe(1);
+                    expect(map.imageryLayers.get(0).show).toBe(false);
+                    expect(mockAxios.history.post.length).toBe(1);
+                    expect(errors.length).toBe(0);
+                });
         });
         it('waits for the API key of the rules without creation error (rules loaded after the map)', () => {
             removeConfigProp('apiKeys');

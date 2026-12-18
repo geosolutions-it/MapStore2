@@ -25,6 +25,7 @@ import googleOnNonWhiteLogo from '../img/google_on_non_white_hdpi.png';
  * because `fromUrl` does not support a base map with layer types (e.g. satellite with roadmap labels),
  * see `createSession` in `api/GoogleMapTiles` for details.
  * The copyright of each level is requested by the provider itself (`getViewportCredits`).
+ * The provider (and so the session) is created only when the layer is visible, to avoid requests for hidden backgrounds.
  * Limits: the session token is not renewed (it lasts about two weeks).
  */
 
@@ -44,29 +45,36 @@ export const getGoogleCredit = () => {
 
 /**
  * Creates the imagery provider.
- * Without API key it returns `undefined`: cesium/Layer.jsx handles `null` as creation error, while
- * the key can arrive later with the request configuration rules (e.g. GeoNode `/api/v2/reqrules`).
- * When the rules change (`requestRuleRefreshHash`), `update` creates the provider with the new key.
+ * The options used to create it are saved in `googleOptions` (on the promise and on the provider),
+ * so `update` can check if a provider created before is still valid when the layer becomes visible again.
  * @param {object} options layer options
- * @return {Promise<Cesium.Google2DImageryProvider>|undefined} the provider, or undefined without API key
+ * @param {string} key API key
+ * @return {Promise<Cesium.Google2DImageryProvider>} the provider
  */
-const createProvider = (options, key) =>
-    createSession(options, key)
-        .then(({ session, tileWidth, tileHeight }) => new Cesium.Google2DImageryProvider({
-            key,
-            session,
-            tileWidth,
-            tileHeight,
-            credit: getGoogleCredit()
-        }))
+const createProvider = (options, key) => {
+    const promise = createSession(options, key)
+        .then(({ session, tileWidth, tileHeight }) => {
+            const provider = new Cesium.Google2DImageryProvider({
+                key,
+                session,
+                tileWidth,
+                tileHeight,
+                credit: getGoogleCredit()
+            });
+            provider.googleOptions = options;
+            return provider;
+        })
         .catch((e) => {
             console.error('Google Map Tiles layer error:', e); // eslint-disable-line no-console
             throw e;
         });
+    promise.googleOptions = options;
+    return promise;
+};
 
 export const createLayer = (options) => {
-    const key = getGoogleMapTilesAPIKey();
-    if (!key) {
+    const key = options?.visibility ? getGoogleMapTilesAPIKey() : undefined;
+    if (options?.visibility && !key) {
         console.warn('Google Map Tiles layer: missing API key, waiting for a request configuration rule for https://tile.googleapis.com/ (params.key) or apiKeys.googleMapTilesAPIKey in localConfig.json'); // eslint-disable-line no-console
     }
     return key ? createProvider(options, key) : undefined;
@@ -74,10 +82,18 @@ export const createLayer = (options) => {
 
 Layers.registerType('googletile', {
     create: createLayer,
-    update: (layer, newOptions, oldOptions) => {
-        if (isGoogleKeyRefreshed(newOptions, oldOptions) || layer && isSessionChanged(newOptions, oldOptions)) {
-            return createLayer(newOptions) || null;
+    update: (layer, newOptions, oldOptions = {}) => {
+        if (!newOptions?.visibility) {
+            return null;
         }
-        return null;
+        if (!layer) {
+            return !oldOptions.visibility || isGoogleKeyRefreshed(newOptions, oldOptions)
+                ? createLayer(newOptions) || null
+                : null;
+        }
+        const created = layer.googleOptions || oldOptions;
+        return isGoogleKeyRefreshed(newOptions, created) || isSessionChanged(newOptions, created)
+            ? createLayer(newOptions) || null
+            : null;
     }
 });

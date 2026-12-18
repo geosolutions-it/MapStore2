@@ -53,7 +53,9 @@ const addLogoToAttributions = (source, logo) => {
     if (!getAttributions || getAttributions.googleLogo) {
         return;
     }
-    const withLogo = (frameState) => Promise.resolve(getAttributions(frameState))
+    const withLogo = (frameState) => Promise.resolve()
+        .then(() => getAttributions(frameState))
+        .catch(() => undefined) // show only the logo
         .then((copyright) => [logo, ...[].concat(copyright || [])].join(' '));
     withLogo.googleLogo = true;
     source.setAttributions(withLogo);
