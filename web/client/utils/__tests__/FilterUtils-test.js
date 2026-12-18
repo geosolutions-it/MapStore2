@@ -3321,4 +3321,34 @@ describe('FilterUtils', () => {
             expect(tags(mergeFiltersToOGC({ ogcVersion: '2.0.0' }, obj([g(1, 'AND')], [], { spatialField })))).toEqual(['Intersects']);
         });
     });
+    describe('viewport entry of the attribute table', () => {
+        const polygon = (x) => ({
+            type: 'Polygon',
+            projection: 'EPSG:3857',
+            coordinates: [[[x, 0], [x, 1], [x + 1, 1], [x + 1, 0], [x, 0]]]
+        });
+        const selection = (x) => ({ attribute: 'the_geom', method: 'Polygon', operation: 'INTERSECTS', geometry: polygon(x) });
+        const filterObj = {
+            spatialFieldOperator: 'OR',
+            spatialField: [selection(0), selection(10)],
+            filters: [{
+                id: 'featuregrid-viewport',
+                format: 'mapstore-query-panel',
+                version: '1.0.0',
+                spatialField: { attribute: 'the_geom', method: 'Rectangle', operation: 'INTERSECTS', geometry: polygon(100) }
+            }]
+        };
+        it('restricts the OR of the selected geometries in cql', () => {
+            const parts = toCQLFilter(filterObj).split(') AND (');
+            expect(parts.length).toBe(2);
+            expect(parts[0].indexOf(' OR ')).toNotBe(-1);
+            expect(parts[1].indexOf('100 0')).toNotBe(-1);
+        });
+        it('restricts the OR of the selected geometries in ogc', () => {
+            const ogc = toOGCFilter('layer', filterObj, '1.1.0');
+            const filter = ogc.substring(ogc.indexOf('<ogc:Filter>'), ogc.indexOf('</ogc:Filter>'));
+            expect(filter.indexOf('<ogc:Filter><ogc:And><ogc:Or>')).toBe(0);
+            expect(filter.indexOf('</ogc:Or><ogc:Intersects>')).toNotBe(-1);
+        });
+    });
 });
