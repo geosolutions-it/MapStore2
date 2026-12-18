@@ -26,6 +26,8 @@ import {
 } from '../index';
 import * as wfs from '../wfs';
 import * as vector from '../vector';
+import * as arcgis from '../arcgis';
+import { UNSUPPORTED } from '../../../utils/arcgis/FilterBuilder';
 
 describe('featuresource registry', () => {
     it('getFeatureSourceType from the layer type', () => {
@@ -470,5 +472,388 @@ describe('wfs feature source transactions', () => {
             expect(body).toContain('<wfs:Delete');
             expect(body).toContain('TEST_LAYER.13');
         });
+    });
+});
+
+describe('arcgis feature source', () => {
+    const metadata = {
+        geometryType: 'esriGeometryPoint',
+        objectIdField: 'OBJECTID',
+        maxRecordCount: 2000,
+        advancedQueryCapabilities: { supportsPagination: true },
+        fields: [
+            { name: 'OBJECTID', alias: 'Id', type: 'esriFieldTypeOID' },
+            { name: 'NAME', alias: 'Name Alias', type: 'esriFieldTypeString' }
+        ]
+    };
+    const features = [{
+        type: 'Feature',
+        id: 1,
+        geometry: { type: 'Point', coordinates: [0, 0] },
+        properties: { OBJECTID: 1, NAME: 'a' }
+    }, {
+        type: 'Feature',
+        id: 2,
+        geometry: { type: 'Point', coordinates: [1, 1] },
+        properties: { OBJECTID: 2, NAME: 'b' }
+    }];
+    let mockAxios;
+    beforeEach(() => {
+        mockAxios = new MockAdapter(axios);
+    });
+    afterEach(() => {
+        mockAxios.restore();
+    });
+    it('is registered for the arcgis feature layers', () => {
+        expect(getFeatureSource({ type: 'arcgis-feature' })).toBe(arcgis);
+        expect(getFeatureSourceType({ type: 'arcgis-feature' })).toBe('arcgis-feature');
+    });
+    it('getTypeName qualifies the layer index with the service url', () => {
+        expect(arcgis.getTypeName({ url: '/rest/services/Test/FeatureServer/', name: '0' }))
+            .toBe('/rest/services/Test/FeatureServer/0');
+        expect(arcgis.getTypeName({ url: '/rest/services/Test/FeatureServer' }))
+            .toBe('/rest/services/Test/FeatureServer/0');
+        expect(arcgis.getTypeName({ name: 'standalone' })).toBe('standalone');
+    });
+    it('capabilities offer the filtering tools and map sync but no write, export or query panel', () => {
+        const capabilities = getCapabilities({ type: 'arcgis-feature', url: '/dummy' });
+        expect(capabilities.browse).toBe(true);
+        expect(capabilities.attributeFilter).toEqual({ operators: true });
+        expect(capabilities.spatialFilter).toBe(true);
+        expect(capabilities.editing).toBe(false);
+        expect(capabilities.advancedFilter).toBe(false);
+        expect(capabilities.mapFilterSync).toBe(true);
+        expect(capabilities.download).toBe(false);
+        expect(canBrowseFeatures({ type: 'arcgis-feature', url: '/dummy' })).toBe(true);
+        expect(canBrowseFeatures({ type: 'arcgis-feature' })).toBe(false);
+        expect(supportsFeatureEditing({ type: 'arcgis-feature', url: '/dummy' })).toBe(false);
+    });
+    it('getUrl returns the service url', () => {
+        expect(getFeatureSourceUrl({ type: 'arcgis-feature', url: '/dummy' })).toBe('/dummy');
+    });
+    it('describe builds the info from the layer metadata', (done) => {
+        mockAxios.onGet('/arcgis-describe/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.describe({ url: '/arcgis-describe/FeatureServer', name: '0' })
+            .then((info) => {
+                expect(info.geometry.length).toBe(1);
+                expect(info.geometry[0].attribute).toBe('geometry');
+                expect(info.attributes.map(({ attribute }) => attribute)).toEqual(['OBJECTID', 'NAME']);
+                expect(info.attributes.map(({ label }) => label)).toEqual(['OBJECTID', 'NAME']);
+                expect(info.schema.typeName).toBe('/arcgis-describe/FeatureServer/0');
+                expect(info.schema.geometryAttribute).toBe('geometry');
+                done();
+            })
+            .catch(done);
+    });
+    it('describe takes the labels from the fields of the layer', (done) => {
+        mockAxios.onGet('/arcgis-fields/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.describe({ url: '/arcgis-fields/FeatureServer', name: '0' }, { fields: [{ name: 'NAME', alias: 'Custom' }] })
+            .then((info) => {
+                expect(info.attributes.map(({ label }) => label)).toEqual(['OBJECTID', 'Custom']);
+                done();
+            })
+            .catch(done);
+    });
+    it('getFeatures pages, sorts and filters through the query api', (done) => {
+        const requests = [];
+        mockAxios.onGet('/arcgis-query/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-query/FeatureServer/0/query').reply((config) => {
+            requests.push(config.params);
+            return config.params.returnCountOnly
+                ? [200, { count: 42 }]
+                : [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-query/FeatureServer', name: '0' },
+            {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'a', type: 'string', groupId: 1 }]
+            },
+            { startIndex: 20, maxFeatures: 10, sortOptions: { sortBy: 'NAME', sortOrder: 'D' } }
+        ).subscribe((collection) => {
+            expect(requests.length).toBe(2);
+            expect(requests.every(({ where }) => where.indexOf('UPPER(NAME) LIKE UPPER') !== -1)).toBe(true);
+            const page = requests.find(({ returnCountOnly }) => !returnCountOnly);
+            expect(page.f).toBe('geojson');
+            expect(page.outSR).toBe(4326);
+            expect(page.orderByFields).toBe('NAME DESC');
+            expect(page.resultOffset).toBe(20);
+            expect(page.resultRecordCount).toBe(10);
+            expect(collection.features.length).toBe(2);
+            expect(collection.totalFeatures).toBe(42);
+            expect(collection.numberMatched).toBe(42);
+            expect(collection.numberReturned).toBe(2);
+            done();
+        }, done);
+    });
+    it('getFeatures orders by the identifier when the grid asks for no sort', (done) => {
+        mockAxios.onGet('/arcgis-default-sort/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-default-sort/FeatureServer/0/query').reply((config) => {
+            if (!config.params.returnCountOnly) {
+                expect(config.params.where).toBe('1=1');
+                expect(config.params.orderByFields).toBe('OBJECTID ASC');
+            }
+            return config.params.returnCountOnly
+                ? [200, { count: 2 }]
+                : [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures({ url: '/arcgis-default-sort/FeatureServer', name: '0' }, {}, {})
+            .subscribe((collection) => {
+                expect(collection.totalFeatures).toBe(2);
+                done();
+            }, done);
+    });
+    it('getFeatures pages client side when the service does not support pagination', (done) => {
+        const requests = [];
+        mockAxios.onGet('/arcgis-nopage/FeatureServer/0')
+            .reply(() => [200, { ...metadata, advancedQueryCapabilities: { supportsPagination: false } }]);
+        mockAxios.onGet('/arcgis-nopage/FeatureServer/0/query').reply((config) => {
+            requests.push(config.params);
+            return [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-nopage/FeatureServer', name: '0' },
+            {},
+            { startIndex: 1, maxFeatures: 1 }
+        ).subscribe((collection) => {
+            expect(requests.length).toBe(1);
+            expect(requests[0].resultOffset).toBe(undefined);
+            expect(requests[0].resultRecordCount).toBe(undefined);
+            expect(collection.features.length).toBe(1);
+            expect(collection.features[0].properties.NAME).toBe('b');
+            expect(collection.totalFeatures).toBe(2);
+            done();
+        }, done);
+    });
+    it('getFeatures unions several requests when a geometry sits under an OR', (done) => {
+        const bodies = [];
+        const ring = [[[0, 0], [1, 0], [1, 1], [0, 0]]];
+        mockAxios.onGet('/arcgis-union/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-union/FeatureServer/0/query').reply((config) => {
+            const body = new URLSearchParams(config.data);
+            bodies.push(body);
+            if (body.get('returnIdsOnly')) {
+                return [200, { objectIds: body.get('geometry').indexOf('2') === -1 ? [1, 2] : [2, 3] }];
+            }
+            return [200, { type: 'FeatureCollection', features }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-union/FeatureServer', name: '0' },
+            {
+                spatialFieldOperator: 'OR',
+                spatialField: [
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: ring } },
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[2, 2], [3, 2], [3, 3], [2, 2]]] } }
+                ]
+            },
+            { startIndex: 0, maxFeatures: 10 }
+        ).subscribe((collection) => {
+            const idRequests = bodies.filter((body) => body.get('returnIdsOnly'));
+            expect(idRequests.length).toBe(2);
+            const page = bodies.find((body) => !body.get('returnIdsOnly'));
+            expect(page.get('objectIds')).toBe('1,2,3');
+            expect(collection.totalFeatures).toBe(3);
+            done();
+        }, done);
+    });
+    it('getFeatures intersects the identifiers when two geometries sit under an AND', (done) => {
+        const bodies = [];
+        mockAxios.onGet('/arcgis-intersect/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-intersect/FeatureServer/0/query').reply((config) => {
+            const body = new URLSearchParams(config.data);
+            bodies.push(body);
+            if (body.get('returnIdsOnly')) {
+                // the second geometry is the one carrying a 5
+                return [200, { objectIds: body.get('geometry').indexOf('5') === -1 ? [1, 2] : [2, 3] }];
+            }
+            return [200, { type: 'FeatureCollection', features: [features[1]] }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-intersect/FeatureServer', name: '0' },
+            {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'a', type: 'string', groupId: 1 }],
+                spatialFieldOperator: 'AND',
+                spatialField: [
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[5, 5], [6, 5], [6, 6], [5, 5]]] } }
+                ]
+            },
+            { startIndex: 0, maxFeatures: 10 }
+        ).subscribe((collection) => {
+            const idRequests = bodies.filter((body) => body.get('returnIdsOnly'));
+            expect(idRequests.length).toBe(2);
+            expect(idRequests.every((body) => body.get('where').indexOf('UPPER(NAME) LIKE UPPER') !== -1)).toBe(true);
+            const page = bodies.find((body) => !body.get('returnIdsOnly'));
+            expect(page.get('objectIds')).toBe('2');
+            expect(collection.totalFeatures).toBe(1);
+            done();
+        }, done);
+    });
+    it('getFeatures intersects client side when the service does not support pagination', (done) => {
+        mockAxios.onGet('/arcgis-intersect-nopage/FeatureServer/0')
+            .reply(() => [200, { ...metadata, advancedQueryCapabilities: { supportsPagination: false } }]);
+        mockAxios.onPost('/arcgis-intersect-nopage/FeatureServer/0/query').reply((config) => {
+            const body = new URLSearchParams(config.data);
+            return [200, {
+                type: 'FeatureCollection',
+                features: body.get('geometry').indexOf('5') === -1 ? features : [features[1]]
+            }];
+        });
+        arcgis.getFeatures(
+            { url: '/arcgis-intersect-nopage/FeatureServer', name: '0' },
+            {
+                spatialFieldOperator: 'AND',
+                spatialField: [
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[5, 5], [6, 5], [6, 6], [5, 5]]] } }
+                ]
+            },
+            {}
+        ).subscribe((collection) => {
+            expect(collection.features.length).toBe(1);
+            expect(collection.features[0].properties.NAME).toBe('b');
+            done();
+        }, done);
+    });
+    it('getFeatures fails rather than dropping a filter it cannot read', (done) => {
+        mockAxios.onGet('/arcgis-bad-filter/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-bad-filter/FeatureServer/0/query')
+            .reply(() => [200, { type: 'FeatureCollection', features }]);
+        arcgis.getFeatures({ url: '/arcgis-bad-filter/FeatureServer', name: '0' }, '{not json', {})
+            .subscribe(() => done(new Error('the whole layer should not be returned')), () => done());
+    });
+    it('getFilterRequestParams gives a where clause for an attribute filter', (done) => {
+        mockAxios.onGet('/arcgis-renderer-where/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-where/FeatureServer', name: '0' },
+            {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'a', type: 'string', groupId: 1 }]
+            }
+        ).then((params) => {
+            expect(params.where.indexOf('UPPER(NAME) LIKE UPPER') !== -1).toBe(true);
+            expect(params.objectIds).toBe(undefined);
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams gives nothing when there is nothing to filter', (done) => {
+        mockAxios.onGet('/arcgis-renderer-empty/FeatureServer/0').reply(() => [200, metadata]);
+        arcgis.getFilterRequestParams({ url: '/arcgis-renderer-empty/FeatureServer', name: '0' }, {})
+            .then((params) => {
+                expect(params).toEqual({});
+                done();
+            }).catch(done);
+    });
+    it('getFilterRequestParams resolves a filter geometry into identifiers', (done) => {
+        mockAxios.onGet('/arcgis-renderer-ids/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-ids/FeatureServer/0/query')
+            .reply(() => [200, { objectIds: [4, 7] }]);
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-ids/FeatureServer', name: '0' },
+            {
+                spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }
+            }
+        ).then((params) => {
+            // the renderer spends the geometry of a request on the extent it loads
+            expect(params.geometry).toBe(undefined);
+            expect(params.objectIds).toBe('4,7');
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams draws nothing when a filter geometry matches nothing', (done) => {
+        mockAxios.onGet('/arcgis-renderer-none/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-none/FeatureServer/0/query')
+            .reply(() => [200, { objectIds: [] }]);
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-none/FeatureServer', name: '0' },
+            {
+                spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }
+            }
+        ).then((params) => {
+            expect(params.where).toBe('1=0');
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams draws nothing when the service answers no match with null identifiers', (done) => {
+        mockAxios.onGet('/arcgis-renderer-null/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-null/FeatureServer/0/query')
+            .reply(() => [200, { objectIdFieldName: 'OBJECTID', objectIds: null }]);
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-null/FeatureServer', name: '0' },
+            {
+                spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }
+            }
+        ).then((params) => {
+            expect(params.where).toBe('1=0');
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams unions null identifiers with the matches of another geometry', (done) => {
+        mockAxios.onGet('/arcgis-renderer-null-or/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-null-or/FeatureServer/0/query').reply((config) => {
+            const body = new URLSearchParams(config.data);
+            return [200, { objectIds: body.get('geometry').indexOf('5') === -1 ? null : [3] }];
+        });
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-null-or/FeatureServer', name: '0' },
+            {
+                spatialFieldOperator: 'OR',
+                spatialField: [
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[5, 5], [6, 5], [6, 6], [5, 5]]] } }
+                ]
+            }
+        ).then((params) => {
+            expect(params.objectIds).toBe('3');
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams rejects as unsupported a filter matching too many identifiers', (done) => {
+        const objectIds = Array.from({ length: arcgis.MAX_FILTER_IDS + 1 }, (v, i) => i + 1);
+        mockAxios.onGet('/arcgis-renderer-many/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-many/FeatureServer/0/query').reply(() => [200, { objectIds }]);
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-many/FeatureServer', name: '0' },
+            {
+                spatialField: { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }
+            }
+        ).then(() => done(new Error('the filter should be rejected')), (e) => {
+            expect(e.code).toBe(UNSUPPORTED);
+            done();
+        }).catch(done);
+    });
+    it('getFilterRequestParams intersects the identifiers of two filter geometries', (done) => {
+        const bodies = [];
+        mockAxios.onGet('/arcgis-renderer-and/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onPost('/arcgis-renderer-and/FeatureServer/0/query').reply((config) => {
+            const body = new URLSearchParams(config.data);
+            bodies.push(body);
+            return [200, { objectIds: body.get('geometry').indexOf('5') === -1 ? [1, 2] : [2, 3] }];
+        });
+        arcgis.getFilterRequestParams(
+            { url: '/arcgis-renderer-and/FeatureServer', name: '0' },
+            {
+                spatialFieldOperator: 'AND',
+                spatialField: [
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+                    { attribute: 'geom', operation: 'INTERSECTS', geometry: { type: 'Polygon', coordinates: [[[5, 5], [6, 5], [6, 6], [5, 5]]] } }
+                ]
+            }
+        ).then((params) => {
+            expect(bodies.length).toBe(2);
+            expect(params.objectIds).toBe('2');
+            done();
+        }).catch(done);
+    });
+    it('getFeatures fails with the error of the service', (done) => {
+        mockAxios.onGet('/arcgis-error/FeatureServer/0').reply(() => [200, metadata]);
+        mockAxios.onGet('/arcgis-error/FeatureServer/0/query')
+            .reply(() => [200, { error: { message: 'Invalid where clause' } }]);
+        arcgis.getFeatures({ url: '/arcgis-error/FeatureServer', name: '0' }, {}, {})
+            .subscribe(() => done(new Error('the query should fail')), (e) => {
+                expect(e.message).toBe('Invalid where clause');
+                done();
+            });
     });
 });

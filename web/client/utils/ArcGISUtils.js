@@ -175,3 +175,147 @@ export const esriToGeoJSONFeature = (feature = {}) => {
         geometry: esriToGeoJSONGeometry(feature.geometry)
     };
 };
+
+const ESRI_XSD_FIELD_TYPES = {
+    esriFieldTypeOID: 'xsd:int',
+    esriFieldTypeSmallInteger: 'xsd:int',
+    esriFieldTypeInteger: 'xsd:int',
+    esriFieldTypeBigInteger: 'xsd:long',
+    esriFieldTypeSingle: 'xsd:double',
+    esriFieldTypeDouble: 'xsd:double',
+    esriFieldTypeString: 'xsd:string',
+    esriFieldTypeGUID: 'xsd:string',
+    esriFieldTypeGlobalID: 'xsd:string',
+    esriFieldTypeXML: 'xsd:string',
+    esriFieldTypeDate: 'xsd:date-time',
+    esriFieldTypeDateOnly: 'xsd:date',
+    esriFieldTypeTimeOnly: 'xsd:time',
+    esriFieldTypeTimestampOffset: 'xsd:date-time'
+};
+
+/**
+ * Map an ESRI field type to the schema type used by the feature type descriptions
+ * @param {string} esriFieldType ESRI field type
+ * @return {string} the `xsd:` type, undefined when the field has no representation
+ */
+export const esriFieldTypeToXsd = (esriFieldType) => ESRI_XSD_FIELD_TYPES[esriFieldType];
+
+/**
+ * Build a feature type description from the metadata of a FeatureServer layer
+ * @param {object} [metadata={}] the layer metadata, with `fields` and `geometryType`
+ * @param {string} [typeName] name of the feature type
+ * @param {string} [geometryPropertyName='geometry'] name of the geometry property
+ * @return {object} the feature type description
+ */
+export const esriLayerToFeatureType = (metadata = {}, typeName, geometryPropertyName = 'geometry') => {
+    const geometryType = metadata.geometryType ? esriGeometryTypeToGeoJSON(metadata.geometryType) : undefined;
+    const properties = (metadata.fields || []).reduce((acc, field) => {
+        const type = esriFieldTypeToXsd(field?.type);
+        if (!field?.name || !type) {
+            return acc;
+        }
+        return [...acc, {
+            name: field.name,
+            nillable: field.nullable !== false,
+            type,
+            localType: type.replace('xsd:', '')
+        }];
+    }, []);
+    return {
+        featureTypes: [{
+            typeName,
+            properties: [
+                ...(geometryType ? [{
+                    name: geometryPropertyName,
+                    nillable: true,
+                    type: `xsd:${geometryType}`,
+                    localType: geometryType
+                }] : []),
+                ...properties
+            ]
+        }]
+    };
+};
+
+const FILTER_TYPES = {
+    'xsd:int': 'number',
+    'xsd:long': 'number',
+    'xsd:double': 'number',
+    'xsd:date': 'date',
+    'xsd:date-time': 'date',
+    'xsd:time': 'date'
+};
+
+/**
+ * Types the filter literals of a FeatureServer layer are rendered against
+ * @param {object[]} [fields=[]] ESRI fields metadata
+ * @return {object} `{attributeName: 'number'|'string'|'date'}`
+ */
+export const esriFieldsToFilterTypes = (fields = []) => (fields || []).reduce((acc, field) => {
+    const type = esriFieldTypeToXsd(field?.type);
+    if (!field?.name || !type) {
+        return acc;
+    }
+    return { ...acc, [field.name]: FILTER_TYPES[type] ?? 'string' };
+}, {});
+
+const GEOJSON_ESRI_GEOMETRY_TYPES = {
+    Point: 'esriGeometryPoint',
+    MultiPoint: 'esriGeometryMultipoint',
+    LineString: 'esriGeometryPolyline',
+    MultiLineString: 'esriGeometryPolyline',
+    Polygon: 'esriGeometryPolygon',
+    MultiPolygon: 'esriGeometryPolygon'
+};
+
+/**
+ * ESRI geometry type of a GeoJSON geometry
+ * @param {object} geometry GeoJSON geometry
+ * @return {string} the ESRI geometry type, undefined when it has no representation
+ */
+export const geoJSONToEsriGeometryType = (geometry) => GEOJSON_ESRI_GEOMETRY_TYPES[geometry?.type];
+
+// legacy web mercator codes a service does not know
+const WKID_ALIASES = {
+    900913: 3857,
+    102113: 3857
+};
+
+const wkid = (projection = '') => {
+    const [authority, code] = `${projection}`.split(':');
+    if (`${authority}`.toUpperCase() !== 'EPSG') {
+        return null;
+    }
+    const parsed = parseInt(code, 10);
+    return isNaN(parsed) ? null : WKID_ALIASES[parsed] ?? parsed;
+};
+
+/**
+ * Convert a GeoJSON geometry to the ESRI geometry a query request carries
+ * @param {object} geometry GeoJSON geometry, with an optional `projection`
+ * @return {object} the ESRI geometry, null when the type has no representation
+ */
+export const geoJSONToEsriGeometry = (geometry) => {
+    const { type, coordinates, projection } = geometry || {};
+    const spatialReference = wkid(projection) ? { spatialReference: { wkid: wkid(projection) } } : {};
+    if (type === 'Point') {
+        const [x, y] = coordinates || [];
+        return { x, y, ...spatialReference };
+    }
+    if (type === 'MultiPoint') {
+        return { points: coordinates, ...spatialReference };
+    }
+    if (type === 'LineString') {
+        return { paths: [coordinates], ...spatialReference };
+    }
+    if (type === 'MultiLineString') {
+        return { paths: coordinates, ...spatialReference };
+    }
+    if (type === 'Polygon') {
+        return { rings: coordinates, ...spatialReference };
+    }
+    if (type === 'MultiPolygon') {
+        return { rings: (coordinates || []).reduce((acc, polygon) => [...acc, ...polygon], []), ...spatialReference };
+    }
+    return null;
+};

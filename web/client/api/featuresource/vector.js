@@ -11,11 +11,7 @@ import { isNil, omit, uniq } from 'lodash';
 
 import { applyChanges } from '../../utils/FeatureGridUtils';
 import { filterFeatureCollection } from '../../utils/VectorFeaturesUtils';
-import {
-    describeFeatureTypeToAttributes,
-    describeFeatureTypeToSchema,
-    isGeometryPropertyType
-} from '../../utils/FeatureTypeUtils';
+import { describeFeatureTypeToInfo } from '../../utils/FeatureTypeUtils';
 
 export const GEOMETRY_PROPERTY_NAME = 'geometry';
 
@@ -77,24 +73,7 @@ export const featuresToFeatureType = (features = [], typeName) => {
  * @param {object[]} [fields=[]] the `fields` of the layer
  * @returns {object} the feature type info
  */
-export const toInfo = (data, fields = []) => {
-    const original = { featureTypes: [data.featureTypes[0]] };
-    return {
-        geometry: original.featureTypes[0].properties
-            .filter((property) => isGeometryPropertyType(property.type))
-            .map((property) => ({
-                label: property.name,
-                attribute: property.name,
-                type: 'geometry',
-                valueId: "id",
-                valueLabel: "name",
-                values: []
-            })),
-        original,
-        schema: describeFeatureTypeToSchema(original, fields),
-        attributes: describeFeatureTypeToAttributes(original, fields)
-    };
-};
+export const toInfo = (data, fields = []) => describeFeatureTypeToInfo(data, fields);
 
 /**
  * Describe a vector layer. The features of the layer are its metadata.

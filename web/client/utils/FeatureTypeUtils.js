@@ -260,3 +260,28 @@ export const describeFeatureTypeToSchema = (data, fields = []) => {
         srs: DEFAULT_SCHEMA_SRS
     };
 };
+
+/**
+ * Build the feature type info consumed by the attribute table
+ * @param {object} data JSON response of DescribeFeatureType
+ * @param {object[]} [fields=[]] optional `fields` array of the layer, to get the alias of the attributes
+ * @returns {object} the feature type info, with `geometry`, `original`, `schema` and `attributes`
+ */
+export const describeFeatureTypeToInfo = (data, fields = []) => {
+    const original = { featureTypes: [get(data, "featureTypes[0]")] };
+    return {
+        geometry: (get(original, "featureTypes[0].properties") || [])
+            .filter((property) => isGeometryPropertyType(property.type))
+            .map((property) => ({
+                label: property.name,
+                attribute: property.name,
+                type: 'geometry',
+                valueId: "id",
+                valueLabel: "name",
+                values: []
+            })),
+        original,
+        schema: describeFeatureTypeToSchema(original, fields),
+        attributes: describeFeatureTypeToAttributes(original, fields)
+    };
+};
