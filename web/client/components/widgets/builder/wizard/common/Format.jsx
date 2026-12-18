@@ -13,13 +13,15 @@ import Message from '../../../../I18N/Message';
 import HTML from '../../../../I18N/HTML';
 import DisposablePopover from '../../../../misc/popover/DisposablePopover';
 import DebouncedFormControl from '../../../../misc/DebouncedFormControl';
+import AttributeFormatHelp from './AttributeFormatHelp';
 
 const Format = ({
     data,
     onChange = () => {},
     prefix = "yAxisOpts",
     formGroupClassName = 'form-group-flex',
-    inputMaxWidth = 125
+    inputMaxWidth = 125,
+    hoverHelp
 }) => {
 
     return (
@@ -35,7 +37,9 @@ const Format = ({
             <FormGroup className={formGroupClassName}>
                 <ControlLabel>
                     <Message msgId="widgets.advanced.format" />{' '}
-                    <DisposablePopover placement="top" title={<Message msgId="widgets.advanced.examples"/>} text={<HTML msgId="widgets.advanced.formatExamples" />} />
+                    {hoverHelp
+                        ? <AttributeFormatHelp id="attribute-format-examples" title={<Message msgId="widgets.advanced.examples"/>} text={<HTML msgId="widgets.advanced.formatExamples" />} />
+                        : <DisposablePopover placement="top" title={<Message msgId="widgets.advanced.examples"/>} text={<HTML msgId="widgets.advanced.formatExamples" />} />}
                 </ControlLabel>
                 <InputGroup style={{ maxWidth: inputMaxWidth }}>
                     <DebouncedFormControl placeholder="e.g.: .2s" value={data?.[prefix]?.format} type="text" onChange={value => onChange(prefix + ".format", value)} />
@@ -52,7 +56,8 @@ const Format = ({
 Format.propTypes = {
     data: PropTypes.object,
     onChange: PropTypes.func,
-    prefix: PropTypes.string
+    prefix: PropTypes.string,
+    hoverHelp: PropTypes.bool
 };
 
 export default Format;

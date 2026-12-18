@@ -13,16 +13,18 @@ import FormulaInput from './FormulaInput';
 
 const Formula = ({
     data,
-    onChange = () => {}
+    onChange = () => {},
+    hoverHelp
 }) => {
     return (
-        <FormulaInput className="form-group-flex" value={data.formula} type="text" onChange={e => onChange("formula", e.target.value)} />
+        <FormulaInput className="form-group-flex" hoverHelp={hoverHelp} value={data.formula} type="text" onChange={e => onChange("formula", e.target.value)} />
     );
 };
 
 Formula.propTypes = {
     data: PropTypes.object,
-    onChange: PropTypes.func
+    onChange: PropTypes.func,
+    hoverHelp: PropTypes.bool
 };
 
 export default Formula;
