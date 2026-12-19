@@ -83,13 +83,14 @@ module.exports = ({ prod = true, name, exposes, sharedLibrariesEager = true, ali
                 }]
             }, {
                 test: /\.(png|jpg|gif|svg)$/,
-                use: [{
-                    loader: 'url-loader',
-                    options: {
-                        name: "assets/img/[path][name][hash].[ext]",
-                        limit: 8192
-                    }
-                }] // inline base64 URLs for <=8k images, direct URLs for the rest
+                // inline base64 URLs for <=8k images, direct URLs for the rest
+                type: 'asset',
+                parser: {
+                    dataUrlCondition: { maxSize: 8192 }
+                },
+                generator: {
+                    filename: 'assets/img/[path][name][contenthash][ext]'
+                }
             }
         ]
     },

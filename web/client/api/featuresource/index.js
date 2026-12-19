@@ -8,6 +8,7 @@
 
 import * as wfs from './wfs';
 import * as vector from './vector';
+import * as arcgis from './arcgis';
 import { isAnnotationLayer } from '../../utils/AnnotationsLayerUtils';
 
 /**
@@ -26,7 +27,8 @@ import { isAnnotationLayer } from '../../utils/AnnotationsLayerUtils';
 const sources = {
     wfs,
     wms: wfs,
-    vector
+    vector,
+    'arcgis-feature': arcgis
 };
 
 /**
