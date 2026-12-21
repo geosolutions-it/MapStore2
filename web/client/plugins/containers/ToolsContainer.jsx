@@ -21,6 +21,7 @@ import OverlayTrigger from '../../components/misc/OverlayTrigger';
 import Button from '../../components/misc/Button';
 import { MapLibraries } from '../../utils/MapTypeUtils';
 import { mapTypeSelector } from "../../selectors/maptype";
+import { getMessageById } from '../../utils/LocaleUtils';
 
 const HelpBadge = connect((state) => ({
     isVisible: state.controls && state.controls.help && state.controls.help.enabled
@@ -143,7 +144,7 @@ class ToolsContainer extends React.Component {
         const toolChildren = tool.childTools || [];
 
         return this.addTooltip(
-            <Tool {...toolCfg} pluginCfg={tool.cfg} tooltip={tooltip} style={tool.style} btnSize={this.props.toolSize} bsStyle={this.props.toolStyle} help={help} key={tool.name || "tool" + i} mapType={this.props.mapType}
+            <Tool {...toolCfg} aria-label={toolCfg['aria-label'] || (tool.tooltip ? getMessageById(this.context.messages, tool.tooltip) : undefined)} pluginCfg={tool.cfg} tooltip={tooltip} style={tool.style} btnSize={this.props.toolSize} bsStyle={this.props.toolStyle} help={help} key={tool.name || "tool" + i} mapType={this.props.mapType}
                 {...tool.cfg} items={tool.items || []} component={this.props.toolComponent}>
                 {tool.cfg && tool.cfg.glyph ? <Glyphicon glyph={tool.cfg.glyph}/> : tool.icon}{help} {tool.text}
                 {toolChildren.length > 0 && <ToolsContainer

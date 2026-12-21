@@ -20,6 +20,10 @@ import Expander from '../Expander';
 import ZoomIn from '../ZoomIn';
 import ZoomOut from '../ZoomOut';
 import FullScreen from '../FullScreen';
+import ZoomAll from '../ZoomAll';
+import Localized from '../../components/I18N/Localized';
+import english from '../../translations/data.en-US.json';
+import french from '../../translations/data.fr-FR.json';
 
 const ZOOM_IN_ITEM = {
     ...ZoomIn.ZoomInPlugin.Toolbar,
@@ -91,6 +95,36 @@ describe('Toolbar Plugin', () => {
         expect(document.querySelector('#fullscreen-btn')).toExist();
         expander = document.querySelector('#mapstore-toolbar button.btn-success .glyphicon-option-horizontal'); // btn-success means active
         expect(expander).toExist();
+    });
+
+    it('localizes permanent names for generated tools and injected plugin buttons at the container level', () => {
+        const { Plugin } = getPluginForTest(ToolbarPlugin, { controls: { toolbar: { expanded: true } }});
+        const items = [
+            {...ZOOM_IN_ITEM, tooltip: 'search.addressSearch'},
+            ZOOM_OUT_ITEM,
+            FULL_SCREEN_ITEM,
+            {...ZoomAll.ZoomAllPlugin.Toolbar, plugin: ZoomAll.ZoomAllPlugin},
+            {name: 'generated-tool', tooltip: 'search.coordinatesSearch', icon: <span/>, cfg: {id: 'generated-tool'}}
+        ];
+        [english, french].forEach(({locale, messages}) => {
+            ReactDOM.render(<Localized locale={locale} messages={messages}>
+                <Plugin items={items}/>
+            </Localized>, document.getElementById('container'));
+            expect(document.getElementById('zoomin-btn').getAttribute('aria-label')).toBe(messages.search.addressSearch);
+            expect(document.getElementById('zoomout-btn').getAttribute('aria-label')).toBe(messages.zoombuttons.zoomOutTooltip);
+            expect(document.getElementById('fullscreen-btn').getAttribute('aria-label')).toBe(messages.fullscreen.tooltipActivate);
+            expect(document.getElementById('mapstore-zoomtomaxextent').getAttribute('aria-label')).toBe(messages.zoombuttons.zoomAllTooltip);
+            expect(document.getElementById('generated-tool').getAttribute('aria-label')).toBe(messages.search.coordinatesSearch);
+            expect(document.querySelector('[role="tooltip"]')).toBe(null);
+        });
+    });
+
+    it('preserves accessible names explicitly configured on generated toolbar buttons', () => {
+        const { Plugin } = getPluginForTest(ToolbarPlugin, {});
+        ReactDOM.render(<Plugin btnConfig={{'aria-label': 'Custom tool'}} items={[{
+            name: 'custom-tool', tooltip: 'search.addressSearch', cfg: {id: 'custom-tool'}
+        }]}/>, document.getElementById('container'));
+        expect(document.getElementById('custom-tool').getAttribute('aria-label')).toBe('Custom tool');
     });
 
 });

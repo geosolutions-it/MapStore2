@@ -40,8 +40,10 @@ import {
     selectedLayerFieldsSelector,
     editingAllowedGroupsSelector,
     isEditingAllowedSelector,
-    hasNoGeometry
+    hasNoGeometry,
+    featureSourceCapabilitiesSelector
 } from '../featuregrid';
+import { VIEWPORT_FILTER_ID } from '../../utils/FeatureGridUtils';
 
 const idFt1 = "idFt1";
 const idFt2 = "idFt2";
@@ -460,18 +462,35 @@ describe('Test featuregrid selectors', () => {
     });
 
     it('test hasSupportedGeometry', () => {
+        const featureType = initialState.query.featureTypes['editing:polygons.test'];
+        const original = featureType.original;
+        const withGeometryType = (localType) => ({
+            ...initialState,
+            query: {
+                ...initialState.query,
+                featureTypes: {
+                    ...initialState.query.featureTypes,
+                    'editing:polygons.test': {
+                        ...featureType,
+                        original: {
+                            ...original,
+                            featureTypes: [{
+                                ...original.featureTypes[0],
+                                properties: original.featureTypes[0].properties.map(
+                                    (property, index) => index === 1
+                                        ? {...property, type: `gml:${localType}`, localType}
+                                        : property
+                                )
+                            }]
+                        }
+                    }
+                }
+            }
+        });
         expect(hasSupportedGeometry(initialState)).toBe(true);
-        let initialStateWithGmlGeometry = Object.assign({}, initialState);
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].type = 'gml:Geometry';
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].localType = 'Geometry';
-        expect(hasSupportedGeometry(initialStateWithGmlGeometry)).toBe(false);
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].type = 'gml:GeometryCollection';
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].localType = 'GeometryCollection';
-        expect(hasSupportedGeometry(initialStateWithGmlGeometry)).toBe(false);
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].type = 'gml:Polygon';
-        initialStateWithGmlGeometry.query.featureTypes['editing:polygons.test'].original.featureTypes[0].properties[1].localType = 'Polygon';
-        expect(hasSupportedGeometry(initialStateWithGmlGeometry)).toBe(true);
-
+        expect(hasSupportedGeometry(withGeometryType('Geometry'))).toBe(false);
+        expect(hasSupportedGeometry(withGeometryType('GeometryCollection'))).toBe(false);
+        expect(hasSupportedGeometry(withGeometryType('Polygon'))).toBe(true);
     });
 
     it('showTimeSync', () => {
@@ -587,10 +606,60 @@ describe('Test featuregrid selectors', () => {
             }
         };
         const filter = viewportFilter(state);
-        expect(filter.spatialField.length).toBe(1);
-        expect(filter.spatialField[0].geometry.projection).toBe('EPSG:3857');
-        expect(filter.spatialField[0].method).toBe('Rectangle');
-        expect(filter.spatialField[0].operation).toBe('INTERSECTS');
+        expect(filter.spatialField).toNotExist();
+        expect(filter.filters.length).toBe(1);
+        expect(filter.filters[0].id).toBe(VIEWPORT_FILTER_ID);
+        expect(filter.filters[0].format).toBe('mapstore-query-panel');
+        expect(filter.filters[0].spatialField.geometry.projection).toBe('EPSG:3857');
+        expect(filter.filters[0].spatialField.method).toBe('Rectangle');
+        expect(filter.filters[0].spatialField.operation).toBe('INTERSECTS');
+    });
+    it('viewportFilter keeps the other filters and replaces the previous viewport', () => {
+        const columnFilter = { format: 'cql', body: "NAME = 'a'", attribute: 'NAME' };
+        const state = {
+            featuregrid: {
+                viewportFilter: true
+            },
+            map: {
+                present: {
+                    projection: 'EPSG:3857',
+                    bbox: {
+                        bounds: [0, 0, 1, 1]
+                    }
+                }
+            },
+            query: {
+                filterObj: {
+                    filters: [columnFilter, { id: VIEWPORT_FILTER_ID, format: 'mapstore-query-panel', spatialField: {} }]
+                }
+            }
+        };
+        const filter = viewportFilter(state);
+        expect(filter.filters.length).toBe(2);
+        expect(filter.filters[0]).toBe(columnFilter);
+        expect(filter.filters[1].spatialField.method).toBe('Rectangle');
+    });
+    it('viewportFilter removes the previous viewport once switched off', () => {
+        const columnFilter = { format: 'cql', body: "NAME = 'a'", attribute: 'NAME' };
+        const state = {
+            featuregrid: {
+                viewportFilter: false
+            },
+            map: {
+                present: {
+                    projection: 'EPSG:3857',
+                    bbox: {
+                        bounds: [0, 0, 1, 1]
+                    }
+                }
+            },
+            query: {
+                filterObj: {
+                    filters: [columnFilter, { id: VIEWPORT_FILTER_ID, format: 'mapstore-query-panel', spatialField: {} }]
+                }
+            }
+        };
+        expect(viewportFilter(state)).toEqual({ filters: [columnFilter] });
     });
     it('viewportFilter - no bbox', () => {
         const state = {
@@ -801,6 +870,25 @@ describe('Test featuregrid selectors', () => {
                     }
                 }
             })).toBeTruthy();
+        });
+    });
+    describe('featureSourceCapabilitiesSelector', () => {
+        it('returns the capabilities of the selected layer', () => {
+            const state = {
+                featuregrid: {selectedLayer: 'layer1'},
+                layers: {flat: [{id: 'layer1', type: 'vector'}]}
+            };
+            const capabilities = featureSourceCapabilitiesSelector(state);
+            expect(capabilities.browse).toBe(true);
+            expect(capabilities.editing).toBe(true);
+            expect(capabilities.spatialFilter).toBe(false);
+        });
+        it('keeps the same reference while the layer does not change', () => {
+            const state = {
+                featuregrid: {selectedLayer: 'layer1'},
+                layers: {flat: [{id: 'layer1', type: 'vector'}]}
+            };
+            expect(featureSourceCapabilitiesSelector(state)).toBe(featureSourceCapabilitiesSelector(state));
         });
     });
     describe('hasNoGeometry', () => {

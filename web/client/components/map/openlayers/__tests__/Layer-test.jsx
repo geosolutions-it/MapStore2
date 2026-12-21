@@ -498,6 +498,52 @@ describe('Openlayers layer', () => {
         expect(layer).toBeTruthy();
     });
 
+    it('tiled wms layer with long url: successful POST loads the tiles', (done) => {
+        let posts = 0;
+        let finished = false;
+        const finish = (err) => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            done(err);
+        };
+        // a real PNG blob, so that the <img> can decode the POST response
+        const canvas = document.createElement('canvas');
+        canvas.width = 4;
+        canvas.height = 4;
+        canvas.getContext('2d').fillRect(0, 0, 4, 4);
+        canvas.toBlob((pngBlob) => {
+            mockAxios.onPost().reply(() => {
+                posts++;
+                return [200, pngBlob, { "content-type": "image/png" }];
+            });
+            const layer = ReactDOM.render(<OpenlayersLayer type="wms"
+                options={{
+                    type: 'wms',
+                    visibility: true,
+                    maxLengthUrl: 10,
+                    // own url: failTiles in WMSLayer is a module registry shared between tests
+                    url: 'http://post-tiled-ok/geoserver/wms',
+                    name: 'workspace:layer'
+                }}
+                map={map} />, document.getElementById("container"));
+            const source = layer.layer.getSource();
+            source.on('tileloaderror', () => finish(new Error('unexpected tileloaderror')));
+            source.on('tileloadend', (e) => {
+                try {
+                    expect(posts > 0).toBe(true);
+                    expect(e.tile.getState()).toBe(TileState.LOADED);
+                    expect(e.tile.getImage().width > 0).toBe(true);
+                } catch (err) {
+                    finish(err);
+                    return;
+                }
+                finish();
+            });
+        }, 'image/png');
+    });
+
     it('test wms vector formats', () => {
         const options = {
             "type": 'wms',
@@ -2056,7 +2102,7 @@ describe('Openlayers layer', () => {
 
         expect(layer).toBeTruthy();
         const source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2068,9 +2114,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { cql_filter: "EXCLUDE" } })} map={map} />, document.getElementById("container"));
         expect(source.getParams().cql_filter).toBe("EXCLUDE");
-
-        // this prevents old cache to be rendered while loading
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
     });
     it('wms layer is recreated when cropToProjectionExtent changes', () => {
         const options = {
@@ -2149,7 +2193,7 @@ describe('Openlayers layer', () => {
                 options={options} map={map} />, document.getElementById("container"));
         expect(layer).toBeTruthy();
         let source = layer.layer.getSource();
-        const spy = expect.spyOn(source.tileCache, "pruneExceptNewestZ");
+        const oldKey = source.getKey();
         // count layers
         expect(map.getLayers().getLength()).toBe(1);
 
@@ -2161,7 +2205,7 @@ describe('Openlayers layer', () => {
             <OpenlayersLayer type="wms" observables={["cql_filter"]}
                 options={Object.assign({}, options, { params: { time: "2019-01-01T00:00:00Z", ...options.params } })} map={map} />, document.getElementById("container"));
 
-        expect(spy).toHaveBeenCalled();
+        expect(source.getKey()).toNotBe(oldKey);
         expect(source.getParams().time).toBe("2019-01-01T00:00:00Z");
     });
     it('wms empty params not removed on update', () => {
@@ -3536,9 +3580,7 @@ describe('Openlayers layer', () => {
                     expect(data).toContain('<wfs:Query typeName="osm:vector_tile"');
                     expect(data).toContain(
                         '<ogc:Filter>'
-                        + '<ogc:And>'
                             + '<ogc:PropertyIsEqualTo><ogc:PropertyName>a</ogc:PropertyName><ogc:Literal>1</ogc:Literal></ogc:PropertyIsEqualTo>'
-                        + '</ogc:And>'
                     + '</ogc:Filter>');
 
                     return [200, SAMPLE_FEATURE_COLLECTION];
@@ -4075,6 +4117,71 @@ describe('Openlayers layer', () => {
             })
             .catch(done);
     });
+    it('applies the attribute table filter to an arcgis feature layer', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const options = {
+            id: 'arcgis-feature-filter',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'alpha', type: 'string', groupId: 1 }]
+            }
+        };
+        ReactDOM.render(
+            <OpenlayersLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(mockAxios.history.get.some(({ url, params }) =>
+            url.includes('/0/query') && `${params?.where}`.indexOf('UPPER(NAME) LIKE UPPER') !== -1
+        )).toBe(true))
+            .then(() => done())
+            .catch(done);
+    });
+    it('reloads an arcgis feature layer when the synced filter changes', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const filterOn = (value) => ({
+            groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+            filterFields: [{ attribute: 'NAME', operator: 'ilike', value, type: 'string', groupId: 1 }]
+        });
+        const options = {
+            id: 'arcgis-feature-filter-change',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter-change/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: filterOn('alpha')
+        };
+        const queriedWith = (value) => mockAxios.history.get
+            .some(({ url, params }) => url.includes('/0/query') && `${params?.where}`.indexOf(value) !== -1);
+        ReactDOM.render(
+            <OpenlayersLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(queriedWith('alpha')).toBe(true))
+            .then(() => {
+                ReactDOM.render(
+                    <OpenlayersLayer type={options.type}
+                        options={{ ...options, filterObj: filterOn('beta') }} map={map}/>, document.getElementById("container"));
+                return waitFor(() => expect(queriedWith('beta')).toBe(true));
+            })
+            .then(() => done())
+            .catch(done);
+    });
     it('should call onLayerLoading and onLayerLoad on featuresloadstart/end events', () => {
         const options = {
             type: 'osm',
@@ -4298,18 +4405,31 @@ describe('Openlayers layer', () => {
                 options={options}
                 map={fgbMap}/>, document.getElementById("container"));
             const source = layer.layer.getSource();
-            const onLoadEnd = () => {
+            let finished = false;
+            let onLoadEnd;
+            let onLoadError;
+            const finish = (err) => {
+                if (finished) {
+                    return;
+                }
+                finished = true;
                 source.un('featuresloadend', onLoadEnd);
+                source.un('featuresloaderror', onLoadError);
+                done(err);
+            };
+            onLoadError = () => finish(new Error('featuresloaderror emitted: FGB loader must report success'));
+            onLoadEnd = () => {
                 setTimeout(() => {
                     try {
                         expect(source.getFeatures().length).toBe(1);
                     } catch (err) {
-                        done(err);
+                        finish(err);
                         return;
                     }
-                    done();
+                    finish();
                 }, 250);
             };
+            source.on('featuresloaderror', onLoadError);
             source.on('featuresloadend', onLoadEnd);
         }).timeout(15000);
 

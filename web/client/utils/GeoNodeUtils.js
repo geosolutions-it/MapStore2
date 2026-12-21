@@ -77,7 +77,7 @@ const DEFAULT_REST_API_PRESETS = {
         "include": [
             "advertised", "detail_url", "owner", "perms", "pk", "raw_abstract",
             "resource_type", "subtype", "title", "data", "executions", "thumbnail_url",
-            "alternate", "links", "featureinfo_custom_template", "has_time",
+            "alternate", "links", "featureinfo_custom_template",
             "default_style", "ptype", "extent", "is_approved", "is_published"
         ]
     },
@@ -120,7 +120,7 @@ const DEFAULT_REST_API_PRESETS = {
     [DEFAULT_PRESET_KEYS.DATASET]: {
         "include": [
             "featureinfo_custom_template", "dataset_ows_url", "default_style", "ptype",
-            "store", "has_time", "attribute_set", "data"
+            "store", "attribute_set", "data"
         ]
     }
 };
@@ -244,19 +244,16 @@ const datasetAttributeSetToFields = ({ attribute_set: attributeSet = [] }) => {
         });
 };
 
-export const getDimensions = ({links, has_time: hasTime} = {}) => {
+export const getDimensions = ({links} = {}) => {
     const { url: wmsUrl } = links?.find(({ link_type: linkType }) => linkType === 'OGC:WMS') || {};
     const { url: wmtsUrl } = links?.find(({ link_type: linkType }) => linkType === 'OGC:WMTS') || {};
-    const dimensions = [
-        ...(hasTime ? [{
-            name: 'time',
-            source: {
-                type: 'multidim-extension',
-                url: wmtsUrl || (wmsUrl || '').split('/geoserver/')[0] + '/geoserver/gwc/service/wmts'
-            }
-        }] : [])
-    ];
-    return dimensions;
+    return [{
+        name: 'time',
+        source: {
+            type: 'multidim-extension',
+            url: wmtsUrl || (wmsUrl || '').split('/geoserver/')[0] + '/geoserver/gwc/service/wmts'
+        }
+    }];
 };
 
 function getExtentFromResource({ extent }) {
@@ -478,8 +475,6 @@ export const resourceToLayerConfig = (resource, options) => {
         const { url: wfsUrl } = links.find(({ link_type: linkType }) => linkType === 'OGC:WFS') || {};
         const { url: wmsUrl } = links.find(({ link_type: linkType }) => linkType === 'OGC:WMS') || {};
 
-        const dimensions = getDimensions(resource);
-
         const params = wmsUrl && url.parse(wmsUrl, true).query;
         const {
             defaultLayerFormat = 'image/png',
@@ -512,7 +507,6 @@ export const resourceToLayerConfig = (resource, options) => {
             tileSize: defaultTileSize,
             visibility: true,
             ...(params && { params }),
-            ...(dimensions.length > 0 && ({ dimensions })),
             ...(fields && { fields }),
             ...(sourcetype === SOURCE_TYPES.REMOTE && !wmsUrl.includes('/geoserver/') && {
                 serverType: ServerTypes.NO_VENDOR
