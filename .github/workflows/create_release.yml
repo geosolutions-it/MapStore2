@@ -66,10 +66,6 @@ jobs:
       - name: Build
         id: "build"
         run: "./build.sh ${{ github.event.inputs.version }} printingbundle"
-        env:
-          # JDK 17 can throw a spurious "Java heap space" while the WAR is zipped, when an allocation
-          # gives up waiting for the GC locker: it retries more times before failing
-          MAVEN_OPTS: -XX:+UnlockDiagnosticVMOptions -XX:GCLockerRetryAllocationCount=100
       - name: "Upload war"
         uses: actions/upload-artifact@v4
         with:
