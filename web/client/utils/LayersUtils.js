@@ -29,6 +29,7 @@ import {
 import { getLocale } from './LocaleUtils';
 import { has, includes, indexOf } from 'lodash';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from './FeatureInfoAttributeUtils';
+import { GOOGLE_MAP_TILES_SESSION_OPTIONS } from './GoogleMapTilesUtils';
 
 let LayersUtils;
 
@@ -718,6 +719,8 @@ export const geoJSONToLayer = (geoJSON, id) => {
         })
     };
 };
+const pickDefined = (obj, keys) => keys.reduce((acc, key) => isNil(obj[key]) ? acc : { ...acc, [key]: obj[key] }, {});
+
 export const saveLayer = (layer) => {
     return Object.assign({
         id: layer.id,
@@ -798,7 +801,8 @@ export const saveLayer = (layer) => {
     layer.maxRecordCount ? { maxRecordCount: layer.maxRecordCount } : {},
     !isNil(layer.maxFeaturesInView) ? { maxFeaturesInView: layer.maxFeaturesInView } : {},
     !isNil(layer.cropToProjectionExtent) ? { cropToProjectionExtent: layer.cropToProjectionExtent } : {},
-    !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {});
+    !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {},
+    layer.type === 'googletile' ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {});
 };
 
 /**

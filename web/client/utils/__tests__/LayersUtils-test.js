@@ -1882,6 +1882,53 @@ describe('LayersUtils', () => {
                 l => {
                     expect(l.cropToProjectionExtent).toBe(undefined);
                 }
+            ],
+            // save the documented session options of googletile
+            [
+                {
+                    type: "googletile",
+                    name: "SATELLITE",
+                    mapType: "satellite",
+                    language: "it-IT",
+                    region: "IT",
+                    imageFormat: "png",
+                    highDpi: true
+                },
+                l => {
+                    expect(l.name).toBe("SATELLITE");
+                    expect(l.mapType).toBe("satellite");
+                    expect(l.language).toBe("it-IT");
+                    expect(l.region).toBe("IT");
+                    expect(l.imageFormat).toBe("png");
+                    // not documented options are not saved
+                    expect(l.highDpi).toBe(undefined);
+                }
+            ],
+            // googletile options not defined are not saved
+            [
+                {
+                    type: "googletile",
+                    name: "ROADMAP"
+                },
+                l => {
+                    expect(Object.keys(l)).toExclude('mapType');
+                    expect(Object.keys(l)).toExclude('language');
+                    expect(Object.keys(l)).toExclude('region');
+                    expect(Object.keys(l)).toExclude('imageFormat');
+                }
+            ],
+            // session options of googletile are saved only for googletile layers
+            [
+                {
+                    type: "wms",
+                    name: "test",
+                    language: "it-IT",
+                    region: "IT"
+                },
+                l => {
+                    expect(l.language).toBe(undefined);
+                    expect(l.region).toBe(undefined);
+                }
             ]
         ];
         layers.map(([layer, test]) => test(LayersUtils.saveLayer(layer)) );

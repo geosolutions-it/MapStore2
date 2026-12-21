@@ -36,7 +36,11 @@ export const GOOGLE_MAP_TILES_PRESETS = {
     TERRAIN: { mapType: 'terrain', layerTypes: ['layerRoadmap'] }
 };
 
-const SESSION_OPTIONS = ['mapType', 'language', 'region', 'layerTypes', 'overlay', 'styles', 'scale', 'highDpi', 'imageFormat', 'apiOptions'];
+/**
+ * Session options that can be set in the `googletile` layer, the ones documented in maps-configuration.md.
+ * They override the `name` preset and are saved with the map (`saveLayer` in LayersUtils, `name` is saved for all the layer types)
+ */
+export const GOOGLE_MAP_TILES_SESSION_OPTIONS = ['mapType', 'language', 'region', 'imageFormat'];
 
 /**
  * Returns the API key set by the request configuration rule that matches the Google Map Tiles API,
@@ -72,7 +76,7 @@ export const getGoogleMapTilesAPIKey = () => {
  */
 export const getSessionOptions = (options = {}) => {
     const preset = GOOGLE_MAP_TILES_PRESETS[(options.name || '').toUpperCase()] || GOOGLE_MAP_TILES_PRESETS.ROADMAP;
-    const explicit = SESSION_OPTIONS.reduce((acc, key) => isNil(options[key]) ? acc : { ...acc, [key]: options[key] }, {});
+    const explicit = GOOGLE_MAP_TILES_SESSION_OPTIONS.reduce((acc, key) => isNil(options[key]) ? acc : { ...acc, [key]: options[key] }, {});
     return omitBy({
         language: DEFAULT_LANGUAGE,
         region: DEFAULT_REGION,

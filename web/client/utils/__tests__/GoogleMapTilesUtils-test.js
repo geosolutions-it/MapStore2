@@ -118,12 +118,16 @@ describe('GoogleMapTilesUtils', () => {
             expect(getSessionOptions({ name: 'hybrid' }).layerTypes).toEqual(['layerRoadmap']);
         });
         it('explicit options override the preset', () => {
-            expect(getSessionOptions({ name: 'HYBRID', mapType: 'roadmap', layerTypes: ['layerTraffic'], language: 'it-IT', region: 'IT' }))
-                .toEqual({ mapType: 'roadmap', layerTypes: ['layerTraffic'], language: 'it-IT', region: 'IT' });
+            expect(getSessionOptions({ name: 'HYBRID', mapType: 'roadmap', language: 'it-IT', region: 'IT', imageFormat: 'png' }))
+                .toEqual({ mapType: 'roadmap', layerTypes: ['layerRoadmap'], language: 'it-IT', region: 'IT', imageFormat: 'png' });
         });
         it('keeps only the defined session options', () => {
-            const sessionOptions = getSessionOptions({ name: 'ROADMAP', title: 'Google', group: 'background', highDpi: true, scale: undefined });
-            expect(sessionOptions).toEqual({ mapType: 'roadmap', language: 'en-US', region: 'US', highDpi: true });
+            const sessionOptions = getSessionOptions({ name: 'ROADMAP', title: 'Google', group: 'background', imageFormat: 'png', region: undefined });
+            expect(sessionOptions).toEqual({ mapType: 'roadmap', language: 'en-US', region: 'US', imageFormat: 'png' });
+        });
+        it('ignores the options not supported (not documented)', () => {
+            const sessionOptions = getSessionOptions({ name: 'ROADMAP', layerTypes: ['layerTraffic'], overlay: true, highDpi: true, scale: 'scaleFactor2x', apiOptions: ['MCYJ5E'] });
+            expect(sessionOptions).toEqual({ mapType: 'roadmap', language: 'en-US', region: 'US' });
         });
     });
 
