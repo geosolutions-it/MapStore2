@@ -13,6 +13,7 @@ import React from 'react';
 import ToggleButton from './ToggleButton';
 import { Tooltip } from 'react-bootstrap';
 import Message from '../I18N/Message';
+import { getMessageById } from '../../utils/LocaleUtils';
 
 /**
  * Toggle button for fullscreen. Wraps {@link #components.buttons.ToggleButton} with some defaults
@@ -37,7 +38,12 @@ import Message from '../I18N/Message';
  *
  */
 class FullScreenButton extends React.Component {
+    static contextTypes = {
+        messages: PropTypes.object
+    };
+
     static propTypes = {
+        'aria-label': PropTypes.string,
         id: PropTypes.string,
         btnConfig: PropTypes.object,
         options: PropTypes.object,
@@ -86,7 +92,16 @@ class FullScreenButton extends React.Component {
     };
 
     render() {
-        return (<ToggleButton {...this.getButtonProperties()} pressed={this.props.active} tooltip={<Tooltip id="full-screen-button-tip"><Message msgId={this.props.active ? this.props.activeTooltip : this.props.notActiveTooltip}/></Tooltip>} />);
+        const tooltip = this.props.active ? this.props.activeTooltip : this.props.notActiveTooltip;
+        return (<ToggleButton
+            {...this.getButtonProperties()}
+            btnConfig={{
+                'aria-label': this.props['aria-label'] || getMessageById(this.context.messages, tooltip),
+                ...this.props.btnConfig
+            }}
+            pressed={this.props.active}
+            tooltip={<Tooltip id={`${this.props.id}-tooltip`}><Message msgId={tooltip}/></Tooltip>}
+        />);
     }
 }
 

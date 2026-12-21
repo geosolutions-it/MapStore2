@@ -25,16 +25,15 @@ import { setControlProperty, TOGGLE_CONTROL } from '../actions/controls';
 import { ADD_LAYER } from '../actions/layers';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import { featureTypeSelected } from '../actions/wfsquery';
+import { getLayerFeatureType } from '../api/featuresource';
 import { getWidgetLayer, getEditingWidgetFilter, getWidgetFilterKey, getEditingWidget } from '../selectors/widgets';
 import { wfsFilter } from '../selectors/query';
 import { widgetBuilderAvailable } from '../selectors/controls';
 import { generateNewTrace } from '../utils/WidgetsUtils';
-import { getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
-const getFTSelectedArgs = (state) => {
-    let layer = getWidgetLayer(state);
-    let url = getSearchUrl(layer);
-    let typeName = getWFSLayerName(layer);
-    return [url, typeName, layer.fields];
+
+const widgetFeatureTypeSelected = (layer) => {
+    const { url, typeName, fields } = getLayerFeatureType(layer);
+    return featureTypeSelected(url, typeName, fields, "widgets", layer);
 };
 
 export const openWidgetEditor = (action$, {getState = () => {}} = {}) => action$.ofType(NEW, EDIT, NEW_CHART)
@@ -95,7 +94,7 @@ export const handleWidgetsFilterPanel = (action$, {getState = () => {}} = {}) =>
         .switchMap(() =>
             // open and setup query form
             Rx.Observable.of(
-                featureTypeSelected(...getFTSelectedArgs(getState()).concat(["widgets"])),
+                widgetFeatureTypeSelected(getWidgetLayer(getState())),
                 loadFilter(getEditingWidgetFilter(getState())),
                 setControlProperty("widgetBuilder", "enabled", false),
                 setControlProperty('queryPanel', "enabled", true)

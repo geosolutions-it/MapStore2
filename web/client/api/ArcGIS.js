@@ -10,6 +10,7 @@ import axios from '../libs/ajax';
 import Proj4js from 'proj4';
 import { reprojectBbox } from '../utils/CoordinatesUtils';
 import trimEnd from 'lodash/trimEnd';
+import isNil from 'lodash/isNil';
 import {
     isFeatureServerUrl,
     esriGeometryTypeToGeoJSON,
@@ -246,6 +247,10 @@ let _pendingSchemaFetch = {};
  * - {array} fields - raw ESRI fields metadata
  * - {object} properties - sampled `{name: 0|''}` primitives
  * - {string} geometryType - GeoJSON geometry type
+ * - {string} esriGeometryType - raw ESRI geometry type
+ * - {string} objectIdField - name of the identifier field
+ * - {number} maxRecordCount - page size the service advertises
+ * - {boolean} supportsPagination - whether `resultOffset` is honoured
  */
 export const getFeatureLayerSchema = (url, name, opts = {}) => {
     const layerUrl = buildFeatureLayerUrl(url, name);
@@ -276,7 +281,11 @@ export const getFeatureLayerSchema = (url, name, opts = {}) => {
             properties,
             geometryType: data?.geometryType
                 ? esriGeometryTypeToGeoJSON(data.geometryType)
-                : undefined
+                : undefined,
+            esriGeometryType: data?.geometryType,
+            objectIdField: data?.objectIdField,
+            maxRecordCount: data?.maxRecordCount,
+            supportsPagination: !!data?.advancedQueryCapabilities?.supportsPagination
         };
         _schemaCache[layerUrl] = result;
         delete _pendingSchemaFetch[layerUrl];
@@ -321,15 +330,24 @@ export const fetchFeatureLayerCollection = (url, name, opts = {}) => {
     const allFeatures = [];
     const seenIds = new Set();
     const fetchPage = (offset) => {
-        return axios.get(queryUrl, {
-            params: {
-                ...baseParams,
-                resultOffset: offset,
-                resultRecordCount: recordCount
-            },
-            _msAuthSourceId: opts.authSourceId
-        }).then((response) => {
+        const params = {
+            ...baseParams,
+            resultOffset: offset,
+            resultRecordCount: recordCount
+        };
+        // an identifier list outgrows a query string
+        const request = params.objectIds
+            ? axios.post(queryUrl, new URLSearchParams(params).toString(), {
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                _msAuthSourceId: opts.authSourceId
+            })
+            : axios.get(queryUrl, { params, _msAuthSourceId: opts.authSourceId });
+        return request.then((response) => {
             const data = response?.data;
+            // the service reports errors as a 200 response with an error body
+            if (data?.error) {
+                throw new Error(data.error.message || 'ArcGIS query failed');
+            }
             const pageFeatures = data?.features || [];
             const newFeatures = pageFeatures.filter((f) => {
                 const id = f.id ?? f.properties?.OBJECTID;
@@ -350,7 +368,13 @@ export const fetchFeatureLayerCollection = (url, name, opts = {}) => {
                 ? allFeatures.slice(0, opts.maxFeatures)
                 : allFeatures;
             return { type: 'FeatureCollection', features };
-        }).catch(() => ({ type: 'FeatureCollection', features: allFeatures }));
+        }).catch((error) => {
+            // a later page failing still hands back what was fetched
+            if (offset === 0) {
+                throw error;
+            }
+            return { type: 'FeatureCollection', features: allFeatures };
+        });
     };
     return fetchPage(0);
 };
@@ -386,7 +410,85 @@ export const queryFeatureLayerForClassification = (layer, opts = {}) => {
             delete _classificationCache[cacheKey];
         }
         return collection;
+    }).catch(() => {
+        delete _classificationCache[cacheKey];
+        return { type: 'FeatureCollection', features: [] };
     });
     _classificationCache[cacheKey] = request;
     return request;
+};
+
+/**
+ * Query a FeatureService layer, a single page and no retry
+ * @param {string} url FeatureService root url
+ * @param {string|number} name layer id within the service
+ * @param {object} [opts]
+ * @param {string} [opts.where] the `where` clause
+ * @param {object} [opts.geometry] ESRI geometry the features are tested against
+ * @param {string} [opts.geometryType] ESRI type of that geometry
+ * @param {string} [opts.spatialRel] ESRI spatial relation, e.g. `esriSpatialRelIntersects`
+ * @param {number} [opts.inSR] wkid of that geometry
+ * @param {number} [opts.distance] buffer around the geometry
+ * @param {string} [opts.units] unit of the distance
+ * @param {string} [opts.orderByFields] the sort clause, e.g. `FIELD ASC`
+ * @param {number} [opts.resultOffset] index of the first feature
+ * @param {number} [opts.resultRecordCount] size of the page
+ * @param {number[]} [opts.objectIds] restrict the query to these identifiers
+ * @param {boolean} [opts.returnCountOnly] ask for the count of the matches instead of the features
+ * @param {boolean} [opts.returnIdsOnly] ask for the identifiers of the matches instead of the features
+ * @param {object} [opts.params] extra query params merged into the request
+ * @param {string} [opts.authSourceId] security source id forwarded to axios
+ * @returns {object} promise of the payload: a FeatureCollection, {count} or {objectIds}
+ */
+export const queryFeatureLayer = (url, name, opts = {}) => {
+    const {
+        where, geometry, geometryType, spatialRel, inSR, distance, units,
+        orderByFields, resultOffset, resultRecordCount, objectIds,
+        returnCountOnly, returnIdsOnly, params, authSourceId
+    } = opts;
+    const spatial = geometry ? {
+        geometry: JSON.stringify(geometry),
+        geometryType,
+        spatialRel: spatialRel || 'esriSpatialRelIntersects',
+        ...(isNil(inSR) ? {} : { inSR }),
+        ...(isNil(distance) ? {} : { distance, units })
+    } : {};
+    const shape = () => {
+        if (returnCountOnly) {
+            return { returnCountOnly: true, f: 'json' };
+        }
+        if (returnIdsOnly) {
+            return { returnIdsOnly: true, f: 'json' };
+        }
+        return {
+            f: 'geojson',
+            outFields: '*',
+            outSR: 4326,
+            returnGeometry: true,
+            ...(orderByFields ? { orderByFields } : {}),
+            ...(isNil(resultOffset) ? {} : { resultOffset }),
+            ...(isNil(resultRecordCount) ? {} : { resultRecordCount })
+        };
+    };
+    const body = {
+        where: where || '1=1',
+        ...spatial,
+        ...(objectIds?.length ? { objectIds: objectIds.join(',') } : {}),
+        ...shape(),
+        ...(params || {})
+    };
+    const queryUrl = `${buildFeatureLayerUrl(url, name)}/query`;
+    // ids and geometries can exceed the query string length
+    const request = objectIds?.length || geometry
+        ? axios.post(queryUrl, new URLSearchParams(body).toString(), {
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            _msAuthSourceId: authSourceId
+        })
+        : axios.get(queryUrl, { params: body, _msAuthSourceId: authSourceId });
+    return request.then(({ data }) => {
+        if (data?.error) {
+            throw new Error(data.error.message || 'Error from the ArcGIS Feature Service');
+        }
+        return data;
+    });
 };

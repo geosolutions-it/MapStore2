@@ -18,6 +18,8 @@ import { applyDefaultStyleToVectorLayer } from '../../../../utils/StyleUtils';
 import GeoJSONStyledFeatures from '../../../../utils/cesium/GeoJSONStyledFeatures';
 import TiledBillboardCollection from '../../../../utils/cesium/TiledBillboardCollection';
 import { fetchFeatureLayerCollection } from '../../../../api/ArcGIS';
+import { getFilterRequestParams } from '../../../../api/featuresource/arcgis';
+import { isUnsupportedFilter } from '../../../../utils/arcgis/FilterBuilder';
 
 const getEffectiveStrategy = (options) => options?.strategy || 'tile';
 
@@ -30,23 +32,44 @@ const createLoader = (options) => {
         maxRecordCount: options.maxRecordCount,
         params: { ...(options._v_ !== undefined && { _v_: options._v_ }) }
     };
+    // resolved once, the layer being rebuilt whenever the filter changes
+    let filterParams;
+    const request = (params) => {
+        if (!filterParams) {
+            filterParams = getFilterRequestParams(options, options.filterObj).catch((error) => {
+                // only a filter that cannot be honoured stays cached, any other failure is retried
+                if (!isUnsupportedFilter(error)) {
+                    filterParams = undefined;
+                }
+                throw error;
+            });
+        }
+        return filterParams.then(
+            (filter) => fetchFeatureLayerCollection(options.url, options.name, {
+                ...callOptions,
+                params: { ...callOptions.params, ...params, ...filter }
+            }),
+            (error) => {
+                // a filter that cannot be honoured draws nothing rather than more than was asked for
+                if (isUnsupportedFilter(error)) {
+                    return { type: 'FeatureCollection', features: [] };
+                }
+                throw error;
+            }
+        ).then((data) => ({ data }));
+    };
     if (strategy === 'bbox' || strategy === 'tile') {
         return (extent) => {
             const [xmin, ymin, xmax, ymax] = extent;
-            return fetchFeatureLayerCollection(options.url, options.name, {
-                ...callOptions,
-                params: {
-                    ...callOptions.params,
-                    geometry: `${xmin},${ymin},${xmax},${ymax}`,
-                    geometryType: 'esriGeometryEnvelope',
-                    spatialRel: 'esriSpatialRelIntersects',
-                    inSR: 4326
-                }
-            }).then((data) => ({ data }));
+            return request({
+                geometry: `${xmin},${ymin},${xmax},${ymax}`,
+                geometryType: 'esriGeometryEnvelope',
+                spatialRel: 'esriSpatialRelIntersects',
+                inSR: 4326
+            });
         };
     }
-    return () => fetchFeatureLayerCollection(options.url, options.name, callOptions)
-        .then((data) => ({ data }));
+    return () => request({});
 };
 
 const applyStyle = (styledFeatures, options, features) => {
@@ -221,6 +244,7 @@ Layers.registerType('arcgis-feature', {
             || !isEqual(oldOptions.requestRuleRefreshHash, newOptions.requestRuleRefreshHash)
             || oldOptions.strategy !== newOptions.strategy
             || !isEqual(oldOptions._v_, newOptions._v_)
+            || !isEqual(oldOptions.filterObj, newOptions.filterObj)
         ) {
             return createLayer(newOptions, map);
         }

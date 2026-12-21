@@ -90,7 +90,7 @@ import {
     warning as showWarningNotification
 } from '../actions/notifications';
 import { getLayerJSONFeature } from '../observables/wfs';
-import { getWFSLayerName } from '../utils/LayersUtils';
+import { getWFSLayerName, getWFSVersion } from '../utils/LayersUtils';
 import bufferXML from '../observables/wps/buffer';
 import collectGeometriesXML from '../observables/wps/collectGeometries';
 import { describeProcess } from '../observables/wps/describe';
@@ -371,7 +371,7 @@ export const getFeatureDataGPTEpic = (action$, store) => action$
                 featureID: featureId,
                 outputFormat: "application/json",
                 srsName: "EPSG:4326"
-            });
+            }, getWFSVersion(layer));
         })
             .switchMap(({features}) => {
                 const ft = find(features, f => f.id === featureId);
@@ -426,7 +426,7 @@ export const getIntersectionFeatureDataGPTEpic = (action$, store) => action$
                 featureID: featureId,
                 outputFormat: "application/json",
                 srsName: "EPSG:4326"
-            });
+            }, getWFSVersion(layer));
         })
             .switchMap(({features}) => {
                 const ft = find(features, f => f.id === featureId);

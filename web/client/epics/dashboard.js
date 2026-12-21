@@ -28,6 +28,7 @@ import {
 
 import { setControlProperty, TOGGLE_CONTROL, toggleControl } from '../actions/controls';
 import { featureTypeSelected } from '../actions/wfsquery';
+import { getLayerFeatureType } from '../api/featuresource';
 import { show, error } from '../actions/notifications';
 import { loadFilter, QUERY_FORM_SEARCH } from '../actions/queryform';
 import { CHECK_LOGGED_USER, LOGIN_SUCCESS, LOGOUT } from '../actions/security';
@@ -40,12 +41,10 @@ import { createResource, updateResource, getResource, updateResourceAttribute } 
 import { wrapStartStop } from '../observables/epics';
 import { LOCATION_CHANGE, push } from 'connected-react-router';
 import { convertDependenciesMappingForCompatibility, updateDependenciesForMultiViewCompatibility } from "../utils/WidgetsUtils";
-import { getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
-const getFTSelectedArgs = (state) => {
-    let layer = getEditingWidgetLayer(state);
-    let url = getSearchUrl(layer);
-    let typeName = getWFSLayerName(layer);
-    return [url, typeName];
+
+const widgetFeatureTypeSelected = (layer) => {
+    const { url, typeName, fields } = getLayerFeatureType(layer);
+    return featureTypeSelected(url, typeName, fields, undefined, layer);
 };
 
 // Basic interactions with dashboard editor
@@ -85,7 +84,7 @@ export const handleDashboardWidgetsFilterPanel = (action$, {getState = () => {}}
     .switchMap(() =>
     // open and setup query form
         Rx.Observable.of(
-            featureTypeSelected(...getFTSelectedArgs(getState())),
+            widgetFeatureTypeSelected(getEditingWidgetLayer(getState())),
             loadFilter(getEditingWidgetFilter(getState())),
             setControlProperty('queryPanel', "enabled", true)
             // wait for any filter update(search) or query form close event

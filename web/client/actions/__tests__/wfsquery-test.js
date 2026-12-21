@@ -65,6 +65,13 @@ describe('wfsquery actions', () => {
         expect(fields).toEqual([{name: "name", alias: "alias"}]);
         expect(owner).toBe("owner");
     });
+    it('featureTypeSelected with the layer', () => {
+        const layer = {id: 'layer1', type: 'vector'};
+        const action = featureTypeSelected(undefined, "layer1", undefined, undefined, layer);
+        expect(action.type).toBe(FEATURE_TYPE_SELECTED);
+        expect(action.fields).toEqual([]);
+        expect(action.layer).toBe(layer);
+    });
     it('featureTypeLoaded without owner', () => {
         let {type, typeName, featureType} = featureTypeLoaded("topp:states", "featureType");
         expect(type).toBe(FEATURE_TYPE_LOADED);

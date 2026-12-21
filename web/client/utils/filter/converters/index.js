@@ -8,8 +8,11 @@
  * @prop {function} toCql
  * @prop {function} toOgc
  */
+import isEmpty from 'lodash/isEmpty';
+
 import cql from './cql';
 import geostyler from './geostyler';
+import mapstoreQueryPanel from './mapstoreQueryPanel';
 const converters = {
 
 };
@@ -35,6 +38,7 @@ export const canConvert = (from, to) => {
 
 converters.cql = cql;
 converters.geostyler = geostyler;
+converters['mapstore-query-panel'] = mapstoreQueryPanel;
 
 converters.logic = {
     cql: (filter) => {
@@ -70,18 +74,16 @@ converters.logic = {
                 return null;
             };
 
-            if (!filter.filters || filter.filters.length === 0) {
+            const ns = opts[0]?.filterNS ?? "ogc";
+            // a filter with no condition, as an empty group, converts to nothing
+            const conditions = (filter.filters ?? []).map(convertFilter).filter(condition => !isEmpty(condition));
+            if (conditions.length === 0) {
                 return []; // TODO: check consistency
-            } else if (filter.filters.length === 1) {
-                if (logic === 'Not') {
-                    return `<ogc:Not>${convertFilter(filter.filters[0])}</ogc:Not>`;
-                }
-                return convertFilter(filter.filters[0]);
+            } else if (conditions.length === 1) {
+                // And and Or need at least two operands in the filter schema
+                return logic === 'Not' ? `<${ns}:Not>${conditions[0]}</${ns}:Not>` : conditions[0];
             }
-
-
-            const options = opts[0] ?? {filterNS: "ogc"};
-            return  `<${options?.filterNS}:${logic}>${filter.filters.map(convertFilter).join("")}</${options?.filterNS}:${logic}>`;
+            return `<${ns}:${logic}>${conditions.join("")}</${ns}:${logic}>`;
 
         }
         return null;

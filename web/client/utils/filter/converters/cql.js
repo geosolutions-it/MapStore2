@@ -1,4 +1,5 @@
 import filterBuilder from '../../ogc/Filter/FilterBuilder';
+import arcgisFilterBuilder, { toQueries } from '../../arcgis/FilterBuilder';
 import fromObject from '../../ogc/Filter/fromObject';
 import { read } from '../../ogc/Filter/CQL/parser';
 import { isString } from 'lodash';
@@ -27,7 +28,20 @@ export const cql = (ogcFilter) => {
     return ogcFilter?.body;
 };
 
+/**
+ * Convert a CQL filter to the query parameters of an ArcGIS Feature Service
+ * @param {object|string} cqlFilter CQL filter string or object
+ * @param {object} [fOpts] `fieldTypes` and `defaultSR` of the {@link utils.arcgis.ArcGISFilterBuilder}
+ * @returns {object} `{queries}`, one parameter set per request, the results to be unioned
+ */
+export const arcgis = (cqlFilter, fOpts) => {
+    const toFilter = fromObject(arcgisFilterBuilder(fOpts));
+    const body = isString(cqlFilter) ? cqlFilter : cqlFilter?.body;
+    return { queries: toQueries(toFilter(read(body))) };
+};
+
 export default {
     cql,
-    ogc
+    ogc,
+    arcgis
 };

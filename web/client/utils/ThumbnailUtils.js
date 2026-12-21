@@ -13,6 +13,64 @@
  */
 
 /**
+ * Preserves small images and proportionally reduces larger thumbnails without cropping or upscaling.
+ * PNG images retain their transparency; JPEG images are compressed before reducing their dimensions further.
+ * @param {string} src base64 image data URL
+ * @param {object} options thumbnail limits
+ * @param {number} options.width maximum width in pixels
+ * @param {number} options.height maximum height in pixels
+ * @param {number} options.maxFileSize exclusive maximum size of the decoded image in bytes
+ * @returns {Promise<object>} image data URL and decoded size, or a rejection if the image cannot fit
+ * @memberof utils.ThumbnailUtils
+ */
+export const createOptimizedThumbnail = (src, { width = 300, height = 180, maxFileSize = 500000 } = {}) => {
+    const getResult = (data) => {
+        const base64 = data.substring(data.indexOf(',') + 1);
+        const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+        return { data, size: base64.length * 3 / 4 - padding };
+    };
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const { naturalWidth, naturalHeight } = img;
+                let scale = Math.min(1, width / naturalWidth, height / naturalHeight);
+                const original = getResult(src);
+                if (scale === 1 && original.size < maxFileSize) {
+                    resolve(original);
+                    return;
+                }
+                const type = src.startsWith('data:image/png;') ? 'image/png' : 'image/jpeg';
+                const qualities = type === 'image/png' ? [1] : [0.9, 0.75, 0.6];
+                const canvas = document.createElement('canvas');
+                // Bound the work even if an unusually small size limit cannot be met.
+                for (let attempt = 0; attempt < 10; attempt++) {
+                    canvas.width = Math.max(1, Math.floor(naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.floor(naturalHeight * scale));
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    for (const quality of qualities) {
+                        const result = getResult(canvas.toDataURL(type, quality));
+                        if (result.size < maxFileSize) {
+                            resolve(result);
+                            return;
+                        }
+                    }
+                    if (canvas.width === 1 && canvas.height === 1) {
+                        break;
+                    }
+                    scale *= 0.75;
+                }
+                reject(['SIZE']);
+            } catch (error) {
+                reject(error);
+            }
+        };
+        img.onerror = () => reject(['FORMAT']);
+        img.src = src;
+    });
+};
+
+/**
  * it returns a scaled image in base64 based on the provided options given a image source
  * @param  {string} src source image
  * @param  {object} options options for the generated thumbnail

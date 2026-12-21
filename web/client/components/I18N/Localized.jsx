@@ -11,6 +11,30 @@ import React from 'react';
 
 import { IntlProvider } from 'react-intl';
 
+const collectMessages = (messages, prefix, result) => {
+    Object.keys(messages).forEach((key) => {
+        const value = messages[key];
+        const path = prefix + key;
+        if (typeof value !== 'string') {
+            collectMessages(value, path + '.', result);
+        } else if (!Object.prototype.hasOwnProperty.call(result, path)) {
+            result[path] = value;
+        }
+    });
+    return result;
+};
+
+/**
+ * Flattens a nested messages object into a single level object, using
+ * the dot separated path of each string as key
+ * (e.g. `{a: {b: "text"}}` becomes `{"a.b": "text"}`).
+ * When two entries produce the same path, the first one found wins.
+ * @param {object} messages the nested messages
+ * @param {string} [prefix=''] path prepended to every key
+ * @returns {object} the flat messages
+ */
+export const flattenMessages = (messages, prefix = '') => collectMessages(messages, prefix, {});
+
 class Localized extends React.Component {
     static propTypes = {
         locale: PropTypes.string,
@@ -53,7 +77,7 @@ class Localized extends React.Component {
             }
 
             return (<IntlProvider {...this.props.localeKey && { key: this.props.locale }} locale={this.props.locale}
-                messages={this.flattenMessages(this.props.messages)}
+                messages={this.getFlatMessages()}
             >
                 {children}
             </IntlProvider>);
@@ -64,16 +88,16 @@ class Localized extends React.Component {
         return null;
     }
 
-    flattenMessages = (messages, prefix = '') => {
-        return Object.keys(messages).reduce((previous, current) => {
-            return typeof messages[current] === 'string' ? {
-                [prefix + current]: messages[current],
-                ...previous
-            } : {
-                ...this.flattenMessages(messages[current], prefix + current + '.'),
-                ...previous
-            };
-        }, {});
+    /**
+     * Returns the flat version of `props.messages`, computed only
+     * when the messages object changes.
+     */
+    getFlatMessages = () => {
+        if (this.flatMessagesSource !== this.props.messages) {
+            this.flatMessagesSource = this.props.messages;
+            this.flatMessages = flattenMessages(this.props.messages);
+        }
+        return this.flatMessages;
     };
 
     updateDocumentLangAttribute() {

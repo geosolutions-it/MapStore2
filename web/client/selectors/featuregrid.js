@@ -7,22 +7,24 @@
   */
 
 import { head, get, isObject } from 'lodash';
+import { createSelector } from 'reselect';
+
+import { getCapabilities, getFeatureTypeName } from '../api/featuresource';
 
 import { getLayerFromId } from './layers';
-import { findGeometryProperty } from '../utils/ogc/WFS/base';
+import { getGeometryAttribute } from '../utils/FeatureSchemaUtils';
 import { currentLocaleSelector } from './locale';
 import { isSimpleGeomType } from '../utils/MapUtils';
-import { toChangesMap } from '../utils/FeatureGridUtils';
+import { removeViewportFilter, toChangesMap, VIEWPORT_FILTER_ID } from '../utils/FeatureGridUtils';
 import { layerDimensionSelectorCreator } from './dimension';
 import { isUserAllowedSelectorCreator } from './security';
 import {isCesium, mapTypeSelector} from './maptype';
-import { attributesSelector, describeSelector } from './query';
+import { attributesSelector, featureSchemaSelector } from './query';
 import { createShallowSelectorCreator } from "../utils/ReselectUtils";
 import isEqual from "lodash/isEqual";
 import { mapBboxSelector, projectionSelector } from "./map";
 import { bboxToFeatureGeometry } from "../utils/CoordinatesUtils";
 import { MapLibraries } from '../utils/MapTypeUtils';
-import { getWFSLayerName } from '../utils/LayersUtils';
 
 export const getLayerById = getLayerFromId;
 export const getTitle = (layer = {}) => layer.title || layer.name;
@@ -35,10 +37,9 @@ export const newFeaturesSelector = state => state && state.featuregrid && state.
 export const selectedFeatureSelector = state => head(selectedFeaturesSelector(state));
 
 export const geomTypeSelectedFeatureSelector = state => {
-    let desc = describeSelector(state);
-    if (desc) {
-        const geomDesc = findGeometryProperty(desc);
-        return geomDesc && geomDesc.localType;
+    const schema = featureSchemaSelector(state);
+    if (schema) {
+        return getGeometryAttribute(schema)?.localType ?? null;
     }
     return null;
 };
@@ -76,6 +77,14 @@ export const hasNewFeaturesSelector = state => newFeaturesSelector(state) && new
 export const getAttributeFilters = state => state && state.featuregrid && state.featuregrid.filters;
 export const selectedLayerParamsSelector = state => get(getLayerById(state, selectedLayerIdSelector(state)), "params");
 export const selectedLayerSelector = state => getLayerById(state, selectedLayerIdSelector(state));
+/**
+ * Capabilities of the source of the selected layer. Memoized, the object identity
+ * has to stay stable or the grid rebuilds its columns and filter renderers.
+ */
+export const featureSourceCapabilitiesSelector = createSelector(
+    selectedLayerSelector,
+    (layer) => getCapabilities(layer)
+);
 export const editingAllowedRolesSelector = state => get(state, "featuregrid.editingAllowedRoles", ["ADMIN"]);
 export const editingAllowedGroupsSelector = state => get(state, "featuregrid.editingAllowedGroups", []);
 export const canEditSelector = state => state && state.featuregrid && state.featuregrid.canEdit;
@@ -176,7 +185,7 @@ export const isSimpleGeomSelector = state => isSimpleGeomType(geomTypeSelectedFe
  */
 export const selectedLayerNameSelector = state => {
     const layer = getLayerById(state, selectedLayerIdSelector(state));
-    return getWFSLayerName(layer) || '';
+    return getFeatureTypeName(layer) || '';
 
 };
 /**
@@ -213,36 +222,38 @@ export const viewportFilter = createShallowSelectorCreator(isEqual)(
     isViewportFilterActive,
     mapBboxSelector,
     projectionSelector,
-    state => get(state, 'query.filterObj.spatialField'),
-    describeSelector,
+    state => get(state, 'query.filterObj.filters'),
+    featureSchemaSelector,
     isFilterByViewportSupported,
-    (viewportFilterIsActive, box, projection, spatialField = [], describeLayer, viewportFilterIsSupported) => {
-        const attribute = findGeometryProperty(describeLayer)?.name;
-        const existingFilter = spatialField?.operation ? [spatialField] : spatialField;
-        return viewportFilterIsActive && viewportFilterIsSupported && box ? {
-            spatialField: [
-                ...existingFilter,
-                {
-                    geometry: {
-                        ...bboxToFeatureGeometry(box.bounds),
-                        projection
-                    },
-                    attribute: attribute,
-                    method: "Rectangle",
-                    operation: "INTERSECTS"
-                }
-            ]
-        } : {};
+    (viewportFilterIsActive, box, projection, filters, schema, viewportFilterIsSupported) => {
+        // a separate entry joined with AND, so it never widens a multi-selection
+        const viewport = viewportFilterIsActive && viewportFilterIsSupported && box ? [{
+            id: VIEWPORT_FILTER_ID,
+            format: 'mapstore-query-panel',
+            version: '1.0.0',
+            spatialField: {
+                geometry: {
+                    ...bboxToFeatureGeometry(box.bounds),
+                    projection
+                },
+                attribute: getGeometryAttribute(schema)?.name,
+                method: "Rectangle",
+                operation: "INTERSECTS"
+            }
+        }] : [];
+        // the previous viewport is replaced, as the result is merged over the last query
+        return filters || viewport.length
+            ? { filters: [...(removeViewportFilter({ filters }).filters ?? []), ...viewport] }
+            : {};
     }
 );
 
 /**
- * Returns true when neither the DescribeFeatureType metadata nor the
- * loaded features expose a geometry field.
+ * Returns true when neither the feature schema nor the loaded features expose a geometry field.
  */
 export const hasNoGeometry = (state) => {
-    const describe = describeSelector(state);
-    if (describe && findGeometryProperty(describe)) {
+    const schema = featureSchemaSelector(state);
+    if (schema && getGeometryAttribute(schema)) {
         return false;
     }
     const features = get(state, "featuregrid.features", []);

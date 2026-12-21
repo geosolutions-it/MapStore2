@@ -15,7 +15,7 @@ By clicking the **Edit properties** <img src="../img/button/edit_properties.jpg"
 * **Upload** an image as a *Thumbnail* dropping it or clicking the <img src="../img/button/upload_new.jpg" class="ms-docbutton"/> button inside the *Thumbnail* box.
 
 !!! warning
-    The image to be added must not be larger than 500 kb and its best dimensions are 300x180 px. The supported formats are `jpg` (or `jpeg`) and `png`.
+    The recommended image dimensions are 300x180 px. Images within these dimensions and smaller than 500 KB (500,000 bytes) are preserved unchanged. Larger images are resized proportionally, without cropping or upscaling, and compressed as needed to produce a thumbnail within these limits. The supported formats are `jpg` (or `jpeg`) and `png`.
 
 * Delete the *Thumbnail* clicking the <img src="../img/button/remove_new.jpg" class="ms-docbutton"/> button inside the *Thumbnail* box.
 
