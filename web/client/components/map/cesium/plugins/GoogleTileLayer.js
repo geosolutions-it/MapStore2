@@ -80,6 +80,21 @@ export const createLayer = (options) => {
     return key ? createProvider(options, key) : undefined;
 };
 
+/**
+ * Creates an empty provider, used to replace the Google provider when the API key is no longer available
+ * @param {object} options layer options
+ * @return {Cesium.UrlTemplateImageryProvider} the empty provider
+ */
+const createEmptyProvider = (options) => {
+    const provider = new Cesium.UrlTemplateImageryProvider({
+        // 1x1 transparent png: the empty provider does not request anything over the network
+        url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+    });
+    provider.googleOptions = options;
+    provider.googleMissingKey = true;
+    return provider;
+};
+
 Layers.registerType('googletile', {
     create: createLayer,
     update: (layer, newOptions, oldOptions = {}) => {
@@ -92,8 +107,18 @@ Layers.registerType('googletile', {
                 : null;
         }
         const created = layer.googleOptions || oldOptions;
-        return isGoogleKeyRefreshed(newOptions, created) || isSessionChanged(newOptions, created)
-            ? createLayer(newOptions) || null
-            : null;
+        if (!isGoogleKeyRefreshed(newOptions, created) && !isSessionChanged(newOptions, created)) {
+            return null;
+        }
+        const newLayer = createLayer(newOptions);
+        if (newLayer) {
+            return newLayer;
+        }
+        // the API key is no longer available: the Google provider is replaced by an empty one
+        if (layer.googleMissingKey) {
+            layer.googleOptions = newOptions;
+            return null;
+        }
+        return createEmptyProvider(newOptions);
     }
 });

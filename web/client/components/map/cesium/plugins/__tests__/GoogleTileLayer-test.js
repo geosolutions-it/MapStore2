@@ -128,6 +128,33 @@ describe('Cesium googletile layer', () => {
         expect(mockAxios.history.post.length).toBe(0);
     });
 
+    it('replaces the provider with an empty one when the API key is no longer available', () => {
+        removeConfigProp('apiKeys');
+        const warn = expect.spyOn(console, 'warn');
+        const created = { name: 'ROADMAP', visibility: true, requestRuleRefreshHash: 'hash-1' };
+        const removed = { ...created, requestRuleRefreshHash: 'hash-2' };
+        // the rule with the key has been removed
+        const emptyProvider = Layers.updateLayer('googletile', { googleOptions: created }, removed, created);
+        expect(emptyProvider instanceof Cesium.UrlTemplateImageryProvider).toBe(true);
+        expect(emptyProvider.googleMissingKey).toBe(true);
+        expect(emptyProvider.url).toContain('data:image/png');
+        // still without key: the empty provider is kept
+        expect(Layers.updateLayer('googletile', emptyProvider, { ...removed, name: 'SATELLITE' }, removed)).toBe(null);
+        expect(Layers.updateLayer('googletile', emptyProvider, { ...removed, name: 'SATELLITE', opacity: 0.5 }, { ...removed, name: 'SATELLITE' })).toBe(null);
+        expect(warn.calls.length).toBe(2);
+        expect.restoreSpies();
+        expect(mockAxios.history.post.length).toBe(0);
+        // the key is available again
+        mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(200, SESSION_RESPONSE);
+        setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
+        const newLayer = Layers.updateLayer('googletile', emptyProvider, { ...removed, requestRuleRefreshHash: 'hash-3' }, removed);
+        expect(typeof newLayer.then).toBe('function');
+        return newLayer.then((provider) => {
+            expect(provider instanceof Cesium.Google2DImageryProvider).toBe(true);
+            expect(mockAxios.history.post[0].params.key).toBe('RULE_KEY');
+        });
+    });
+
     it('creates a new provider only when the session options change', () => {
         mockAxios.onPost(`${GOOGLE_MAP_TILES_URL}v1/createSession`).reply(200, SESSION_RESPONSE);
         const options = { name: 'ROADMAP', visibility: true };
