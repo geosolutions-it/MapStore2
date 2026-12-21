@@ -467,6 +467,49 @@ describe('Openlayers layer', () => {
             done();
         });
     });
+    [true, false].forEach((singleTile) => {
+        it(`wms layer with singleTile ${singleTile} is not recreated when the security token sent in headers changes`, (done) => {
+            ConfigUtils.setConfigProp('requestsConfigurationRules', [{
+                urlPattern: '.*\\/geoserver.*',
+                headers: {
+                    Authorization: 'Bearer ${securityToken}'
+                }
+            }]);
+            const options = {
+                type: 'wms',
+                visibility: true,
+                singleTile,
+                url: '/geoserver/wms',
+                name: 'ws:layer'
+            };
+            let layer = ReactDOM.render(<OpenlayersLayer
+                type="wms"
+                options={options}
+                map={map}
+                securityToken="old-token" />, document.getElementById("container"));
+            const olLayer = layer.layer;
+            layer = ReactDOM.render(<OpenlayersLayer
+                type="wms"
+                options={options}
+                map={map}
+                securityToken="new-token" />, document.getElementById("container"));
+            ConfigUtils.setConfigProp('requestsConfigurationRules', undefined);
+            expect(layer.layer).toBe(olLayer);
+            expect(map.getLayers().getLength()).toBe(1);
+            mockAxios.onGet().reply((request) => {
+                try {
+                    expect(request.headers.Authorization).toBe('Bearer new-token');
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+                return [200, new Blob([''], {type: 'image/png'})];
+            });
+            const source = olLayer.getSource();
+            const load = singleTile ? source.getImageLoadFunction() : source.getTileLoadFunction();
+            load({ getImage: () => new Image(), setState: () => {}, changed: () => {} }, '/geoserver/wms?SERVICE=WMS&REQUEST=GetMap');
+        });
+    });
     it('creates a tiled wms layer for openlayers map with long url', (done) => {
         let options = {
             "type": "wms",
