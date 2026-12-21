@@ -6,7 +6,7 @@
 * LICENSE file in the root directory of this source tree.
 */
 import React from 'react';
-import { changePassword, login, loginFail, logout } from '../../actions/security';
+import { changePassword, login, loginFail } from '../../actions/security';
 import {onShowLogin, closeLogin, onLogout, openIDLogin} from '../../actions/login';
 
 
@@ -30,6 +30,13 @@ const checkUnsavedMapChanges = (action) => {
     };
 };
 
+const confirmLogout = () => {
+    return dispatch => {
+        dispatch(setControlProperty("unsavedMap", "enabled", false));
+        dispatch(onLogout());
+    };
+};
+
 
 const userMenuConnect = connect((state, props) => ({
     currentProvider: authProviderSelector(state),
@@ -50,7 +57,7 @@ const userMenuConnect = connect((state, props) => ({
     onItemSelected: itemSelected,
     onCheckMapChanges: checkUnsavedMapChanges,
     onCloseUnsavedDialog: setControlProperty.bind(null, "unsavedMap", "enabled", false),
-    onLogoutConfirm: logout.bind(null, undefined)
+    onLogoutConfirm: confirmLogout
 }, (stateProps = {}, dispatchProps = {}, ownProps = {}) => {
     const {currentProvider, providers = []} = stateProps;
     const {type, showAccountInfo = false, showPasswordChange = false} =
