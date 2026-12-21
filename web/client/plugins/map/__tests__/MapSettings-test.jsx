@@ -9,8 +9,11 @@ import expect from 'expect';
 import React from 'react';
 import { Provider } from 'react-redux';
 import ReactDOM from 'react-dom';
+import ReactTestUtils from 'react-dom/test-utils';
 import MapSettings from '../mapsettings/MapSettings';
 import configureMockStore from 'redux-mock-store';
+import ConfigUtils from '../../../utils/ConfigUtils';
+import { UPDATE_MAP_OPTIONS } from '../../../actions/map';
 
 const mockStore = configureMockStore();
 
@@ -38,6 +41,7 @@ const renderOL = (mapOptions = {}) => {
         <Provider store={store}><MapSettings /></Provider>,
         document.getElementById('container')
     );
+    return store;
 };
 
 // The coalesce checkbox form is always rendered first (regardless of map type),
@@ -55,6 +59,7 @@ describe('MapSettings component', () => {
     afterEach((done) => {
         ReactDOM.unmountComponentAtNode(document.getElementById('container'));
         document.body.innerHTML = '';
+        ConfigUtils.removeConfigProp('miscSettings');
         setTimeout(done);
     });
 
@@ -66,6 +71,34 @@ describe('MapSettings component', () => {
         expect(checkboxes.length).toBe(1);
         const selects = document.querySelectorAll('.Select');
         expect(selects.length).toBe(0);
+    });
+
+    it('coalesce checkbox is unchecked when not set in mapOptions nor in miscSettings', () => {
+        renderOL();
+        const checkbox = document.querySelector('input[type="checkbox"]');
+        expect(checkbox.checked).toBe(false);
+    });
+
+    it('coalesce checkbox defaults to miscSettings.coalesceWMSLayers when not set in mapOptions', () => {
+        ConfigUtils.setConfigProp('miscSettings', { coalesceWMSLayers: true });
+        renderOL();
+        const checkbox = document.querySelector('input[type="checkbox"]');
+        expect(checkbox.checked).toBe(true);
+    });
+
+    it('coalesce checkbox reflects mapOptions value over miscSettings.coalesceWMSLayers', () => {
+        ConfigUtils.setConfigProp('miscSettings', { coalesceWMSLayers: true });
+        renderOL({ coalesceWMSLayers: false });
+        const checkbox = document.querySelector('input[type="checkbox"]');
+        expect(checkbox.checked).toBe(false);
+    });
+
+    it('coalesce checkbox disables the miscSettings default with a single click', () => {
+        ConfigUtils.setConfigProp('miscSettings', { coalesceWMSLayers: true });
+        const store = renderOL();
+        const checkbox = document.querySelector('input[type="checkbox"]');
+        ReactTestUtils.Simulate.change(checkbox);
+        expect(store.getActions()).toEqual([{ type: UPDATE_MAP_OPTIONS, configUpdate: { coalesceWMSLayers: false } }]);
     });
 
     it('renders a form when isCesium is true', () => {
