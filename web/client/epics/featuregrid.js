@@ -10,7 +10,7 @@ import Rx from 'rxjs';
 import {get, head, isEmpty, find, castArray, includes, reduce} from 'lodash';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import bbox from '@turf/bbox';
-import { getDefaultFeatureProjection, getPagesToLoad, gridUpdateToQueryUpdate, updatePages  } from '../utils/FeatureGridUtils';
+import { getDefaultFeatureProjection, getPagesToLoad, gridUpdateToQueryUpdate, removeViewportFilter, updatePages  } from '../utils/FeatureGridUtils';
 import { getCapabilities, getFeatureSource, getFeatureSourceByType, getFeatureTypeName, getLayerFeatureType } from '../api/featuresource';
 import { getGeometryAttribute } from '../utils/FeatureSchemaUtils';
 
@@ -1122,7 +1122,8 @@ export const syncMapWmsFilter = (action$, store) =>
         .switchMap(() => {
             const {query: q, featuregrid: f} = store.getState();
             const layerId = (f || {}).selectedLayer;
-            const filter = (q || {}).filterObj;
+            // the viewport bounds the grid, not the synced layer
+            const filter = removeViewportFilter((q || {}).filterObj);
             return Rx.Observable.merge(
                 Rx.Observable.of(isSyncWmsActive(store.getState())).filter(a => a),
                 action$.ofType(START_SYNC_WMS))
