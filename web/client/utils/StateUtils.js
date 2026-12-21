@@ -65,6 +65,19 @@ export const getStore = (name = 'persisted.reduxStore') => {
 };
 
 /**
+ * Removes a persisted store and its associated reducer/middleware references.
+ *
+ * @memberof utils.StateUtils
+ * @param {string} name optional persisted store name
+ */
+export const removeStore = (name = PERSISTED_STORE_NAME) => {
+    ConfigUtils.removeConfigProp(name);
+    ConfigUtils.removeConfigProp(name + '.rootReducer');
+    ConfigUtils.removeConfigProp(name + '.epicMiddleware');
+    ConfigUtils.removeConfigProp(name + '.rootEpic');
+};
+
+/**
  * Persists the given middleware.
  * A Redux middleware can be persisted so that it can be modified after creation.
  * For example it is used by the dynamic plugin loading mechanism to add new epics to the redux-observable middleware

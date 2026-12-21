@@ -28,7 +28,8 @@ function filterRemoved(registry, removed = []) {
 
 let storedPlugins = {};
 let location = '';
-const pluginsCache = {};
+let pluginsCache = {};
+let cachedStore = null;
 
 /**
  * hook to perform loading, caching and fetching previously loaded module plugins based on passed configuration
@@ -42,7 +43,7 @@ function useModulePlugins({
     pluginsConfig = [],
     removed = []
 }) {
-    const [plugins, setPlugins] = useState(storedPlugins);
+    const [plugins, setPlugins] = useState(() => (cachedStore === getStore() ? storedPlugins : {}));
     const [pending, setPending] = useState(true);
     const normalizedEntries = useMemo(
         () => Object.keys(pluginsEntries).reduce((prev, current) => ({...prev, [normalizeName(current)]: pluginsEntries[current]}), {}),
@@ -60,6 +61,13 @@ function useModulePlugins({
     const pluginsString = join(pluginsKeys, ',');
 
     useEffect(() => {
+        const currentStore = getStore();
+        // Reset module-level caches when a new store is created so reducers/epics re-register
+        if (cachedStore !== currentStore) {
+            cachedStore = currentStore;
+            storedPlugins = {};
+            pluginsCache = {};
+        }
         const filteredPluginsKeys = pluginsKeys
             .filter((pluginName) => !pluginsCache[pluginName]);
         if (filteredPluginsKeys.length > 0) {
