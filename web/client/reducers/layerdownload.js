@@ -12,6 +12,7 @@ import {
     DOWNLOAD_OPTIONS_CHANGE,
     CLEAR_DOWNLOAD_OPTIONS,
     DOWNLOAD_FEATURES,
+    CLEAR_DOWNLOAD_LAYER,
     DOWNLOAD_FINISHED,
     FORMAT_OPTIONS_FETCH,
     FORMAT_OPTIONS_UPDATE,
@@ -39,6 +40,8 @@ import { DOWNLOAD } from '../actions/layers';
  */
 function layerdownload( state = {downloadOptions: {singlePage: true}}, action) {
     switch (action.type) {
+    case CLEAR_DOWNLOAD_LAYER:
+        return { ...state, downloadLayer: null };
     case DOWNLOAD:
         return {
             ...state,

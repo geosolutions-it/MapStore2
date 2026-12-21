@@ -50,6 +50,8 @@ import { NETCDF_FORMAT } from '../../../utils/FileFormatUtils';
  */
 const DownloadDialog = ({
     attributes,
+    widgetPropertyNames,
+    widgetViewport,
     checkingWPSAvailability,
     closeGlyph,
     cropDataSetVisible,
@@ -135,7 +137,7 @@ const DownloadDialog = ({
 
     const handleExport = () => {
         const selectedSrs = downloadOptions && downloadOptions.selectedSrs || defaultSrs || (head(srsList) || {}).name;
-        const propertyName = getAttributesList(attributes, customAttributeSettings);
+        const propertyName = widgetPropertyNames ?? getAttributesList(attributes, customAttributeSettings);
         onExport(selectedLayer?.url, filterObj, Object.assign({}, downloadOptions, {selectedSrs}, {propertyName}));
     };
 
@@ -169,7 +171,7 @@ const DownloadDialog = ({
                         ? <EmptyView title={<Message msgId="layerdownload.noSupportedServiceFound"/>}/>
                         : <DownloadOptions
                             attributes={attributes}
-                            cropDataSetVisible={cropDataSetVisible}
+                            cropDataSetVisible={widgetViewport ? false : cropDataSetVisible}
                             customAttributesSettings={customAttributeSettings}
                             defaultSelectedService={defaultSelectedService}
                             defaultSrs={defaultSrs}
@@ -199,7 +201,7 @@ const DownloadDialog = ({
                 <Button
                     bsStyle="primary"
                     className="download-button"
-                    disabled={formatsLoading || formats.length === 0}
+                    disabled={formatsLoading || formats.length === 0 || widgetPropertyNames?.length === 0}
                     onClick={handleExport}>
                     {renderIcon()} <Message msgId="layerdownload.export" />
                 </Button>
@@ -210,6 +212,8 @@ const DownloadDialog = ({
 
 DownloadDialog.propTypes = {
     attributes: PropTypes.array,
+    widgetPropertyNames: PropTypes.array,
+    widgetViewport: PropTypes.object,
     checkingWPSAvailability: PropTypes.bool,
     closeGlyph: PropTypes.string,
     cropDataSetVisible: PropTypes.bool,

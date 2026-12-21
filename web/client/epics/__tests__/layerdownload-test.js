@@ -17,6 +17,7 @@ import { QUERY_CREATE } from '../../actions/wfsquery';
 import { closeExportDownload, openDownloadTool, startFeatureExportDownload, downloadVectorLayerAsGeoJSON } from '../layerdownload';
 import { testEpic, addTimeoutEpic, TEST_TIMEOUT } from './epicTestUtils';
 import FileSaver from 'file-saver';
+import { wfsFilterSelector } from '../../selectors/layerdownload';
 import { NETCDF_FORMAT } from '../../utils/FileFormatUtils';
 
 describe('layerdownload Epics', () => {
@@ -98,6 +99,58 @@ describe('layerdownload Epics', () => {
             epicResult,
             state
         );
+    });
+    ['csv', 'excel', 'excel2007', 'shape-zip'].forEach(selectedFormat => {
+        it(`exports visible columns and filtered rows in ${selectedFormat} for a synchronized table`, (done) => {
+            const viewport = { bounds: { minx: 0, miny: 0, maxx: 10, maxy: 10 }, crs: 'EPSG:4326' };
+            const table = {
+                id: 'tbl', widgetType: 'table', mapSync: true,
+                ...(selectedFormat === 'csv' ? {} : { dependenciesMap: { viewport: 'widgets[map1].maps[m1].viewport' } }),
+                options: { propertyName: ['name'] },
+                quickFilters: { name: { rawValue: 'Rome', value: 'Rome', operator: 'ilike', type: 'string' } },
+                interactionFilters: [{ format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: 'population > 1000' }] }]
+            };
+            const state = {
+                dashboard: {editor: {available: true}},
+                layers: { flat: [{id: 'selected', name: 'ws:other', url: 'http://other'}], selected: ['selected'] },
+                map: {present: {bbox: viewport}},
+                layerdownload: {
+                    downloadLayer: { name: 'ws:layer', url: 'http://wms', widgetId: 'tbl', search: { type: 'wfs', url: 'http://wfs' } }
+                },
+                widgets: { dependencies: { viewport: 'map.bbox', 'widgets[map1].maps[m1].viewport': 'widgets[map1].maps[m1].bbox' }, containers: { floating: { widgets: [
+                    { id: 'map1', widgetType: 'map', maps: [{ mapId: 'm1', bbox: viewport }], selectedMapId: 'm1' },
+                    table
+                ] } } }
+            };
+            mockAxios.onGet(/DescribeFeatureType/).reply(200, {
+                featureTypes: [{ properties: [
+                    { name: 'the_geom', type: 'gml:Point', localType: 'Point' },
+                    { name: 'name', type: 'xsd:string', localType: 'string' }
+                ] }]
+            });
+            // Exercise both the initial request and the sorted retry.
+            mockAxios.onPost().reply(500);
+            const options = { selectedFormat, propertyName: ['name'], downloadFilteredDataSet: true };
+            testEpic(startFeatureExportDownload, 1, downloadFeatures('http://wfs', wfsFilterSelector(state), options), () => {
+                try {
+                    expect(mockAxios.history.get.filter(r => r.url.includes('DescribeFeatureType')).length).toBe(1);
+                    expect(mockAxios.history.post.length).toBe(2);
+                    mockAxios.history.post.forEach(({ data }) => {
+                        const xml = new DOMParser().parseFromString(data, 'application/xml');
+                        const columns = Array.from(xml.getElementsByTagName('wfs:PropertyName'), node => node.textContent);
+                        expect(columns.sort()).toEqual(selectedFormat === 'shape-zip' ? ['name', 'the_geom'] : ['name']);
+                        expect(data).toContain('<ogc:Intersects><ogc:PropertyName>the_geom</ogc:PropertyName>');
+                        expect(data).toContain('0 0 0 10 10 10 10 0 0 0');
+                        expect(data).toContain('Rome');
+                        expect(data).toContain('<ogc:PropertyName>population</ogc:PropertyName>');
+                        expect(data).toContain('1000');
+                    });
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }, state);
+        });
     });
     it('startFeatureExportDownload uses the linked WFS URL', (done) => {
         mockAxios.onGet().reply(404);

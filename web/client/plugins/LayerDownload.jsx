@@ -16,6 +16,7 @@ import {
     onDownloadOptionChange,
     onFormatOptionsFetch,
     clearDownloadOptions,
+    clearDownloadLayer,
     removeExportDataResult,
     checkExportDataEntries
 } from '../actions/layerdownload';
@@ -34,7 +35,9 @@ import {
     exportDataResultsControlEnabledSelector,
     exportDataResultsSelector,
     downloadLayerSelector,
-    checkingExportDataEntriesSelector
+    checkingExportDataEntriesSelector,
+    widgetDownloadPropertyNamesSelector,
+    widgetDownloadViewportSelector
 } from '../selectors/layerdownload';
 import {attributesSelector} from '../selectors/query';
 import { getSelectedLayer } from '../selectors/layers';
@@ -170,6 +173,8 @@ const LayerDownloadPlugin = createPlugin('LayerDownload', {
         virtualScroll: state => state && state.featuregrid && state.featuregrid.virtualScroll,
         customAttributeSettings: customAttributesSettingsSelector,
         attributes: attributesSelector,
+        widgetPropertyNames: widgetDownloadPropertyNamesSelector,
+        widgetViewport: widgetDownloadViewportSelector,
         isRangeEnabled: offsetEnabledSelector
     }), {
         onExport: downloadFeatures,
@@ -211,8 +216,12 @@ const LayerDownloadPlugin = createPlugin('LayerDownload', {
                 isDownloadOpen: state =>  state?.controls?.layerdownload?.enabled,
                 supported: state => getCapabilities(selectedFeatureGridLayer(state)).download
             }), {
-                onClick: () => toggleControl("layerdownload")
-            })(FeatureEditorButton)
+                onToggle: () => toggleControl("layerdownload"),
+                onClearLayer: clearDownloadLayer
+            })(({ onToggle, onClearLayer, ...props }) => <FeatureEditorButton {...props} onClick={() => {
+                onClearLayer();
+                onToggle();
+            }}/>)
         },
         BrandNavbar: {
             doNotHide: true,
