@@ -12,6 +12,7 @@ import isEmpty from 'lodash/isEmpty';
 
 import cql from './cql';
 import geostyler from './geostyler';
+import mapstoreQueryPanel from './mapstoreQueryPanel';
 const converters = {
 
 };
@@ -37,6 +38,7 @@ export const canConvert = (from, to) => {
 
 converters.cql = cql;
 converters.geostyler = geostyler;
+converters['mapstore-query-panel'] = mapstoreQueryPanel;
 
 converters.logic = {
     cql: (filter) => {
