@@ -16,7 +16,12 @@ import {
     esriToGeoJSONFeature,
     esriGeometryTypeToGeoJSON,
     esriFieldTypeToPrimitive,
-    esriFieldsToAttributes
+    esriFieldsToAttributes,
+    esriFieldTypeToXsd,
+    esriFieldsToFilterTypes,
+    esriLayerToFeatureType,
+    geoJSONToEsriGeometry,
+    geoJSONToEsriGeometryType
 } from '../ArcGISUtils';
 
 const layers = [
@@ -237,5 +242,108 @@ describe('ArcGISUtils', () => {
             }
         }))
             .toEqual({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ [ [ -97.06138, 32.837, 0 ], [ -97.06133, 32.836, 0 ], [ -97.06124, 32.834, 0 ], [ -97.06127, 32.832, 0 ], [ -97.06138, 32.837, 0 ] ], [ [ -97.06326, 32.759, 0 ], [ -97.06298, 32.755, 0 ], [ -97.06153, 32.749, 0 ], [ -97.06326, 32.759, 0 ] ] ] } });
+    });
+});
+
+describe('ArcGISUtils esriLayerToFeatureType', () => {
+    it('esriFieldTypeToXsd maps the field types, dates included', () => {
+        expect(esriFieldTypeToXsd('esriFieldTypeOID')).toBe('xsd:int');
+        expect(esriFieldTypeToXsd('esriFieldTypeDouble')).toBe('xsd:double');
+        expect(esriFieldTypeToXsd('esriFieldTypeString')).toBe('xsd:string');
+        expect(esriFieldTypeToXsd('esriFieldTypeDate')).toBe('xsd:date-time');
+        expect(esriFieldTypeToXsd('esriFieldTypeBlob')).toBe(undefined);
+        expect(esriFieldTypeToXsd()).toBe(undefined);
+    });
+    it('builds the properties from the fields, with the geometry first', () => {
+        const featureType = esriLayerToFeatureType({
+            geometryType: 'esriGeometryPolygon',
+            fields: [
+                { name: 'OBJECTID', alias: 'Id', type: 'esriFieldTypeOID', nullable: false },
+                { name: 'NAME', alias: 'Name', type: 'esriFieldTypeString' },
+                { name: 'CREATED', type: 'esriFieldTypeDate' }
+            ]
+        }, 'states');
+        expect(featureType.featureTypes.length).toBe(1);
+        expect(featureType.featureTypes[0].typeName).toBe('states');
+        expect(featureType.featureTypes[0].properties).toEqual([
+            { name: 'geometry', nillable: true, type: 'xsd:MultiPolygon', localType: 'MultiPolygon' },
+            { name: 'OBJECTID', nillable: false, type: 'xsd:int', localType: 'int' },
+            { name: 'NAME', nillable: true, type: 'xsd:string', localType: 'string' },
+            { name: 'CREATED', nillable: true, type: 'xsd:date-time', localType: 'date-time' }
+        ]);
+    });
+    it('skips the fields without a representation', () => {
+        const featureType = esriLayerToFeatureType({
+            fields: [
+                { name: 'NAME', type: 'esriFieldTypeString' },
+                { name: 'ATTACHMENT', type: 'esriFieldTypeBlob' },
+                { type: 'esriFieldTypeString' }
+            ]
+        });
+        expect(featureType.featureTypes[0].properties.map(({ name }) => name)).toEqual(['NAME']);
+    });
+    it('omits the geometry property when the layer has no geometry', () => {
+        const featureType = esriLayerToFeatureType({ fields: [{ name: 'NAME', type: 'esriFieldTypeString' }] });
+        expect(featureType.featureTypes[0].properties.map(({ name }) => name)).toEqual(['NAME']);
+    });
+    it('handles an empty metadata', () => {
+        expect(esriLayerToFeatureType().featureTypes[0].properties).toEqual([]);
+    });
+});
+
+describe('ArcGISUtils esriFieldsToFilterTypes', () => {
+    it('maps the fields to the types the filter literals are rendered against', () => {
+        expect(esriFieldsToFilterTypes([
+            { name: 'OBJECTID', type: 'esriFieldTypeOID' },
+            { name: 'POP', type: 'esriFieldTypeDouble' },
+            { name: 'NAME', type: 'esriFieldTypeString' },
+            { name: 'CREATED', type: 'esriFieldTypeDate' }
+        ])).toEqual({ OBJECTID: 'number', POP: 'number', NAME: 'string', CREATED: 'date' });
+    });
+    it('skips the fields without a representation', () => {
+        expect(esriFieldsToFilterTypes([
+            { name: 'NAME', type: 'esriFieldTypeString' },
+            { name: 'ATTACHMENT', type: 'esriFieldTypeBlob' }
+        ])).toEqual({ NAME: 'string' });
+        expect(esriFieldsToFilterTypes()).toEqual({});
+    });
+});
+
+describe('ArcGISUtils geoJSONToEsriGeometry', () => {
+    it('converts the geometry types a query carries', () => {
+        expect(geoJSONToEsriGeometry({ type: 'Point', coordinates: [1, 2] })).toEqual({ x: 1, y: 2 });
+        expect(geoJSONToEsriGeometry({ type: 'LineString', coordinates: [[0, 0], [1, 1]] }))
+            .toEqual({ paths: [[[0, 0], [1, 1]]] });
+        expect(geoJSONToEsriGeometry({ type: 'Polygon', coordinates: [[[0, 0], [1, 0], [0, 0]]] }))
+            .toEqual({ rings: [[[0, 0], [1, 0], [0, 0]]] });
+    });
+    it('flattens a multi polygon into rings', () => {
+        expect(geoJSONToEsriGeometry({
+            type: 'MultiPolygon',
+            coordinates: [[[[0, 0], [1, 0], [0, 0]]], [[[2, 2], [3, 2], [2, 2]]]]
+        })).toEqual({ rings: [[[0, 0], [1, 0], [0, 0]], [[2, 2], [3, 2], [2, 2]]] });
+    });
+    it('carries the projection as a spatial reference', () => {
+        expect(geoJSONToEsriGeometry({ type: 'Point', coordinates: [1, 2], projection: 'EPSG:3857' }))
+            .toEqual({ x: 1, y: 2, spatialReference: { wkid: 3857 } });
+    });
+    it('resolves the legacy web mercator codes, unknown to a service', () => {
+        expect(geoJSONToEsriGeometry({ type: 'Point', coordinates: [1, 2], projection: 'EPSG:900913' }))
+            .toEqual({ x: 1, y: 2, spatialReference: { wkid: 3857 } });
+        expect(geoJSONToEsriGeometry({ type: 'Point', coordinates: [1, 2], projection: 'EPSG:102113' }))
+            .toEqual({ x: 1, y: 2, spatialReference: { wkid: 3857 } });
+    });
+    it('ignores a projection that is not a code', () => {
+        expect(geoJSONToEsriGeometry({ type: 'Point', coordinates: [1, 2], projection: 'CRS:84' }))
+            .toEqual({ x: 1, y: 2 });
+    });
+    it('returns null for a geometry with no representation', () => {
+        expect(geoJSONToEsriGeometry({ type: 'GeometryCollection' })).toBe(null);
+        expect(geoJSONToEsriGeometry()).toBe(null);
+    });
+    it('geoJSONToEsriGeometryType maps the types', () => {
+        expect(geoJSONToEsriGeometryType({ type: 'Polygon' })).toBe('esriGeometryPolygon');
+        expect(geoJSONToEsriGeometryType({ type: 'MultiLineString' })).toBe('esriGeometryPolyline');
+        expect(geoJSONToEsriGeometryType({ type: 'GeometryCollection' })).toBe(undefined);
     });
 });

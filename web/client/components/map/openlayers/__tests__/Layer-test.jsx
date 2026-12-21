@@ -466,6 +466,49 @@ describe('Openlayers layer', () => {
             done();
         });
     });
+    [true, false].forEach((singleTile) => {
+        it(`wms layer with singleTile ${singleTile} is not recreated when the security token sent in headers changes`, (done) => {
+            ConfigUtils.setConfigProp('requestsConfigurationRules', [{
+                urlPattern: '.*\\/geoserver.*',
+                headers: {
+                    Authorization: 'Bearer ${securityToken}'
+                }
+            }]);
+            const options = {
+                type: 'wms',
+                visibility: true,
+                singleTile,
+                url: '/geoserver/wms',
+                name: 'ws:layer'
+            };
+            let layer = ReactDOM.render(<OpenlayersLayer
+                type="wms"
+                options={options}
+                map={map}
+                securityToken="old-token" />, document.getElementById("container"));
+            const olLayer = layer.layer;
+            layer = ReactDOM.render(<OpenlayersLayer
+                type="wms"
+                options={options}
+                map={map}
+                securityToken="new-token" />, document.getElementById("container"));
+            ConfigUtils.setConfigProp('requestsConfigurationRules', undefined);
+            expect(layer.layer).toBe(olLayer);
+            expect(map.getLayers().getLength()).toBe(1);
+            mockAxios.onGet().reply((request) => {
+                try {
+                    expect(request.headers.Authorization).toBe('Bearer new-token');
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+                return [200, new Blob([''], {type: 'image/png'})];
+            });
+            const source = olLayer.getSource();
+            const load = singleTile ? source.getImageLoadFunction() : source.getTileLoadFunction();
+            load({ getImage: () => new Image(), setState: () => {}, changed: () => {} }, '/geoserver/wms?SERVICE=WMS&REQUEST=GetMap');
+        });
+    });
     it('creates a tiled wms layer for openlayers map with long url', (done) => {
         let options = {
             "type": "wms",
@@ -3436,9 +3479,7 @@ describe('Openlayers layer', () => {
                     expect(data).toContain('<wfs:Query typeName="osm:vector_tile"');
                     expect(data).toContain(
                         '<ogc:Filter>'
-                        + '<ogc:And>'
                             + '<ogc:PropertyIsEqualTo><ogc:PropertyName>a</ogc:PropertyName><ogc:Literal>1</ogc:Literal></ogc:PropertyIsEqualTo>'
-                        + '</ogc:And>'
                     + '</ogc:Filter>');
 
                     return [200, SAMPLE_FEATURE_COLLECTION];
@@ -3973,6 +4014,71 @@ describe('Openlayers layer', () => {
                 expect(component.layer.getOpacity()).toBe(0.6);
                 done();
             })
+            .catch(done);
+    });
+    it('applies the attribute table filter to an arcgis feature layer', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const options = {
+            id: 'arcgis-feature-filter',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: {
+                groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+                filterFields: [{ attribute: 'NAME', operator: 'ilike', value: 'alpha', type: 'string', groupId: 1 }]
+            }
+        };
+        ReactDOM.render(
+            <OpenlayersLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(mockAxios.history.get.some(({ url, params }) =>
+            url.includes('/0/query') && `${params?.where}`.indexOf('UPPER(NAME) LIKE UPPER') !== -1
+        )).toBe(true))
+            .then(() => done())
+            .catch(done);
+    });
+    it('reloads an arcgis feature layer when the synced filter changes', (done) => {
+        mockAxios.onGet(/FeatureServer\/0$/).reply(200, {
+            geometryType: 'esriGeometryPoint',
+            objectIdField: 'OBJECTID',
+            advancedQueryCapabilities: { supportsPagination: true },
+            fields: [{ name: 'NAME', type: 'esriFieldTypeString' }]
+        });
+        mockAxios.onGet().reply(200, { type: 'FeatureCollection', features: [] });
+        const filterOn = (value) => ({
+            groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+            filterFields: [{ attribute: 'NAME', operator: 'ilike', value, type: 'string', groupId: 1 }]
+        });
+        const options = {
+            id: 'arcgis-feature-filter-change',
+            type: 'arcgis-feature',
+            url: '/arcgis-filter-change/FeatureServer',
+            name: '0',
+            strategy: 'all',
+            visibility: true,
+            filterObj: filterOn('alpha')
+        };
+        const queriedWith = (value) => mockAxios.history.get
+            .some(({ url, params }) => url.includes('/0/query') && `${params?.where}`.indexOf(value) !== -1);
+        ReactDOM.render(
+            <OpenlayersLayer type={options.type}
+                options={options} map={map}/>, document.getElementById("container"));
+        waitFor(() => expect(queriedWith('alpha')).toBe(true))
+            .then(() => {
+                ReactDOM.render(
+                    <OpenlayersLayer type={options.type}
+                        options={{ ...options, filterObj: filterOn('beta') }} map={map}/>, document.getElementById("container"));
+                return waitFor(() => expect(queriedWith('beta')).toBe(true));
+            })
+            .then(() => done())
             .catch(done);
     });
     it('should call onLayerLoading and onLayerLoad on featuresloadstart/end events', () => {

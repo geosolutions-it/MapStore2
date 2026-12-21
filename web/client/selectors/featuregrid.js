@@ -15,7 +15,7 @@ import { getLayerFromId } from './layers';
 import { getGeometryAttribute } from '../utils/FeatureSchemaUtils';
 import { currentLocaleSelector } from './locale';
 import { isSimpleGeomType } from '../utils/MapUtils';
-import { toChangesMap } from '../utils/FeatureGridUtils';
+import { removeViewportFilter, toChangesMap, VIEWPORT_FILTER_ID } from '../utils/FeatureGridUtils';
 import { layerDimensionSelectorCreator } from './dimension';
 import { isUserAllowedSelectorCreator } from './security';
 import {isCesium, mapTypeSelector} from './maptype';
@@ -222,26 +222,29 @@ export const viewportFilter = createShallowSelectorCreator(isEqual)(
     isViewportFilterActive,
     mapBboxSelector,
     projectionSelector,
-    state => get(state, 'query.filterObj.spatialField'),
+    state => get(state, 'query.filterObj.filters'),
     featureSchemaSelector,
     isFilterByViewportSupported,
-    (viewportFilterIsActive, box, projection, spatialField = [], schema, viewportFilterIsSupported) => {
-        const attribute = getGeometryAttribute(schema)?.name;
-        const existingFilter = spatialField?.operation ? [spatialField] : spatialField;
-        return viewportFilterIsActive && viewportFilterIsSupported && box ? {
-            spatialField: [
-                ...existingFilter,
-                {
-                    geometry: {
-                        ...bboxToFeatureGeometry(box.bounds),
-                        projection
-                    },
-                    attribute: attribute,
-                    method: "Rectangle",
-                    operation: "INTERSECTS"
-                }
-            ]
-        } : {};
+    (viewportFilterIsActive, box, projection, filters, schema, viewportFilterIsSupported) => {
+        // a separate entry joined with AND, so it never widens a multi-selection
+        const viewport = viewportFilterIsActive && viewportFilterIsSupported && box ? [{
+            id: VIEWPORT_FILTER_ID,
+            format: 'mapstore-query-panel',
+            version: '1.0.0',
+            spatialField: {
+                geometry: {
+                    ...bboxToFeatureGeometry(box.bounds),
+                    projection
+                },
+                attribute: getGeometryAttribute(schema)?.name,
+                method: "Rectangle",
+                operation: "INTERSECTS"
+            }
+        }] : [];
+        // the previous viewport is replaced, as the result is merged over the last query
+        return filters || viewport.length
+            ? { filters: [...(removeViewportFilter({ filters }).filters ?? []), ...viewport] }
+            : {};
     }
 );
 

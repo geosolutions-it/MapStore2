@@ -292,7 +292,7 @@ describe('VectorLegend module component', () => {
         expect(textElement[0].innerHTML).toBe('Some polygon');
         const iconContainerElement = ruleElements[0].querySelectorAll('.ms-legend-icon');
         expect(iconContainerElement.length).toBe(1);
-        const expectedSVG = '<svg viewBox="0 0 50 50"><path d="M 1 1 L 1 49 L 49 49 L 49 1 L 1 1" fill="#28ee50" opacity="1" stroke="#17ad31" stroke-width="6" stroke-opacity="1"></path></svg>';
+        const expectedSVG = '<svg viewBox="0 0 50 50"><path d="M 1 1 L 1 49 L 49 49 L 49 1 L 1 1" fill="#28ee50" fill-opacity="1" stroke="#17ad31" stroke-width="6" stroke-opacity="1"></path></svg>';
         expect(iconContainerElement[0].innerHTML).toBe(expectedSVG);
     });
 

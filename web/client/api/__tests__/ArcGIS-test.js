@@ -470,6 +470,21 @@ describe('Test ArcGIS API', () => {
                 })
                 .catch(done);
         });
+        it('should reject when the first page fails', (done) => {
+            mockAxios.onGet().reply(() => [500, {}]);
+            fetchFeatureLayerCollection('/svc/ErrFirst/FeatureServer/', 0)
+                .then(() => done(new Error('expected rejection')), () => done())
+                .catch(done);
+        });
+        it('should reject an ArcGIS error body returned with a 200 status', (done) => {
+            mockAxios.onGet().reply(() => [200, { error: { code: 400, message: 'Invalid query' } }]);
+            fetchFeatureLayerCollection('/svc/ErrBody/FeatureServer/', 0)
+                .then(() => done(new Error('expected rejection')), (e) => {
+                    expect(e.message).toBe('Invalid query');
+                    done();
+                })
+                .catch(done);
+        });
         it('should use server maxRecordCount as page size (not silently capped at 1000)', (done) => {
             let receivedRecordCount;
             mockAxios.onGet().reply((config) => {
@@ -528,6 +543,26 @@ describe('Test ArcGIS API', () => {
                 return [200, { features: [{ id: 1, properties: { OBJECTID: 1 } }] }];
             });
             const layer = { url: '/svc/Cls2/FeatureServer/', name: 0 };
+            queryFeatureLayerForClassification(layer)
+                .then((c1) => {
+                    expect(c1.features.length).toBe(0);
+                    return queryFeatureLayerForClassification(layer);
+                })
+                .then((c2) => {
+                    expect(callCount).toBe(2);
+                    expect(c2.features.length).toBe(1);
+                    done();
+                })
+                .catch(done);
+        });
+        it('should resolve an empty collection and retry after a failed request', (done) => {
+            let callCount = 0;
+            mockAxios.onGet().reply(() => {
+                callCount++;
+                if (callCount === 1) return [500, {}];
+                return [200, { features: [{ id: 1, properties: { OBJECTID: 1 } }] }];
+            });
+            const layer = { url: '/svc/Cls3/FeatureServer/', name: 0 };
             queryFeatureLayerForClassification(layer)
                 .then((c1) => {
                     expect(c1.features.length).toBe(0);

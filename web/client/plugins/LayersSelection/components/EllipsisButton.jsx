@@ -5,7 +5,7 @@ import axios from 'axios';
 
 import Message from '../../../components/I18N/Message';
 import { describeFeatureType } from '../../../api/WFS';
-import { getSearchUrl, getWFSLayerName } from '../../../utils/LayersUtils';
+import { getSearchUrl, getWFSLayerName, getWFSVersion } from '../../../utils/LayersUtils';
 import Statistics from './Statistics';
 import { DropdownButton, Glyphicon, MenuItem } from 'react-bootstrap';
 import { v1 as uuidv1 } from 'uuid';
@@ -151,7 +151,7 @@ export default ({
         case 'wms':
         case 'wfs': {
             const typeName = getWFSLayerName(node);
-            describeFeatureType(getSearchUrl(node), typeName)
+            describeFeatureType(getSearchUrl(node), typeName, getWFSVersion(node))
                 .then(describe => {
                     const featureType = describe.featureTypes.find(fType => typeName.endsWith(fType.typeName));
                     const newNumericFields = featureType.properties.filter(property => property.localType === 'number').map(property => property.name);

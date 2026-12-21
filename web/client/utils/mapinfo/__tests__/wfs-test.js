@@ -23,6 +23,16 @@ describe("mapinfo wfs utils", () => {
         mockAxios.restore();
         setTimeout(done);
     });
+    it("uses the layer WFS version for the server identify schema request", (done) => {
+        mockAxios.onGet().replyOnce(200, { featureTypes: [{ properties: [{ name: 'geom', type: 'gml:Point' }] }] });
+        mockAxios.onGet().replyOnce(200, { features: [] });
+        const layer = { url: '/wfs', name: 'topp:states', search: { wfsVersion: '2.0.0' } };
+        wfs.getIdentifyFlow(layer, layer.url, { point: { latlng: { lat: 0, lng: 0 } } }).toPromise()
+            .then(() => {
+                expect(mockAxios.history.get[0].url).toContain('version=2.0.0');
+                done();
+            }).catch(done);
+    });
     it("should create a GetFeature request", () => {
         const layer = {
             title: "Title",
@@ -33,7 +43,7 @@ describe("mapinfo wfs utils", () => {
             request: {
                 point: undefined,
                 service: "WFS",
-                version: "1.1.1",
+                version: "1.1.0",
                 request: "GetFeature",
                 outputFormat: "application/json",
                 exceptions: "application/json",

@@ -501,6 +501,27 @@ describe('geoProcessing epics', () => {
             }
         });
     });
+    [
+        { name: 'source', epic: getFeatureDataGPTEpic, select: setSourceFeatureId },
+        { name: 'intersection', epic: getIntersectionFeatureDataGPTEpic, select: setIntersectionFeatureId }
+    ].forEach(({ name, epic, select }) => {
+        it(`uses the layer WFS version when selecting a ${name} feature`, (done) => {
+            let request;
+            mockAxios.onGet().reply(config => {
+                request = config;
+                return [200, GET_FEATURES];
+            });
+            const layer = { id: 'id', name: 'name', type: 'wfs', search: { type: 'wfs', url: 'mockUrl', wfsVersion: '2.0.0' } };
+            const state = { layers: { flat: [layer] }, geoProcessing: { [name]: { layerId: 'id' }, flags: { showHighlightLayers: false } } };
+            testEpic(epic, 2, select('INCENDI_INTERFACCIA.2955'), actions => {
+                expect(request.url).toContain('version=2.0.0');
+                expect(request.params.typeNames).toBe('name');
+                expect(request.params.resourceId).toBe('INCENDI_INTERFACCIA.2955');
+                expect(actions.length).toBe(2);
+            }, state, done);
+        });
+    });
+
     it('setSourceFeatureId with error', (done) => {
         const featureId = "ft-id";
         const NUM_ACTIONS = 1;

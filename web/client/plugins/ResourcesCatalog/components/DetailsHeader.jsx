@@ -76,8 +76,6 @@ function DetailsHeader({
                 key={resource?.id}
                 resource={resource}
                 thumbnail={thumbnailUrl}
-                width={640}
-                height={130}
                 onChange={onChangeThumbnail}
             />
             <div ref={titleNodeRef}></div>

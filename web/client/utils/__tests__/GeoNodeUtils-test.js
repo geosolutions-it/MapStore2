@@ -216,14 +216,9 @@ describe('GeoNodeUtils', () => {
     });
 
     describe('getDimensions', () => {
-        it('should return empty array if no links and has_time is false', () => {
-            const result = getDimensions();
-            expect(result).toEqual([]);
-        });
-
-        it('should return dimensions with time if has_time is true and WMTS link is present', () => {
+        it('should return dimensions with time if WMTS link is present', () => {
             const links = [{ link_type: 'OGC:WMTS', url: 'http://example.com/wmts' }];
-            const result = getDimensions({ links, has_time: true });
+            const result = getDimensions({ links });
             expect(result).toEqual([{
                 name: 'time',
                 source: {
@@ -233,9 +228,9 @@ describe('GeoNodeUtils', () => {
             }]);
         });
 
-        it('should return dimensions with time if has_time is true and only WMS link is present', () => {
+        it('should return dimensions with time if only WMS link is present', () => {
             const links = [{ link_type: 'OGC:WMS', url: 'http://example.com/geoserver/wms' }];
-            const result = getDimensions({ links, has_time: true });
+            const result = getDimensions({ links });
             expect(result).toEqual([{
                 name: 'time',
                 source: {
@@ -245,15 +240,9 @@ describe('GeoNodeUtils', () => {
             }]);
         });
 
-        it('should return empty array if has_time is false', () => {
-            const links = [{ link_type: 'OGC:WMTS', url: 'http://example.com/wmts' }];
-            const result = getDimensions({ links, has_time: false });
-            expect(result).toEqual([]);
-        });
-
         it('should return default url if no matching link types are found', () => {
             const links = [{ link_type: 'OGC:OTHER', url: 'http://example.com/other' }];
-            const result = getDimensions({ links, has_time: true });
+            const result = getDimensions({ links });
             expect(result).toEqual([{
                 name: 'time',
                 source: {

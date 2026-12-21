@@ -140,11 +140,11 @@ import {
     toggleSnappingOffOnFeatureGridViewMode,
     closeFeatureGridOnDrawingToolOpen,
     setViewportFilterEpic,
-    deactivateViewportFilterEpic, resetViewportFilter
+    deactivateViewportFilterEpic, resetViewportFilter, featureGridQueryErrorEpic
 } from '../featuregrid';
 import { onLocationChanged } from 'connected-react-router';
 import { TEST_TIMEOUT, testEpic, addTimeoutEpic } from './epicTestUtils';
-import { getDefaultFeatureProjection } from '../../utils/FeatureGridUtils';
+import { getDefaultFeatureProjection, VIEWPORT_FILTER_ID } from '../../utils/FeatureGridUtils';
 import { isEmpty, isNil } from 'lodash';
 const filterObj = {
     featureTypeName: 'TEST',
@@ -1475,6 +1475,31 @@ describe('featuregrid Epics', () => {
     });
 
 
+    it('test syncMapWmsFilter leaves the viewport of the grid out of the layer filter', (done) => {
+        const columnFilter = { format: 'cql', body: "NAME = 'a'", attribute: 'NAME' };
+        const newState = Object.assign({}, state, {
+            featuregrid: {
+                open: true,
+                selectedLayer: "TEST_LAYER",
+                changes: []
+            },
+            layers: {
+                flat: [{ id: "TEST_LAYER", title: "Test Layer" }]
+            },
+            query: {
+                filterObj: {
+                    filters: [columnFilter, { id: VIEWPORT_FILTER_ID, format: 'mapstore-query-panel', spatialField: {} }]
+                }
+            }
+        });
+        testEpic(addTimeoutEpic(syncMapWmsFilter), 1, [{type: UPDATE_QUERY}, {type: START_SYNC_WMS}], actions => {
+            expect(actions.length).toBe(1);
+            expect(actions[0].type).toBe(CHANGE_LAYER_PROPERTIES);
+            expect(actions[0].newProperties.filterObj.filters).toEqual([columnFilter]);
+            done();
+        }, newState);
+    });
+
     it('test startSyncWmsFilter with nativeCrs present in layer props', (done) => {
         const stateFeaturegrid = {
             featuregrid: {
@@ -2445,5 +2470,20 @@ describe('featuregrid Epics', () => {
             expect(actions[0].type).toBe(SET_VIEWPORT_FILTER);
             expect(actions[0].value).toBe(null);
         }, {featuregrid: { open: true, viewportFilter: false }}, done);
+    });
+    it('featureGridQueryErrorEpic shows the error of the attribute table query', (done) => {
+        const queryErrorAction = { type: 'QUERY_ERROR', error: { message: 'Invalid request' } };
+        testEpic(featureGridQueryErrorEpic, 1, [queryErrorAction], actions => {
+            expect(actions.length).toBe(1);
+            expect(actions[0].type).toBe(SHOW_NOTIFICATION);
+            expect(actions[0].title).toBe('featuregrid.errorQuery');
+            expect(actions[0].message).toBe('Invalid request');
+            expect(actions[0].level).toBe('error');
+        }, { featuregrid: { open: true } }, done);
+    });
+    it('featureGridQueryErrorEpic ignores errors when the attribute table is closed', (done) => {
+        testEpic(addTimeoutEpic(featureGridQueryErrorEpic, 50), 1, [{ type: 'QUERY_ERROR', error: { message: 'x' } }], actions => {
+            expect(actions.map(({ type }) => type)).toEqual([TEST_TIMEOUT]);
+        }, { featuregrid: { open: false } }, done);
     });
 });

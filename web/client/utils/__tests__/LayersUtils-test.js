@@ -1929,6 +1929,29 @@ describe('LayersUtils', () => {
                     expect(l.language).toBe(undefined);
                     expect(l.region).toBe(undefined);
                 }
+            ],
+            // save ncwms if present
+            [
+                {
+                    name: "test",
+                    title: "test",
+                    type: "wms",
+                    ncwms: { mode: "enabled" }
+                },
+                l => {
+                    expect(l.ncwms).toEqual({ mode: "enabled" });
+                }
+            ],
+            // do not save ncwms if not present
+            [
+                {
+                    name: "test",
+                    title: "test",
+                    type: "wms"
+                },
+                l => {
+                    expect(l.ncwms).toBe(undefined);
+                }
             ]
         ];
         layers.map(([layer, test]) => test(LayersUtils.saveLayer(layer)) );

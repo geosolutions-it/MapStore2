@@ -9,7 +9,8 @@
 import {Observable} from 'rxjs';
 
 import {normalizeSRS} from '../CoordinatesUtils';
-import { getLayerUrl, getCapabilitiesUrl } from '../LayersUtils';
+import { getLayerUrl, getCapabilitiesUrl, getWFSVersion } from '../LayersUtils';
+import { toWFSRequestVersion } from '../ogc/WFS/base';
 import { isObject } from 'lodash';
 import { optionsToVendorParams } from '../VendorParamsUtils';
 import { describeFeatureType, getFeature, getSupportedFormat } from '../../api/WFS';
@@ -61,7 +62,7 @@ const buildRequest = (layer, { map = {}, point, currentLocale, params, maxItems 
         request: addAuthenticationToSLD({
             point, // THIS WILL NOT BE PASSED TO FINAL REQUEST, BUT USED IN getRetrieveFlow
             service: 'WFS',
-            version: '1.1.1',
+            version: toWFSRequestVersion(getWFSVersion(layer)) ?? '1.1.0',
             request: 'GetFeature',
             outputFormat: 'application/json',
             exceptions: 'application/json',
@@ -110,7 +111,7 @@ export default {
         if (infoFormat !== INFO_FORMATS.HTML || layer.infoFormats?.length || !layer.url) {
             return Promise.resolve(layer);
         }
-        return getSupportedFormat(getCapabilitiesUrl(layer))
+        return getSupportedFormat(getCapabilitiesUrl(layer), { version: getWFSVersion(layer) })
             .then(({ infoFormats }) => ({ ...layer, infoFormats }))
             .catch(() => layer);
     },
@@ -136,7 +137,7 @@ export default {
             });
         }
         const geometry = getIdentifyGeometry(point);
-        return Observable.defer( () => describeFeatureType(layer.url, layer.name) // TODO: cache this
+        return Observable.defer( () => describeFeatureType(layer.url, layer.name, getWFSVersion(layer)) // TODO: cache this
             .then(describe => {
                 const attribute = extractGeometryAttributeName(describe);
                 const params = optionsToVendorParams({

@@ -10,7 +10,7 @@ import Rx from 'rxjs';
 import {get, head, isEmpty, find, castArray, includes, reduce} from 'lodash';
 import { LOCATION_CHANGE } from 'connected-react-router';
 import bbox from '@turf/bbox';
-import { getDefaultFeatureProjection, getPagesToLoad, gridUpdateToQueryUpdate, updatePages  } from '../utils/FeatureGridUtils';
+import { getDefaultFeatureProjection, getPagesToLoad, gridUpdateToQueryUpdate, removeViewportFilter, updatePages  } from '../utils/FeatureGridUtils';
 import { getCapabilities, getFeatureSource, getFeatureSourceByType, getFeatureTypeName, getLayerFeatureType } from '../api/featuresource';
 import { getGeometryAttribute } from '../utils/FeatureSchemaUtils';
 
@@ -1122,7 +1122,8 @@ export const syncMapWmsFilter = (action$, store) =>
         .switchMap(() => {
             const {query: q, featuregrid: f} = store.getState();
             const layerId = (f || {}).selectedLayer;
-            const filter = (q || {}).filterObj;
+            // the viewport bounds the grid, not the synced layer
+            const filter = removeViewportFilter((q || {}).filterObj);
             return Rx.Observable.merge(
                 Rx.Observable.of(isSyncWmsActive(store.getState())).filter(a => a),
                 action$.ofType(START_SYNC_WMS))
@@ -1272,3 +1273,18 @@ export const resetViewportFilter = (action$, store) =>
         return viewportFilter(store.getState()) !== null ? Rx.Observable.of(setViewportFilter(null))
             : Rx.Observable.empty();
     });
+
+/**
+ * Shows the error of a query of the attribute table, e.g. a request rejected by a strict WFS service,
+ * so an empty table is not mistaken for a query without results.
+ * @memberof epics.featuregrid
+ */
+export const featureGridQueryErrorEpic = (action$, { getState }) =>
+    action$.ofType(QUERY_ERROR)
+        .filter(() => isFeatureGridOpen(getState()))
+        .map(({ error: queryError }) => error({
+            title: "featuregrid.errorQuery",
+            message: queryError?.message || "Unknown Exception",
+            uid: "featureGridQueryError",
+            autoDismiss: 10
+        }));

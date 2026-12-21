@@ -121,17 +121,36 @@ The `mapstore-query-panel` format is a JSON object that has this shape:
     "groupFields": [],
     "spatialField": {},
     "filterFields": [],
-    "crossLayerFilter": {},
-
+    "crossLayerFilter": {}
 }
 ```
 
-Now it do not have an implementation yet, but this format will replace the old legacy 'mapstore' fields in the future.
+It converts to `cql` and `ogc` with the same rules as the query panel, and it is joined with `AND` to the rest of the filter. This format will replace the old legacy 'mapstore' fields in the future.
+
+The attribute table uses it for the viewport filter, as the `filters` entry with `id` `featuregrid-viewport`:
+
+```json
+{
+    "id": "featuregrid-viewport",
+    "format": "mapstore-query-panel",
+    "version": "1.0.0",
+    "spatialField": {
+        "method": "Rectangle",
+        "attribute": "the_geom",
+        "operation": "INTERSECTS",
+        "geometry": {
+            "type": "Polygon",
+            "projection": "EPSG:3857",
+            "coordinates": [[[1389000, 5087000], [1389000, 5193000], [1502000, 5193000], [1502000, 5087000], [1389000, 5087000]]]
+        }
+    }
+}
+```
 
 ## Supporting new formats
 
 At the moment the filter conversion system is a work in progress. The API may change in the future, keeping the `canConvert` and `getConverter` functions as external API.
-We actually support `cql`, `ogc` and `geostyler` as output formats (as strings), and `cql` (partially, cannot parse spatial filters in cql yet), `mapstore` and `logic` as input formats (as JSON objects with `format` as written above).  At the moment we don't have an internal model for a filter to use as intermediate model, but a set of `converters` in `MapStore2/web/client/utils/filter/converters/index.js` file.
+We actually support `cql`, `ogc` and `geostyler` as output formats (as strings), and `cql`, `geostyler`, `mapstore`, `mapstore-query-panel` and `logic` as input formats (as JSON objects with `format` as written above).  At the moment we don't have an internal model for a filter to use as intermediate model, but a set of `converters` in `MapStore2/web/client/utils/filter/converters/index.js` file.
 The `converter` object is an object that implements a method for each format that you want to support, with the following signature:
 
 ```js

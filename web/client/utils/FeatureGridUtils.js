@@ -310,6 +310,21 @@ export const gridUpdateToQueryUpdate = ({attribute, operator, value, type, filte
         spatialFieldOperator: isArray(value) ? "OR" : ""
     };
 };
+
+/**
+ * Identifier of the viewport entry the attribute table adds to the `filters` of its query
+ */
+export const VIEWPORT_FILTER_ID = 'featuregrid-viewport';
+
+/**
+ * Remove the viewport entry from the `filters` of a filter object
+ * @param {object} filterObj the filter object
+ * @returns {object} the filter object without the viewport entry
+ */
+export const removeViewportFilter = (filterObj) => filterObj?.filters
+    ? { ...filterObj, filters: filterObj.filters.filter((filter) => filter?.id !== VIEWPORT_FILTER_ID) }
+    : filterObj;
+
 export const toPage = ({startIndex = 0, maxFeatures = 1, totalFeatures = 0, resultSize} = {}) => ({
     page: Math.ceil(startIndex / maxFeatures),
     resultSize,
