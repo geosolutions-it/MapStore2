@@ -9,11 +9,11 @@
 import React, { forwardRef, useState, useRef, useEffect } from 'react';
 import Dropzone from 'react-dropzone';
 import Loader from './Loader';
-import { createBase64Thumbnail } from '../../utils/ThumbnailUtils';
+import { createBase64Thumbnail, createOptimizedThumbnail } from '../../utils/ThumbnailUtils';
 import Toolbar from './toolbar/Toolbar';
 
-const getThumbnail = (files, options) => {
-    return new Promise((resolve) => {
+const getThumbnail = (files, options, maxFileSize) => {
+    return new Promise((resolve, reject) => {
         let filesSelected = files;
         if (filesSelected?.[0]) {
             let fileToLoad = filesSelected[0];
@@ -25,11 +25,15 @@ const getThumbnail = (files, options) => {
                         size: fileToLoad.size
                     });
                 }
+                if (options.preserveAspectRatio) {
+                    return resolve(createOptimizedThumbnail(event.target.result, { ...options, maxFileSize }));
+                }
                 return resolve(
                     createBase64Thumbnail(event.target.result, options)
                         .then((data) => ({ data, size: data.length }))
                 );
             };
+            fileReader.onerror = () => reject(fileReader.error);
             return fileReader.readAsDataURL(fileToLoad);
         }
         return resolve({ data: null });
@@ -48,6 +52,7 @@ const getThumbnail = (files, options) => {
  * @prop {boolean} checkOriginalFileSize if true it checks maxFileSize compared to source image
  * @prop {array} supportedImageTypes array of images supported mime types
  * @prop {options} thumbnailOptions options to scale the thumbnail to fit a specific size
+ * @prop {boolean} thumbnailOptions.preserveAspectRatio preserve small originals and fit larger images within width, height and maxFileSize, measured in decoded bytes
  * @prop {object} dropZoneProps props for dropzone component
  * @prop {function} onUpdate return updated data after add/drop an image
  * @prop {function} onError return errors after add/drop an image
@@ -96,8 +101,11 @@ const Thumbnail = forwardRef(({
         if (checkOriginalFileSize && imageSize >= maxFileSize) {
             return onError(['SIZE'], files);
         }
+        if (!isASupportedImage) {
+            return onError(['FORMAT'], files);
+        }
         setPending(true);
-        return getThumbnail(files, thumbnailOptions)
+        return getThumbnail(files, thumbnailOptions, maxFileSize)
             .then(({ data, size }) => {
                 if (!mounted.current) {
                     return null;

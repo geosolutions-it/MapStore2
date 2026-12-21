@@ -3,20 +3,12 @@
     "url": "proxy/?url=",
     "useCORS": [
       "https://nominatim.openstreetmap.org",
-      "https://gs-stable.geo-solutions.it/geoserver",
-      "https://gs-stable.geo-solutions.it:443/geoserver",
-      "http://gs-stable.geo-solutions.it/geoserver",
-      "http://gs-stable.geo-solutions.it:443/geoserver",
-      "https://gs-stable.geosolutionsgroup.com/geoserver",
-      "https://gs-stable.geosolutionsgroup.com:443/geoserver",
-      "http://gs-stable.geosolutionsgroup.com/geoserver",
-      "http://gs-stable.geosolutionsgroup.com:443/geoserver",
-      "https://tile.googleapis.com",
       "https://maps1.geosolutionsgroup.com/geoserver/",
       "https://maps2.geosolutionsgroup.com/geoserver/",
       "https://maps3.geosolutionsgroup.com/geoserver/",
       "https://maps4.geosolutionsgroup.com/geoserver/",
-      "https://maps5.geosolutionsgroup.com/geoserver/"
+      "https://maps5.geosolutionsgroup.com/geoserver/",
+      "https://tile.googleapis.com"
     ]
   },
   "geoStoreUrl": "rest/geostore/",
@@ -85,27 +77,7 @@
             "isNew": true,
             "autoload": false
           },
-          "selectedService": "gs_stable_csw",
-          "services": {
-            "gs_stable_csw": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/csw",
-              "type": "csw",
-              "title": "GeoSolutions GeoServer CSW",
-              "autoload": true
-            },
-            "gs_stable_wms": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/wms",
-              "type": "wms",
-              "title": "GeoSolutions GeoServer WMS",
-              "autoload": false
-            },
-            "gs_stable_wmts": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/gwc/service/wmts",
-              "type": "wmts",
-              "title": "GeoSolutions GeoServer WMTS",
-              "autoload": false
-            }
-          },
+          "services": {},
           "staticServices": {
             "default_map_backgrounds": {
               "type": "backgrounds",
@@ -1034,24 +1006,7 @@
       {
         "name": "DashboardEditor",
         "cfg": {
-          "selectedService": "GeoSolutions GeoServer CSW",
-          "services": {
-            "GeoSolutions GeoServer CSW": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/csw",
-              "type": "csw",
-              "title": "GeoSolutions GeoServer CSW"
-            },
-            "GeoSolutions GeoServer WMS": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/wms",
-              "type": "wms",
-              "title": "GeoSolutions GeoServer WMS"
-            },
-            "GeoSolutions GeoServer WMTS": {
-              "url": "https://gs-stable.geosolutionsgroup.com/geoserver/gwc/service/wmts",
-              "type": "wmts",
-              "title": "GeoSolutions GeoServer WMTS"
-            }
-          },
+          "services": {},
           "containerPosition": "columns"
         }
       },

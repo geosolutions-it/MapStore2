@@ -10,7 +10,7 @@ import head from 'lodash/head';
 import get  from 'lodash/get';
 export {processOGCGeometry} from "../GML";
 import {processOGCGeometry} from "../GML";
-import { notPrimaryGeometryFields } from '../../FeatureTypeUtils';
+import { isGeometryPropertyType } from '../../FeatureTypeUtils';
 /**
  * Base utilities for WFS.
  * @name WFS
@@ -33,6 +33,18 @@ const WFS_TO_GML = {
     "2.0.0": "3.2"
 };
 /**
+ * Checks if a WFS version is 2.0.x. `2.0` and `2.0.0` are the same protocol.
+ * @param  {string} version WFS version
+ * @return {boolean} true for WFS 2.0.x
+ */
+export const isWFS2 = (version) => `${version ?? ''}`.indexOf("2.") === 0;
+/**
+ * Returns the version string to send to the service. `2.0` is not a valid WFS version, so it becomes `2.0.0`.
+ * @param  {string} version WFS version
+ * @return {string} the version to send
+ */
+export const toWFSRequestVersion = (version) => isWFS2(version) ? "2.0.0" : version;
+/**
  * retrieve default GML version from WFS version
  * @param  {string} v WFS version
  * @return {string}   GML version
@@ -45,7 +57,7 @@ export const wfsToGmlVersion = (v = "1.1.0") => WFS_TO_GML[v];
  */
 export const getFeatureTypeProperties = (describeFeatureType) => get(describeFeatureType, "featureTypes[0].properties");
 
-export const isGeometryType = (pd) => pd.type.indexOf("gml:") === 0 || pd.type === "xsd:Geometry" || !!(notPrimaryGeometryFields[pd.type]);
+export const isGeometryType = (pd) => isGeometryPropertyType(pd.type);
 /**
  * Provides the first geometry type found
  * @param  {object} describeFeatureType the describeFeatureType object

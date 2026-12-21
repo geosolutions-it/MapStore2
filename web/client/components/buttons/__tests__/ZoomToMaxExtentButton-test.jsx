@@ -10,6 +10,9 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import ZoomToMaxExtentButton from '../ZoomToMaxExtentButton';
 import expect from 'expect';
+import { Simulate } from 'react-dom/test-utils';
+import Localized from '../../I18N/Localized';
+import english from '../../../translations/data.en-US.json';
 
 // initializes Redux store
 import { Provider } from 'react-redux';
@@ -223,5 +226,32 @@ describe('This test for ZoomToMaxExtentButton', () => {
         genericTest("normal", "EPSG:4326");
         genericTest("image", "EPSG:900913");
         genericTest("image", "EPSG:4326");
+    });
+
+    it('sets a localized aria-label, unless one is provided', () => {
+        ReactDOM.render(
+            <Localized locale={english.locale} messages={english.messages}>
+                <div>
+                    <ZoomToMaxExtentButton/>
+                    <ZoomToMaxExtentButton id="custom-btn" aria-label="Custom label"/>
+                </div>
+            </Localized>,
+            document.getElementById("container"));
+        expect(document.getElementById('mapstore-zoomtomaxextent').getAttribute('aria-label')).toBe('Zoom to initial view');
+        expect(document.getElementById('custom-btn').getAttribute('aria-label')).toBe('Custom label');
+    });
+
+    it('uses a tooltip id based on the button id', () => {
+        ReactDOM.render(<ZoomToMaxExtentButton tooltip="zoom all"/>, document.getElementById("container"));
+        const button = document.getElementById('mapstore-zoomtomaxextent');
+        expect(document.querySelectorAll('[role="tooltip"]').length).toBe(0);
+
+        Simulate.mouseOver(button);
+
+        const tooltips = [...document.querySelectorAll('[role="tooltip"]')];
+        expect(tooltips.map(({id, textContent}) => [id, textContent])).toEqual([
+            ['mapstore-zoomtomaxextent-tooltip', 'zoom all']
+        ]);
+        expect(button.getAttribute('aria-describedby')).toBe('mapstore-zoomtomaxextent-tooltip');
     });
 });
