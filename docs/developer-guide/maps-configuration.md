@@ -792,6 +792,7 @@ example with a request configuration rule in `localConfig.json`:
 The rule can also be provided at runtime by the application state (e.g. the request rules of GeoNode). In this case the Google layers are created again when the rules change. Notes:
 
 ##### Limitations
+
 - the parameter name must be `key` and the value must be the API key itself
 - without an API key the background is empty and a warning is printed in the browser console
 - the key is visible to the browser: restrict it to your domains with the HTTP referrer restriction in the Google Cloud Console
