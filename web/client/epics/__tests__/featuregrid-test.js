@@ -144,7 +144,7 @@ import {
 } from '../featuregrid';
 import { onLocationChanged } from 'connected-react-router';
 import { TEST_TIMEOUT, testEpic, addTimeoutEpic } from './epicTestUtils';
-import { getDefaultFeatureProjection } from '../../utils/FeatureGridUtils';
+import { getDefaultFeatureProjection, VIEWPORT_FILTER_ID } from '../../utils/FeatureGridUtils';
 import { isEmpty, isNil } from 'lodash';
 const filterObj = {
     featureTypeName: 'TEST',
@@ -1474,6 +1474,31 @@ describe('featuregrid Epics', () => {
         }, newState);
     });
 
+
+    it('test syncMapWmsFilter leaves the viewport of the grid out of the layer filter', (done) => {
+        const columnFilter = { format: 'cql', body: "NAME = 'a'", attribute: 'NAME' };
+        const newState = Object.assign({}, state, {
+            featuregrid: {
+                open: true,
+                selectedLayer: "TEST_LAYER",
+                changes: []
+            },
+            layers: {
+                flat: [{ id: "TEST_LAYER", title: "Test Layer" }]
+            },
+            query: {
+                filterObj: {
+                    filters: [columnFilter, { id: VIEWPORT_FILTER_ID, format: 'mapstore-query-panel', spatialField: {} }]
+                }
+            }
+        });
+        testEpic(addTimeoutEpic(syncMapWmsFilter), 1, [{type: UPDATE_QUERY}, {type: START_SYNC_WMS}], actions => {
+            expect(actions.length).toBe(1);
+            expect(actions[0].type).toBe(CHANGE_LAYER_PROPERTIES);
+            expect(actions[0].newProperties.filterObj.filters).toEqual([columnFilter]);
+            done();
+        }, newState);
+    });
 
     it('test startSyncWmsFilter with nativeCrs present in layer props', (done) => {
         const stateFeaturegrid = {
