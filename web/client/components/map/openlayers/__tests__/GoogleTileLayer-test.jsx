@@ -18,6 +18,7 @@ import Layers from '../../../../utils/openlayers/Layers';
 import { getConfigProp, setConfigProp, removeConfigProp } from '../../../../utils/ConfigUtils';
 import OpenlayersLayer from '../Layer';
 import '../plugins/GoogleTileLayer';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../../api/GoogleMapTiles';
 
 const SESSION_RESPONSE = {
     session: 'SESSION_TOKEN',
@@ -83,7 +84,7 @@ describe('Openlayers googletile layer', () => {
         removeConfigProp('apiKeys');
         const warn = expect.spyOn(console, 'warn');
         let errors = 0;
-        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true, onError: () => errors++ });
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, { name: 'ROADMAP', visibility: true, onError: () => errors++ });
         expect.restoreSpies();
         expect(layer).toBeTruthy();
         expect(layer.getSource() instanceof Google).toBe(false);
@@ -98,9 +99,9 @@ describe('Openlayers googletile layer', () => {
         removeConfigProp('apiKeys');
         const warn = expect.spyOn(console, 'warn');
         const options = { name: 'ROADMAP', visibility: true };
-        const layer = Layers.createLayer('googletile', options);
-        expect(Layers.updateLayer('googletile', layer, { ...options, opacity: 0.5 }, options)).toBe(null);
-        expect(Layers.updateLayer('googletile', layer, { ...options, name: 'SATELLITE' }, options)).toBe(null);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
+        expect(Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, opacity: 0.5 }, options)).toBe(null);
+        expect(Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, name: 'SATELLITE' }, options)).toBe(null);
         expect.restoreSpies();
         expect(warn.calls.length).toBe(1);
         expect(fetchCalls.length).toBe(0);
@@ -110,11 +111,11 @@ describe('Openlayers googletile layer', () => {
         removeConfigProp('apiKeys');
         const warn = expect.spyOn(console, 'warn');
         const options = { name: 'ROADMAP', visibility: true };
-        const layer = Layers.createLayer('googletile', options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
         expect.restoreSpies();
         expect(warn.calls.length).toBe(1);
         setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
-        const newLayer = Layers.updateLayer('googletile', layer, { ...options, requestRuleRefreshHash: 'hash-1' }, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, requestRuleRefreshHash: 'hash-1' }, options);
         expect(newLayer).toBeTruthy();
         expect(newLayer).toNotBe(layer);
         expect(newLayer.getSource() instanceof Google).toBe(true);
@@ -126,7 +127,7 @@ describe('Openlayers googletile layer', () => {
     it('creates a new session with the new key when the rules change', () => {
         setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
         const options = { name: 'ROADMAP', visibility: true, requestRuleRefreshHash: 'hash-1' };
-        const layer = Layers.createLayer('googletile', options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
         const oldSource = layer.getSource();
         let disposed = false;
         oldSource.dispose = ((dispose) => function() {
@@ -134,7 +135,7 @@ describe('Openlayers googletile layer', () => {
             return dispose.apply(this, arguments);
         })(oldSource.dispose);
         setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'NEW_RULE_KEY' } }]);
-        const newLayer = Layers.updateLayer('googletile', layer, { ...options, requestRuleRefreshHash: 'hash-2' }, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, requestRuleRefreshHash: 'hash-2' }, options);
         expect(newLayer).toNotBe(layer);
         expect(disposed).toBe(true);
         expect(fetchCalls.length).toBe(2);
@@ -145,14 +146,14 @@ describe('Openlayers googletile layer', () => {
 
     it('creates the layer on update when there is no layer', () => {
         const options = { name: 'ROADMAP', visibility: true };
-        const newLayer = Layers.updateLayer('googletile', null, { ...options, opacity: 0.5 }, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, null, { ...options, opacity: 0.5 }, options);
         expect(newLayer).toBeTruthy();
         expect(newLayer.getSource() instanceof Google).toBe(true);
         newLayer.getSource().dispose();
     });
 
     it('does not create the session for hidden layers', () => {
-        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: false });
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, { name: 'ROADMAP', visibility: false });
         expect(layer).toBeTruthy();
         expect(layer.getVisible()).toBe(false);
         // empty placeholder source, needed by openlayers/Layer.jsx to listen the loading events
@@ -163,7 +164,7 @@ describe('Openlayers googletile layer', () => {
     });
 
     it('creates the session with the key and the preset options', (done) => {
-        const layer = Layers.createLayer('googletile', { id: 'google-hybrid', name: 'HYBRID', visibility: true, opacity: 0.5 });
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, { id: 'google-hybrid', name: 'HYBRID', visibility: true, opacity: 0.5 });
         const source = layer.getSource();
         expect(source instanceof Google).toBe(true);
         expect(layer.get('msId')).toBe('google-hybrid');
@@ -188,7 +189,7 @@ describe('Openlayers googletile layer', () => {
     });
 
     it('adds the Google logo to the viewport attributions', (done) => {
-        const layer = Layers.createLayer('googletile', { name: 'ROADMAP', visibility: true });
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, { name: 'ROADMAP', visibility: true });
         const source = layer.getSource();
         waitForState(source)
             .then(() => {
@@ -212,7 +213,7 @@ describe('Openlayers googletile layer', () => {
 
     it('calls onError when the session request fails', (done) => {
         window.fetch = () => jsonResponse({ error: { message: 'API not enabled' } }, false, 403);
-        const layer = Layers.createLayer('googletile', {
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, {
             name: 'ROADMAP',
             visibility: true,
             onError: () => {
@@ -229,8 +230,8 @@ describe('Openlayers googletile layer', () => {
 
     it('returns a new layer with the Google source when a hidden layer becomes visible', () => {
         const options = { name: 'ROADMAP', visibility: false };
-        const layer = Layers.createLayer('googletile', options);
-        const newLayer = Layers.updateLayer('googletile', layer, { ...options, visibility: true }, options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, visibility: true }, options);
         expect(newLayer).toBeTruthy();
         expect(newLayer).toNotBe(layer);
         expect(newLayer.getVisible()).toBe(true);
@@ -241,8 +242,8 @@ describe('Openlayers googletile layer', () => {
 
     it('keeps the layer when only non session options change', () => {
         const options = { name: 'ROADMAP', visibility: true };
-        const layer = Layers.createLayer('googletile', options);
-        const newLayer = Layers.updateLayer('googletile', layer, { ...options, opacity: 0.3, title: 'new title' }, options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, opacity: 0.3, title: 'new title' }, options);
         expect(newLayer).toBe(null);
         expect(fetchCalls.length).toBe(1);
         layer.getSource().dispose();
@@ -250,21 +251,21 @@ describe('Openlayers googletile layer', () => {
 
     it('keeps the placeholder when a hidden layer changes without becoming visible', () => {
         const options = { name: 'ROADMAP', visibility: false };
-        const layer = Layers.createLayer('googletile', options);
-        expect(Layers.updateLayer('googletile', layer, { ...options, title: 'new title' }, options)).toBe(null);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
+        expect(Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, title: 'new title' }, options)).toBe(null);
         expect(fetchCalls.length).toBe(0);
     });
 
     it('returns a new layer and disposes the old source when the session options change', () => {
         const options = { name: 'ROADMAP', visibility: true };
-        const layer = Layers.createLayer('googletile', options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
         const oldSource = layer.getSource();
         let disposed = false;
         oldSource.dispose = ((dispose) => function() {
             disposed = true;
             return dispose.apply(this, arguments);
         })(oldSource.dispose);
-        const newLayer = Layers.updateLayer('googletile', layer, { ...options, name: 'SATELLITE' }, options);
+        const newLayer = Layers.updateLayer(GOOGLE_TILE_LAYER_TYPE, layer, { ...options, name: 'SATELLITE' }, options);
         expect(newLayer).toBeTruthy();
         expect(newLayer).toNotBe(layer);
         expect(newLayer.getSource() instanceof Google).toBe(true);
@@ -276,14 +277,14 @@ describe('Openlayers googletile layer', () => {
 
     it('disposes the source on remove', () => {
         const options = { name: 'ROADMAP', visibility: true };
-        const layer = Layers.createLayer('googletile', options);
+        const layer = Layers.createLayer(GOOGLE_TILE_LAYER_TYPE, options);
         const source = layer.getSource();
         let disposed = false;
         source.dispose = ((dispose) => function() {
             disposed = true;
             return dispose.apply(this, arguments);
         })(source.dispose);
-        Layers.removeLayer('googletile', options, null, null, layer);
+        Layers.removeLayer(GOOGLE_TILE_LAYER_TYPE, options, null, null, layer);
         expect(disposed).toBe(true);
     });
 
@@ -299,17 +300,17 @@ describe('Openlayers googletile layer', () => {
             document.body.innerHTML = '';
         });
         it('adds a hidden background without errors and without session', () => {
-            const options = { id: 'google', type: 'googletile', name: 'ROADMAP', group: 'background', visibility: false };
-            const cmp = ReactDOM.render(<OpenlayersLayer type="googletile" options={options} map={map} />, document.getElementById('container'));
+            const options = { id: 'google', type: GOOGLE_TILE_LAYER_TYPE, name: 'ROADMAP', group: 'background', visibility: false };
+            const cmp = ReactDOM.render(<OpenlayersLayer type={GOOGLE_TILE_LAYER_TYPE} options={options} map={map} />, document.getElementById('container'));
             expect(cmp.layer).toBeTruthy();
             expect(map.getLayers().getLength()).toBe(1);
             expect(fetchCalls.length).toBe(0);
         });
         it('replaces the layer when the background becomes visible', () => {
-            const options = { id: 'google', type: 'googletile', name: 'ROADMAP', group: 'background', visibility: false };
-            const cmp = ReactDOM.render(<OpenlayersLayer type="googletile" options={options} map={map} />, document.getElementById('container'));
+            const options = { id: 'google', type: GOOGLE_TILE_LAYER_TYPE, name: 'ROADMAP', group: 'background', visibility: false };
+            const cmp = ReactDOM.render(<OpenlayersLayer type={GOOGLE_TILE_LAYER_TYPE} options={options} map={map} />, document.getElementById('container'));
             const hiddenLayer = cmp.layer;
-            ReactDOM.render(<OpenlayersLayer type="googletile" options={{ ...options, visibility: true }} map={map} />, document.getElementById('container'));
+            ReactDOM.render(<OpenlayersLayer type={GOOGLE_TILE_LAYER_TYPE} options={{ ...options, visibility: true }} map={map} />, document.getElementById('container'));
             expect(cmp.layer).toNotBe(hiddenLayer);
             expect(cmp.layer.getSource() instanceof Google).toBe(true);
             expect(map.getLayers().getLength()).toBe(1);
@@ -320,8 +321,8 @@ describe('Openlayers googletile layer', () => {
             removeConfigProp('apiKeys');
             const warn = expect.spyOn(console, 'warn');
             const errors = [];
-            const options = { id: 'google', type: 'googletile', name: 'ROADMAP', group: 'background', visibility: true };
-            const cmp = ReactDOM.render(<OpenlayersLayer type="googletile" options={options} map={map}
+            const options = { id: 'google', type: GOOGLE_TILE_LAYER_TYPE, name: 'ROADMAP', group: 'background', visibility: true };
+            const cmp = ReactDOM.render(<OpenlayersLayer type={GOOGLE_TILE_LAYER_TYPE} options={options} map={map}
                 onCreationError={(opts) => errors.push(opts)} />, document.getElementById('container'));
             expect.restoreSpies();
             expect(warn.calls.length).toBe(1);
@@ -329,7 +330,7 @@ describe('Openlayers googletile layer', () => {
             expect(map.getLayers().getLength()).toBe(1);
             // the rules arrive: refreshLayersOnRulesUpdateEpic sets requestRuleRefreshHash
             setConfigProp('requestsConfigurationRules', [{ urlPattern: GOOGLE_RULE_PATTERN, params: { key: 'RULE_KEY' } }]);
-            ReactDOM.render(<OpenlayersLayer type="googletile" options={{ ...options, requestRuleRefreshHash: 'hash-1' }} map={map}
+            ReactDOM.render(<OpenlayersLayer type={GOOGLE_TILE_LAYER_TYPE} options={{ ...options, requestRuleRefreshHash: 'hash-1' }} map={map}
                 onCreationError={(opts) => errors.push(opts)} />, document.getElementById('container'));
             expect(cmp.layer.getSource() instanceof Google).toBe(true);
             expect(map.getLayers().getLength()).toBe(1);

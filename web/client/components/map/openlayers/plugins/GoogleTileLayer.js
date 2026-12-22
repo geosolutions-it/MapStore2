@@ -11,7 +11,7 @@ import Google from 'ol/source/Google';
 import TileImage from 'ol/source/TileImage';
 
 import Layers from '../../../../utils/openlayers/Layers';
-import { GOOGLE_LAYER_TYPE } from '../../../../api/GoogleMapTiles';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../../api/GoogleMapTiles';
 import {
     getGoogleMapTilesAPIKey,
     getSessionOptions,
@@ -144,7 +144,7 @@ const needsNewLayer = (layer, newOptions, oldOptions) => {
     return isSessionChanged(newOptions, oldOptions);
 };
 
-Layers.registerType(GOOGLE_LAYER_TYPE, {
+Layers.registerType(GOOGLE_TILE_LAYER_TYPE, {
     create: createLayer,
     update: (layer, newOptions, oldOptions) => {
         if (needsNewLayer(layer, newOptions, oldOptions)) {

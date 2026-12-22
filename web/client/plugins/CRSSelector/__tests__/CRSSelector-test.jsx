@@ -7,6 +7,7 @@ import { getPluginForTest } from '../../__tests__/pluginsTestUtils';
 import security from '../../../reducers/security';
 import ReactTestUtils from 'react-dom/test-utils';
 import { SET_PROJECTIONS_CONFIG } from '../actions/crsselector';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../api/GoogleMapTiles';
 
 const defaultAvailableProjections = [
     { value: "EPSG:4326", label: "EPSG:4326" },
@@ -534,7 +535,7 @@ describe('CRSSelector Plugin', () => {
             }, 100);
         };
         it('allows the CRS change with a googletile background (Google Map Tiles API)', (done) => {
-            switchToEPSG4326({ type: "googletile", name: "HYBRID" }, (spySet, spyError) => {
+            switchToEPSG4326({ type: GOOGLE_TILE_LAYER_TYPE, name: "HYBRID" }, (spySet, spyError) => {
                 expect(spyError).toNotHaveBeenCalled();
                 expect(spySet).toHaveBeenCalledWith("EPSG:4326");
             }, done);

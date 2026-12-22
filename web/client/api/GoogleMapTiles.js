@@ -14,7 +14,7 @@ import {
 } from '../utils/GoogleMapTilesUtils';
 
 /** Layer type of the Google Map Tiles API backgrounds */
-export const GOOGLE_LAYER_TYPE = 'googletile';
+export const GOOGLE_TILE_LAYER_TYPE = 'googletile';
 
 /**
  * API client for the Google Map Tiles API

@@ -13,6 +13,7 @@ import ConfigUtils from '../ConfigUtils';
 import { readZip, shpToGeoJSON } from '../FileUtils';
 import axios from '../../libs/ajax';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from '../FeatureInfoAttributeUtils';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../api/GoogleMapTiles';
 
 const { extractTileMatrixSetFromLayers, splitMapAndLayers, flattenGroups, getTitle, isBackgroundCompatibleWithProjection, normalizeLayer } = LayersUtils;
 const typeV1 = "empty";
@@ -1382,7 +1383,7 @@ describe('LayersUtils', () => {
 
     });
     it('excludeGoogleBackground with googletile backgrounds (Google Map Tiles API)', () => {
-        const GOOGLE_TILE_BG = { type: 'googletile', name: 'HYBRID', group: 'background', visibility: true };
+        const GOOGLE_TILE_BG = { type: GOOGLE_TILE_LAYER_TYPE, name: 'HYBRID', group: 'background', visibility: true };
         const OSM_BG = { type: 'osm', group: 'background', visibility: false };
 
         // the visible googletile background is replaced by the first background available
@@ -1390,7 +1391,7 @@ describe('LayersUtils', () => {
         expect(RES_1.length).toBe(2);
         expect(RES_1[0].type).toBe('osm');
         expect(RES_1[0].visibility).toBe(true);
-        expect(RES_1.filter(({ type }) => type === 'googletile').length).toBe(0);
+        expect(RES_1.filter(({ type }) => type === GOOGLE_TILE_LAYER_TYPE).length).toBe(0);
 
         // osm is added when there are no other backgrounds
         const RES_2 = LayersUtils.excludeGoogleBackground([GOOGLE_TILE_BG, wmsLayer]);
@@ -1409,7 +1410,7 @@ describe('LayersUtils', () => {
         expect(RES_3[0]).toEqual({ ...OSM_BG, visibility: true });
     });
     it('isGoogleLayer', () => {
-        expect(LayersUtils.isGoogleLayer({ type: 'googletile' })).toBe(true);
+        expect(LayersUtils.isGoogleLayer({ type: GOOGLE_TILE_LAYER_TYPE })).toBe(true);
         expect(LayersUtils.isGoogleLayer({ type: 'google' })).toBe(true);
         expect(LayersUtils.isGoogleLayer({ type: 'osm' })).toBe(false);
         expect(LayersUtils.isGoogleLayer({})).toBe(false);
@@ -1886,7 +1887,7 @@ describe('LayersUtils', () => {
             // save the documented session options of googletile
             [
                 {
-                    type: "googletile",
+                    type: GOOGLE_TILE_LAYER_TYPE,
                     name: "SATELLITE",
                     mapType: "satellite",
                     language: "it-IT",
@@ -1907,7 +1908,7 @@ describe('LayersUtils', () => {
             // googletile options not defined are not saved
             [
                 {
-                    type: "googletile",
+                    type: GOOGLE_TILE_LAYER_TYPE,
                     name: "ROADMAP"
                 },
                 l => {

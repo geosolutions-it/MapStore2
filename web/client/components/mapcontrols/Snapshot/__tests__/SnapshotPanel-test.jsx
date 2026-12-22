@@ -11,6 +11,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import ReactTestUtils from 'react-dom/test-utils';
 import SnapshotPanel from '../SnapshotPanel';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../../api/GoogleMapTiles';
 
 describe("test the SnapshotPanel", () => {
     beforeEach((done) => {
@@ -52,13 +53,13 @@ describe("test the SnapshotPanel", () => {
     it('isGoogle with googletile and google backgrounds', () => {
         const map = {size: {width: 20, height: 20}, zoom: 10};
         const render = (layers) => ReactDOM.render(<SnapshotPanel map={map} layers={layers} timeout={0} snapshot={{state: "DISABLED"}} active/>, document.getElementById("container"));
-        expect(render([{type: "googletile", name: "HYBRID", group: "background", visibility: true}]).isGoogle()).toBe(true);
+        expect(render([{type: GOOGLE_TILE_LAYER_TYPE, name: "HYBRID", group: "background", visibility: true}]).isGoogle()).toBe(true);
         expect(render([{type: "google", group: "background", visibility: true}]).isGoogle()).toBe(true);
-        expect(render([{type: "googletile", group: "background", visibility: false}, {type: "osm", group: "background", visibility: true}]).isGoogle()).toBe(false);
+        expect(render([{type: GOOGLE_TILE_LAYER_TYPE, group: "background", visibility: false}, {type: "osm", group: "background", visibility: true}]).isGoogle()).toBe(false);
     });
 
     it('shows the Google error instead of the preview with a googletile background', () => {
-        const layers = [{loading: false, type: "googletile", name: "ROADMAP", group: "background", visibility: true}];
+        const layers = [{loading: false, type: GOOGLE_TILE_LAYER_TYPE, name: "ROADMAP", group: "background", visibility: true}];
         const map = {size: {width: 20, height: 20}, zoom: 10};
         const tb = ReactDOM.render(<SnapshotPanel map={map} layers={layers} timeout={0} snapshot={{state: "DISABLED"}} active/>, document.getElementById("container"));
         expect(tb).toExist();

@@ -11,6 +11,7 @@ import { testEpic, addTimeoutEpic, TEST_TIMEOUT } from './epicTestUtils';
 import { refreshLayersOnRulesUpdateEpic } from '../security';
 import { loadRequestsRules, updateRequestsRules } from '../../actions/security';
 import { CHANGE_LAYER_PROPERTIES } from '../../actions/layers';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../api/GoogleMapTiles';
 
 describe('security epics', () => {
     it('refreshLayersOnRulesUpdateEpic refreshes the layers a changed rule applies to', (done) => {
@@ -41,8 +42,8 @@ describe('security epics', () => {
         const geoserverRule = { urlPattern: '^\\/geoserver\\/', params: { authkey: '${securityToken}' } };
         const layers = {
             flat: [
-                { id: 'google-hybrid', type: 'googletile', name: 'HYBRID', group: 'background' },
-                { id: 'google-roadmap', type: 'googletile', name: 'ROADMAP', group: 'background' },
+                { id: 'google-hybrid', type: GOOGLE_TILE_LAYER_TYPE, name: 'HYBRID', group: 'background' },
+                { id: 'google-roadmap', type: GOOGLE_TILE_LAYER_TYPE, name: 'ROADMAP', group: 'background' },
                 { id: 'wms', type: 'wms', url: '/geoserver/wms' },
                 { id: 'osm', type: 'osm', source: 'osm', group: 'background' }
             ]

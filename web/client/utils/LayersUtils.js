@@ -30,7 +30,7 @@ import { getLocale } from './LocaleUtils';
 import { has, includes, indexOf } from 'lodash';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from './FeatureInfoAttributeUtils';
 import { GOOGLE_MAP_TILES_SESSION_OPTIONS } from './GoogleMapTilesUtils';
-import { GOOGLE_LAYER_TYPE } from '../api/GoogleMapTiles';
+import { GOOGLE_TILE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 let LayersUtils;
 
@@ -803,7 +803,7 @@ export const saveLayer = (layer) => {
     !isNil(layer.maxFeaturesInView) ? { maxFeaturesInView: layer.maxFeaturesInView } : {},
     !isNil(layer.cropToProjectionExtent) ? { cropToProjectionExtent: layer.cropToProjectionExtent } : {},
     !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {},
-    layer.type === GOOGLE_LAYER_TYPE ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {},
+    layer.type === GOOGLE_TILE_LAYER_TYPE ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {},
     !isNil(layer.ncwms) ? { ncwms: layer.ncwms } : {});
 };
 
@@ -959,7 +959,7 @@ export const getAuthenticationParam = options => {
  * @param {object} layer the layer configuration
  * @returns {boolean} true for Google layers
  */
-export const isGoogleLayer = (layer) => ['google', GOOGLE_LAYER_TYPE].includes(layer?.type);
+export const isGoogleLayer = (layer) => ['google', GOOGLE_TILE_LAYER_TYPE].includes(layer?.type);
 
 /**
  * Removes google backgrounds and select an alternative one as visible

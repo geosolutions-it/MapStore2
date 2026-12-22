@@ -11,6 +11,7 @@ import axios from '../../libs/ajax';
 import MockAdapter from 'axios-mock-adapter';
 import {addTransformer, resetDefaultPrintingService} from "../../utils/PrintUtils";
 import ReactTestUtils from 'react-dom/test-utils';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../api/GoogleMapTiles';
 
 const initialState = {
     controls: {
@@ -393,7 +394,7 @@ describe('Print Plugin', () => {
 
     it('default configuration with a googletile background (not allowed)', (done) => {
         getPrintPlugin({
-            layers: [{visibility: true, type: "googletile", name: "HYBRID", group: "background"}]
+            layers: [{visibility: true, type: GOOGLE_TILE_LAYER_TYPE, name: "HYBRID", group: "background"}]
         }).then(({ Plugin }) => {
             try {
                 ReactDOM.render(<Plugin

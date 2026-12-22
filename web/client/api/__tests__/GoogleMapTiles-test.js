@@ -13,7 +13,7 @@ import axios from '../../libs/ajax';
 import { getConfigProp, setConfigProp, removeConfigProp } from '../../utils/ConfigUtils';
 import { setStore } from '../../utils/StateUtils';
 import { GOOGLE_MAP_TILES_URL } from '../../utils/GoogleMapTilesUtils';
-import { createSession } from '../GoogleMapTiles';
+import { createSession, GOOGLE_TILE_LAYER_TYPE } from '../GoogleMapTiles';
 
 const GOOGLE_RULE_PATTERN = '^https://tile\\.googleapis\\.com/';
 
@@ -40,6 +40,10 @@ describe('GoogleMapTiles API', () => {
         setStore({});
         restoreConfigProp('apiKeys', previousApiKeys);
         restoreConfigProp('requestsConfigurationRules', previousRules);
+    });
+
+    it('GOOGLE_TILE_LAYER_TYPE is the layer type saved in the maps', () => {
+        expect(GOOGLE_TILE_LAYER_TYPE).toBe('googletile');
     });
 
     describe('createSession', () => {
