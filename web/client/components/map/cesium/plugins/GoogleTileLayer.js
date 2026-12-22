@@ -10,7 +10,7 @@ import * as Cesium from 'cesium';
 import tinycolor from 'tinycolor2';
 
 import Layers from '../../../../utils/cesium/Layers';
-import { createSession } from '../../../../api/GoogleMapTiles';
+import { createSession, GOOGLE_LAYER_TYPE } from '../../../../api/GoogleMapTiles';
 import {
     getGoogleMapTilesAPIKey,
     isGoogleKeyRefreshed,
@@ -95,7 +95,7 @@ const createEmptyProvider = (options) => {
     return provider;
 };
 
-Layers.registerType('googletile', {
+Layers.registerType(GOOGLE_LAYER_TYPE, {
     create: createLayer,
     update: (layer, newOptions, oldOptions = {}) => {
         if (!newOptions?.visibility) {

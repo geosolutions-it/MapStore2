@@ -13,6 +13,9 @@ import {
     getSessionOptions
 } from '../utils/GoogleMapTilesUtils';
 
+/** Layer type of the Google Map Tiles API backgrounds */
+export const GOOGLE_LAYER_TYPE = 'googletile';
+
 /**
  * API client for the Google Map Tiles API
  * @memberof api

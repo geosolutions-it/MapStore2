@@ -30,6 +30,7 @@ import { getLocale } from './LocaleUtils';
 import { has, includes, indexOf } from 'lodash';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from './FeatureInfoAttributeUtils';
 import { GOOGLE_MAP_TILES_SESSION_OPTIONS } from './GoogleMapTilesUtils';
+import { GOOGLE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 let LayersUtils;
 
@@ -802,7 +803,7 @@ export const saveLayer = (layer) => {
     !isNil(layer.maxFeaturesInView) ? { maxFeaturesInView: layer.maxFeaturesInView } : {},
     !isNil(layer.cropToProjectionExtent) ? { cropToProjectionExtent: layer.cropToProjectionExtent } : {},
     !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {},
-    layer.type === 'googletile' ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {},
+    layer.type === GOOGLE_LAYER_TYPE ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {},
     !isNil(layer.ncwms) ? { ncwms: layer.ncwms } : {});
 };
 
@@ -950,18 +951,15 @@ export const getAuthenticationParam = options => {
     // the layer shares one request configuration, so the rule must apply to all of its URLs
     return addAuthenticationParameter(urls, {}, options.securityToken, options.security?.sourceId);
 };
-/**
- * Layer types of the Google backgrounds: `googletile` (Google Map Tiles API)
- * and the removed `google` type, still possible in maps saved with older versions
- */
-export const GOOGLE_LAYER_TYPES = ['google', 'googletile'];
 
 /**
- * Checks if a layer is a Google background, whose tiles cannot be cached, printed or exported
+ * Checks if a layer is a Google background, whose tiles cannot be cached, printed or exported.
+ * Google layer new types: `googletile` (Google Map Tiles API) and the removed old api `google` type,
+ * still possible in maps saved with older versions
  * @param {object} layer the layer configuration
  * @returns {boolean} true for Google layers
  */
-export const isGoogleLayer = (layer) => GOOGLE_LAYER_TYPES.includes(layer?.type);
+export const isGoogleLayer = (layer) => ['google', GOOGLE_LAYER_TYPE].includes(layer?.type);
 
 /**
  * Removes google backgrounds and select an alternative one as visible

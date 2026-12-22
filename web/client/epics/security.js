@@ -35,6 +35,7 @@ import { LOCAL_CONFIG_LOADED } from '../actions/localConfig';
 import { layersSelector } from '../selectors/layers';
 import { changeLayerProperties } from '../actions/layers';
 import { GOOGLE_MAP_TILES_URL } from '../utils/GoogleMapTilesUtils';
+import { GOOGLE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 /**
  * checks if a content is protected in a map
@@ -252,7 +253,7 @@ const getChangedRuleUrlPatterns = (oldRules, newRules) => {
  * @returns {string[]} the URLs of the layer
  */
 const getLayerRequestUrls = (layer) => {
-    if (layer?.type === 'googletile') {
+    if (layer?.type === GOOGLE_LAYER_TYPE) {
         return [GOOGLE_MAP_TILES_URL];
     }
     return castArray(layer?.url ?? []);

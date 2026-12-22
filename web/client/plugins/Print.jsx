@@ -40,6 +40,7 @@ import Text from '../components/layout/Text';
 import Button from '../components/layout/Button';
 import { getResolutionMultiplier } from '../utils/PrintUtils';
 import Portal from '../components/misc/Portal';
+import { GOOGLE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 /**
  * Print plugin. This plugin allows to print current map view. **note**: this plugin requires the  **printing module** to work.
@@ -400,7 +401,7 @@ export default {
                         syncMapPreview: false,      // make it false to prevent map sync
                         useFixedScales: false,
                         scales: [],
-                        ignoreLayers: ["google", "googletile"],
+                        ignoreLayers: ["google", GOOGLE_LAYER_TYPE],
                         defaultBackground: ["osm", "wms", "empty"],
                         closeGlyph: "1-close",
                         submitConfig: {
