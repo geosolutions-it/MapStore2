@@ -571,8 +571,8 @@ If **Continuous interval** is selected in the *Type* option, the filter lets the
 - The **Layer**, with an optional filter (the <img src="../img/button/filter-layer.jpg" class="ms-docbutton"/> button next to it). The limits read from the layer are the ones of the filtered data, for example to leave out the rows that hold a placeholder date.
 - The **Value Attribute**, among the numeric and date attributes of the layer: numbers, dates, dates with time and times.
 - The **Limits** of the interval:
-    - `From layer`: the smallest and the largest value of the attribute, read from the layer. They are the initial values of the filter and the extent of the slider. They are not enforced: a value typed in a field can be outside them.
-    - `User defined`: a minimum and a maximum typed by the user. Each of them can be left empty: that side of the interval stays open and shows the value read from the layer. No value outside these limits can be selected: a field is marked in red while it holds one and takes its previous value back when it is left, the calendar offers only the dates between the limits, and the filter never returns data outside them.
+  - `From layer`: the smallest and the largest value of the attribute, read from the layer. They are the hints of the empty fields and the extent of the slider. They are not enforced: a value typed in a field can be outside them.
+  - `User defined`: a minimum and a maximum typed by the user. Each of them can be left empty: that side of the interval stays open and takes the value read from the layer as its hint. No value outside these limits can be selected: a field is marked in red while it holds one and takes its previous value back when it is left, the calendar offers only the dates between the limits, and the filter never returns data outside them.
 
 In the **Layout** tab a continuous interval uses the same options of the other filters:
 
