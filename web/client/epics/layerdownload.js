@@ -42,7 +42,7 @@ import {
     MAP_CONFIG_LOADED
 } from '../actions/config';
 
-import { serviceSelector, exportDataResultsSelector, widgetDownloadViewportSelector, exportLayerSelector } from '../selectors/layerdownload';
+import { serviceSelector, exportDataResultsSelector, exportLayerSelector } from '../selectors/layerdownload';
 import { queryPanelSelector, wfsDownloadSelector } from '../selectors/controls';
 import { currentLocaleSelector } from '../selectors/locale';
 import { mapBboxSelector } from '../selectors/map';
@@ -57,7 +57,7 @@ import { download } from '../observables/wps/download';
 import { referenceOutputExtractor, makeOutputsExtractor, getExecutionStatus  } from '../observables/wps/execute';
 
 import { mergeFiltersToOGC } from '../utils/FilterUtils';
-import { getByOutputFormat, NETCDF_FORMAT } from '../utils/FileFormatUtils';
+import { getByOutputFormat, isTabularFormat, NETCDF_FORMAT } from '../utils/FileFormatUtils';
 import { getLayerTitle, getSearchUrl, getWFSLayerName } from '../utils/LayersUtils';
 import { bboxToFeatureGeometry } from '../utils/CoordinatesUtils';
 import { interceptOGCError } from '../utils/ObservableUtils';
@@ -312,10 +312,10 @@ const getTimeLayerParams = (state, action, layer) => {
     return {isVectorLayer, timeParam, temporalFilter};
 };
 
-const TABULAR_FORMATS = ["csv", "text/csv", "excel", "excel2007"];
-
-// Dashboard layers may lack a cached description. Resolve the geometry only when
-// needed for a spatial export or to filter the rows by the map extent.
+/**
+ * Returns the name of the geometry attribute of the layer.
+ * When `required`, it asks the service for it if the layer is not described yet (e.g. in a dashboard).
+ */
 const getExportGeometryAttribute = (state, layer, required) => {
     const geometryAttribute = extractGeometryAttributeName(layerDescribeSelector(state, getWFSLayerName(layer)));
     if (geometryAttribute || !required) {
@@ -326,27 +326,21 @@ const getExportGeometryAttribute = (state, layer, required) => {
         .catch(() => Rx.Observable.of(undefined));
 };
 
-const prepareExport = (state, action) => {
-    const layer = exportLayerSelector(state);
-    const widgetViewport = widgetDownloadViewportSelector(state);
-    const mapBbox = widgetViewport || mapBboxSelector(state);
-    const { cropDataSet, selectedFormat, propertyName: attributes } = action.downloadOptions;
-    const exportsTableColumns = !!layer?.widgetId && TABULAR_FORMATS.includes(selectedFormat);
-    const applyViewport = cropDataSet || !!widgetViewport;
-    const needsGeometry = (!!widgetViewport && !!applyViewport) || (!!attributes && (!exportsTableColumns || cropDataSet));
-    return getExportGeometryAttribute(state, layer, needsGeometry).map(geometryAttribute => ({
-        state, layer, mapBbox, cropDataSet: applyViewport, exportsTableColumns, geometryAttribute
-    }));
-};
-
 export const startFeatureExportDownload = (action$, store) =>
-    action$.ofType(DOWNLOAD_FEATURES).switchMap(action => prepareExport(store.getState(), action).switchMap(({
-        state, layer, mapBbox, cropDataSet, exportsTableColumns, geometryAttribute
-    }) => {
+    action$.ofType(DOWNLOAD_FEATURES).switchMap(action => {
+        const state = store.getState();
+        const layer = exportLayerSelector(state);
+        const { cropDataSet, selectedFormat, propertyName } = action.downloadOptions;
+        // a subset of attributes exported to a spatial format needs the geometry too
+        const addGeometry = !!propertyName && !isTabularFormat(selectedFormat);
+        return getExportGeometryAttribute(state, layer, addGeometry)
+            .map(geometryAttribute => ({ action, state, layer, cropDataSet, addGeometry, geometryAttribute }));
+    }).switchMap(({ action, state, layer, cropDataSet, addGeometry, geometryAttribute }) => {
         const {virtualScroll = false} = state.featuregrid || {};
         const service = serviceSelector(state);
+        const mapBbox = mapBboxSelector(state);
         const currentLocale = currentLocaleSelector(state);
-        const exportedGeometry = geometryAttribute && !exportsTableColumns ? [geometryAttribute] : [];
+        const exportedGeometry = addGeometry && geometryAttribute ? [geometryAttribute] : [];
         const propertyNames = action.downloadOptions.propertyName ? [
             ...exportedGeometry,
             ...action.downloadOptions.propertyName
@@ -517,7 +511,7 @@ export const startFeatureExportDownload = (action$, store) =>
         };
 
         return service === 'wps' ? wpsFlow() : wfsFlow();
-    }));
+    });
 
 export const closeExportDownload = (action$, store) =>
     action$.ofType(TOGGLE_CONTROL)

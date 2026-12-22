@@ -10,11 +10,16 @@ import expect from 'expect';
 
 import {
     downloadLayerSelector,
-    wfsFilterSelector,
-    widgetDownloadPropertyNamesSelector,
-    widgetDownloadViewportSelector
+    downloadPropertyNamesSelector,
+    exportLayerSelector,
+    wfsFilterSelector
 } from '../layerdownload';
 
+const DEFAULT_FILTER = {
+    featureTypeName: "ws:layer",
+    filterType: 'OGC',
+    ogcVersion: '1.1.0'
+};
 
 describe('Test layers selectors', () => {
     it('test downloadLayerSelector', () => {
@@ -22,192 +27,59 @@ describe('Test layers selectors', () => {
         expect(layer).toExist();
         expect(layer).toEqual({id: "ws:layer_1"});
     });
-    describe('wfsFilterSelector with filters coming from other widgets', () => {
-        const interactionFilter = { id: "i1", format: "logic", logic: "OR", filters: [{ format: "cql", body: "year >= '2000-01-01'" }] };
-        it('adds the filters applied by other widgets to the table filter', () => {
-            const result = wfsFilterSelector({
-                featuregrid: {open: false},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "ws:layer"}},
-                widgets: {containers: {floating: {widgets: [{id: "id", widgetType: "table", interactionFilters: [interactionFilter]}]}}}
-            });
-            expect(result).toEqual({
-                featureTypeName: "ws:layer",
-                filterType: 'OGC',
-                ogcVersion: '1.1.0',
+    describe('exportLayerSelector', () => {
+        const selectedLayers = {flat: [{id: 'selected', name: 'ws:selected'}], selected: ['selected']};
+        it('returns the layer passed by the caller, also when another layer is selected', () => {
+            expect(exportLayerSelector({
+                layers: selectedLayers,
+                layerdownload: {downloadLayer: {id: 'requested', name: 'ws:layer'}}
+            })).toEqual({id: 'requested', name: 'ws:layer'});
+        });
+        it('returns the selected layer when the caller passed none', () => {
+            expect(exportLayerSelector({layers: selectedLayers})).toEqual({id: 'selected', name: 'ws:selected'});
+        });
+    });
+    describe('wfsFilterSelector', () => {
+        it('returns the whole layer when the caller passed no filter', () => {
+            expect(wfsFilterSelector({
+                layerdownload: {downloadLayer: {name: "ws:layer"}, downloadRequest: null}
+            })).toEqual(DEFAULT_FILTER);
+        });
+        it('returns the filter passed by the caller, completed with the type name', () => {
+            const interactionFilter = { format: "logic", logic: "OR", filters: [{ format: "cql", body: "year >= 2000" }] };
+            const filterObj = {
+                filterFields: [{attribute: "NAME", operator: "ilike", value: "a", type: "string", groupId: 1}],
                 filters: [interactionFilter]
-            });
-        });
-        it('applies the quick filters of the table also without a table filter', () => {
-            const result = wfsFilterSelector({
-                featuregrid: {open: false},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "ws:layer"}},
-                widgets: {containers: {floating: {widgets: [{
-                    id: "id",
-                    widgetType: "table",
-                    options: {propertyName: ["NAME"]},
-                    quickFilters: {NAME: {rawValue: "a", value: "a", operator: "ilike", type: "string", attribute: "NAME"}}
-                }]}}}
-            });
-            expect(result.featureTypeName).toBe("ws:layer");
-            expect(result.filterFields.length).toBe(1);
-            expect(result.filterFields[0].attribute).toBe("NAME");
-            expect(result.filterFields[0].value).toBe("a");
-        });
-        it('includes filters inherited through a synchronized widget using the same layer', () => {
-            const layer = {name: 'ws:layer'};
-            const source = {
-                id: 'source', widgetType: 'table', layer,
-                options: {propertyName: ['NAME']},
-                quickFilters: {NAME: {value: 'Rome', rawValue: 'Rome', operator: 'ilike', type: 'string'}}
             };
-            const table = {
-                id: 'id', widgetType: 'table', layer, mapSync: true,
-                dependenciesMap: {layer: 'widgets[source].layer', options: 'widgets[source].options', quickFilters: 'widgets[source].quickFilters'}
-            };
-            const result = wfsFilterSelector({
-                layerdownload: {downloadLayer: {...layer, widgetId: 'id'}},
-                widgets: {
-                    dependencies: {
-                        'widgets[source].layer': 'widgets[source].layer',
-                        'widgets[source].options': 'widgets[source].options',
-                        'widgets[source].quickFilters': 'widgets[source].quickFilters'
-                    },
-                    containers: {floating: {widgets: [source, table]}}
-                }
-            });
-            expect(result.filterFields[0].attribute).toBe('NAME');
-            expect(result.filterFields[0].value).toBe('Rome');
+            expect(wfsFilterSelector({
+                layerdownload: {downloadLayer: {name: "ws:layer"}, downloadRequest: {filterObj}}
+            })).toEqual({...DEFAULT_FILTER, ...filterObj});
         });
-    });
-    describe('widgetDownloadViewportSelector', () => {
-        const viewport = { bounds: { minx: 0, miny: 0, maxx: 10, maxy: 10 }, crs: "EPSG:3857" };
-        const state = (table) => ({
-            layerdownload: {downloadLayer: {widgetId: "tbl", name: "name"}},
-            widgets: {containers: {floating: {widgets: [
-                {id: "map1", widgetType: "map", maps: [{mapId: "m1", bbox: viewport}], selectedMapId: "m1"},
-                table
-            ]}}, dependencies: {"widgets[map1].maps[m1].viewport": "widgets[map1].maps[m1].bbox"}}
+        it('keeps the type name and version of the filter passed by the caller', () => {
+            const filterObj = {featureTypeName: "ws:other", ogcVersion: '2.0.0', filterFields: []};
+            expect(wfsFilterSelector({
+                layerdownload: {downloadLayer: {name: "ws:layer"}, downloadRequest: {filterObj}}
+            })).toEqual({featureTypeName: "ws:other", filterType: 'OGC', ogcVersion: '2.0.0', filterFields: []});
         });
-        it('returns the viewport of the map the table is synchronized with', () => {
-            const table = {id: "tbl", widgetType: "table", mapSync: true, dependenciesMap: {viewport: "widgets[map1].maps[m1].viewport"}};
-            expect(widgetDownloadViewportSelector(state(table))).toEqual(viewport);
-        });
-        it('uses the main map viewport for a widget even when a layer is selected', () => {
-            const table = {id: 'tbl', widgetType: 'table', mapSync: true, dependenciesMap: {viewport: 'viewport'}};
-            const current = state(table);
-            current.widgets.dependencies = {viewport: 'map.bbox'};
-            current.map = {present: {bbox: viewport}};
-            current.layers = {flat: [{id: 'selected', name: 'another'}], selected: ['selected']};
-            expect(widgetDownloadViewportSelector(current)).toEqual(viewport);
-        });
-        it('uses the default main map dependency when a synchronized widget has no dependency map', () => {
-            const current = state({id: 'tbl', widgetType: 'table', mapSync: true});
-            current.widgets.dependencies = {viewport: 'map.bbox'};
-            current.map = {present: {bbox: viewport}};
-            expect(widgetDownloadViewportSelector(current)).toEqual(viewport);
-        });
-        it('returns null when the table is not synchronized with a map', () => {
-            const table = {id: "tbl", widgetType: "table", mapSync: false, dependenciesMap: {viewport: "widgets[map1].maps[m1].viewport"}};
-            expect(widgetDownloadViewportSelector(state(table))).toBe(null);
-            expect(widgetDownloadViewportSelector({...state(table), layerdownload: {downloadLayer: {name: "name"}}})).toBe(null);
-        });
-    });
-    describe('widgetDownloadPropertyNamesSelector', () => {
-        const tableWidget = {
-            id: "id",
-            widgetType: "table",
-            options: {
-                propertyName: ["A", {name: "B"}, "C"],
-                columnSettings: {C: {hide: true}, A: {width: 100}}
-            }
-        };
-        const state = (extra = {}) => ({
-            layerdownload: {downloadLayer: {widgetId: "id", name: "name"}},
-            widgets: {containers: {floating: {widgets: [tableWidget]}}},
-            ...extra
-        });
-        it('returns the visible columns of the table widget', () => {
-            expect(widgetDownloadPropertyNamesSelector(state())).toEqual(["A", "B"]);
-        });
-        it('uses widget columns even when another map layer is selected', () => {
-            expect(widgetDownloadPropertyNamesSelector(state({layers: {flat: [{id: 'other'}], selected: ['other']}}))).toEqual(['A', 'B']);
-        });
-        it('returns null when the download does not come from a table widget', () => {
-            expect(widgetDownloadPropertyNamesSelector(state({layerdownload: {downloadLayer: {name: "name"}}}))).toBe(null);
-            expect(widgetDownloadPropertyNamesSelector(state({layerdownload: {downloadLayer: {widgetId: "other", name: "name"}}}))).toBe(null);
-        });
-    });
-    const filterObj = {featureTypeName: "test"};
-    describe('test wfsFilterSelector', () => {
-        it('featureGridOpen true, wfsFilter valid', () => {
-            let result = wfsFilterSelector({
+        it('does not use the filter of the attribute table when the caller passed none', () => {
+            expect(wfsFilterSelector({
                 featuregrid: {open: true},
-                query: {filterObj}
-            });
-            expect(result).toExist();
-            expect(result).toEqual(filterObj);
+                query: {filterObj: {featureTypeName: "ws:grid", filterFields: [{attribute: "A", value: 1}]}},
+                layerdownload: {downloadLayer: {name: "ws:layer"}}
+            })).toEqual(DEFAULT_FILTER);
         });
-        it('featureGridOpen true, wfsFilter not valid', () => {
-            let result = wfsFilterSelector({
-                featuregrid: {open: true},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "name"}},
-                widgets: {containers: {floating: {widgets: [{id: "id", widgetType: "table", filter: filterObj}]}}}
-            });
-            expect(result).toExist();
-            expect(result).toEqual(filterObj);
-        });
-        it('featureGridOpen false, downloadLayer', () => {
-            let result = wfsFilterSelector({
-                featuregrid: {open: false},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "name"}},
-                widgets: {containers: {floating: {widgets: [{id: "id", widgetType: "table", filter: filterObj}]}}}
-            });
-            expect(result).toExist();
-            expect(result).toEqual(filterObj);
-        });
-        it('featureGridOpen false, no filter added using default filterObj', () => {
-            let result = wfsFilterSelector({
-                featuregrid: {open: false},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "name"}},
-                widgets: {containers: {floating: {widgets: [{id: "id", widgetType: "table"}]}}}
-            });
-            expect(result).toExist();
-            expect(result).toEqual({
-                featureTypeName: "name",
-                filterType: 'OGC',
-                ogcVersion: '1.1.0'
-            });
-        });
-        it('featureGridOpen false, quickFilter added along with default filterObj', () => {
-            let filter = {
-                featureTypeName: "name",
-                filterType: 'OGC',
-                ogcVersion: '1.1.0',
-                filterFields: []
-            };
-            let quickFilters = {
-                "states": {
-                    attribute: "states",
-                    operator: "ilike",
-                    rawValue: "a",
-                    type: "string",
-                    value: "a"
-                }
-            };
-            let options = {
-                propertyName: ["states"]
-            };
-            let result = wfsFilterSelector({
-                featuregrid: {open: false},
-                layerdownload: {downloadLayer: {widgetId: "id", name: "name"}},
-                widgets: {containers: {floating: {widgets: [{id: "id", widgetType: "table", quickFilters, filter, options}]}}}
-            });
-            expect(result).toExist();
-            expect(result.filterFields.length).toBe(1);
-            expect(result.filterFields[0].value).toBe('a');
-            expect(result.filterFields[0].operator).toBe('ilike');
-            expect(result.filterFields[0].attribute).toBe('states');
+        it('returns null when there is no layer to export', () => {
+            expect(wfsFilterSelector({layerdownload: {}})).toBe(null);
         });
     });
-
+    describe('downloadPropertyNamesSelector', () => {
+        it('returns the attributes passed by the caller', () => {
+            expect(downloadPropertyNamesSelector({
+                layerdownload: {downloadRequest: {propertyNames: ["A", "B"]}}
+            })).toEqual(["A", "B"]);
+        });
+        it('returns undefined, to export all the attributes, when the caller passed none', () => {
+            expect(downloadPropertyNamesSelector({layerdownload: {downloadRequest: null}})).toBe(undefined);
+        });
+    });
 });

@@ -9,8 +9,15 @@
 export const CHECK_WPS_AVAILABILITY = "LAYERDOWNLOAD:CHECK_WPS_AVAILABILITY";
 export const CHECKING_WPS_AVAILABILITY = "LAYERDOWNLOAD:CHECKING_WPS_AVAILABILITY";
 export const DOWNLOAD_FEATURES = "LAYERDOWNLOAD:DOWNLOAD_FEATURES";
-export const CLEAR_DOWNLOAD_LAYER = "LAYERDOWNLOAD:CLEAR_DOWNLOAD_LAYER";
-export const clearDownloadLayer = () => ({type: CLEAR_DOWNLOAD_LAYER});
+export const SET_DOWNLOAD_REQUEST = "LAYERDOWNLOAD:SET_DOWNLOAD_REQUEST";
+/**
+ * Sets what the export dialog exports, without loading the layer description again.
+ * Used by callers that already show the data of the layer, like the attribute table.
+ * @memberof actions.layerdownload
+ * @param {object} layer the layer configuration
+ * @param {object} [request] what to export: `filterObj` (MapStore filter format) and `propertyNames`
+ */
+export const setDownloadRequest = (layer, request) => ({type: SET_DOWNLOAD_REQUEST, layer, request});
 export const DOWNLOAD_FINISHED = "LAYERDOWNLOAD:DOWNLOAD_FINISHED";
 export const DOWNLOAD_OPTIONS_CHANGE = "LAYERDOWNLOAD:FORMAT_SELECTED";
 export const CLEAR_DOWNLOAD_OPTIONS = "LAYERDOWNLOAD:CLEAR_DOWNLOAD_OPTIONS";

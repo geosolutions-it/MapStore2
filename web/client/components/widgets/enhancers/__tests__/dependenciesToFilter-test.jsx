@@ -300,4 +300,109 @@ describe('widgets dependenciesToFilter enhancer', () => {
             }} filter={inputFilterObjSpatial} />, document.getElementById("container"));
 
     });
+    describe('filterObj, the whole filter in MapStore format', () => {
+        const viewport = { "bounds": { "minx": "-1", "miny": "-1", "maxx": "1", "maxy": "1" }, "crs": "EPSG:4326", "rotation": 0 };
+        const viewportField = {
+            attribute: "geometry",
+            method: 'Rectangle',
+            operation: 'INTERSECTS',
+            geometry: {
+                type: 'Polygon',
+                radius: 0,
+                projection: 'EPSG:4326',
+                coordinates: [[[-1, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]]],
+                extent: [-1, -1, 1, 1],
+                center: [0, 0]
+            }
+        };
+        const interactionFilter = { format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: 'prop = 1' }] };
+        it('holds the filter, the viewport, the cql_filter of the dependency and the interaction filters', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.spatialField).toEqual([inputFilterObjSpatial.spatialField, viewportField]);
+                expect(props.filterObj.filters).toEqual([
+                    { format: 'cql', version: '1.0.0', body: "prop = 'value'" },
+                    interactionFilter
+                ]);
+                done();
+            }));
+            ReactDOM.render(<Sink
+                mapSync
+                geomProp="geometry"
+                layer={{ name: "test", id: "test" }}
+                interactionFilters={[interactionFilter]}
+                dependencies={{
+                    layers: [{ id: "test", params: { cql_filter: "prop = 'value'" } }],
+                    viewport
+                }}
+                filter={inputFilterObjSpatial} />, document.getElementById("container"));
+        });
+        it('has no viewport when the widget is not synchronized with the map', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.spatialField).toEqual(inputFilterObjSpatial.spatialField);
+                expect(props.filterObj.filters).toEqual([interactionFilter]);
+                done();
+            }));
+            ReactDOM.render(<Sink
+                geomProp="geometry"
+                interactionFilters={[interactionFilter]}
+                dependencies={{ viewport }}
+                filter={inputFilterObjSpatial} />, document.getElementById("container"));
+        });
+        it('has no viewport when the widget has no geometry attribute, as the OGC filter', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filter).toBe(undefined);
+                expect(props.filterObj).toEqual({});
+                done();
+            }));
+            ReactDOM.render(<Sink mapSync dependencies={{ viewport }} />, document.getElementById("container"));
+        });
+        it('holds the quick filters of the table', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.filterFields.length).toBe(1);
+                expect(props.filterObj.filterFields[0].attribute).toBe("state_abbr");
+                expect(props.filterObj.filterFields[0].value).toBe("I");
+                expect(props.filterObj.filterFields[0].operator).toBe("ilike");
+                done();
+            }));
+            ReactDOM.render(<Sink
+                quickFilters={inputQuickFiltersStateAbbr}
+                options={{ propertyName: ["state_abbr"] }} />, document.getElementById("container"));
+        });
+        it('does not add the viewport to spatial fields joined with OR', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.spatialField).toEqual(spatialFilterMultiple.spatialField);
+                expect(props.filterObj.spatialFieldOperator).toBe("OR");
+                done();
+            }));
+            ReactDOM.render(<Sink
+                mapSync
+                geomProp="geometry"
+                dependencies={{ viewport }}
+                filter={spatialFilterMultiple} />, document.getElementById("container"));
+        });
+        it('adds the viewport with AND to a single spatial field, whatever its operator', (done) => {
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.spatialField).toEqual([inputFilterObjSpatial.spatialField, viewportField]);
+                expect(props.filterObj.spatialFieldOperator).toBe("AND");
+                done();
+            }));
+            ReactDOM.render(<Sink
+                mapSync
+                geomProp="geometry"
+                dependencies={{ viewport }}
+                filter={{ ...inputFilterObjSpatial, spatialFieldOperator: "OR" }} />, document.getElementById("container"));
+        });
+        it('does not add the viewport next to a BBOX spatial field', (done) => {
+            const bboxField = { operation: "BBOX", attribute: "geometry", geometry: { extent: [[1, 1, 2, 2]], projection: "EPSG:4326" } };
+            const Sink = dependenciesToFilter(createSink(props => {
+                expect(props.filterObj.spatialField).toEqual(bboxField);
+                done();
+            }));
+            ReactDOM.render(<Sink
+                mapSync
+                geomProp="geometry"
+                dependencies={{ viewport }}
+                filter={{ spatialField: bboxField }} />, document.getElementById("container"));
+        });
+    });
 });

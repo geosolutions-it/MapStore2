@@ -19,7 +19,20 @@ import {error} from '../../../actions/notifications';
 import { gridTools } from '../../../plugins/featuregrid/index';
 import { getFeature } from '../../../api/WFS';
 import { getWFSLayerName } from '../../../utils/LayersUtils';
-const withSorting = () => withPropsOnChange(["gridEvents"], ({ gridEvents = {}, updateProperty = () => { }, id } = {}) => ({
+import { getAttributesNames } from '../../../utils/FeatureGridUtils';
+
+/**
+ * Adds `propertyNames`, the attributes of the columns the table shows, so the menu items can use them.
+ */
+const withVisibleColumns = () => withPropsOnChange(["options"], ({ options } = {}) => {
+    const propertyNames = getAttributesNames(options?.propertyName);
+    return {
+        propertyNames: propertyNames?.length
+            ? propertyNames.filter(name => !options?.columnSettings?.[name]?.hide)
+            : undefined
+    };
+});
+const withSorting = () =>withPropsOnChange(["gridEvents"], ({ gridEvents = {}, updateProperty = () => { }, id } = {}) => ({
     gridEvents: {
         ...gridEvents,
         onGridSort: (sortBy, sortOrder) => updateProperty(id, "sortOptions", { sortBy, sortOrder })
@@ -105,6 +118,7 @@ export default compose(
     deleteWidget,
     editableWidget(),
     defaultIcons(),
+    withVisibleColumns(),
     withHeaderTools(),
     withSorting()
 );

@@ -8,16 +8,8 @@
 
 import { createSelector } from 'reselect';
 
-import { isFeatureGridOpen } from './featuregrid';
 import { getSelectedLayer } from './layers';
-import { wfsFilter } from './query';
-import { composeFilterObject } from '../components/widgets/enhancers/utils';
-
-import { getTableWidgets, createPathSelector, getDependenciesMap, dependenciesSelector } from './widgets';
 import { getWFSLayerName } from '../utils/LayersUtils';
-import { getAttributesNames } from '../utils/FeatureGridUtils';
-import { composeAttributeFilters } from '../utils/FilterUtils';
-import { buildDependencies } from '../components/widgets/enhancers/dependenciesToWidget';
 
 export const layerDownloadControlEnabledSelector = state => state?.controls?.layerdownload?.enabled;
 export const downloadOptionsSelector = state => state?.layerdownload?.downloadOptions;
@@ -30,94 +22,45 @@ export const serviceSelector = state => state?.layerdownload?.service;
 
 export const downloadLayerSelector = state => state?.layerdownload?.downloadLayer;
 
-const downloadWidgetSelector = createSelector(
-    downloadLayerSelector,
-    getTableWidgets,
-    (downloadLayer, tables) => downloadLayer?.widgetId
-        ? tables.find(table => table.id === downloadLayer.widgetId)
-        : null
-);
+/**
+ * Returns what the caller of the export asked for: `filterObj` and `propertyNames`.
+ */
+export const downloadRequestSelector = state => state?.layerdownload?.downloadRequest;
 
+/**
+ * Returns the attributes to export, or `undefined` to export all of them.
+ */
+export const downloadPropertyNamesSelector = state => downloadRequestSelector(state)?.propertyNames;
+
+/**
+ * Returns the layer to export: the one passed by the caller, or the selected layer.
+ */
 export const exportLayerSelector = createSelector(
-    getSelectedLayer,
     downloadLayerSelector,
-    downloadWidgetSelector,
-    (mapLayer, downloadLayer, widget) => widget ? downloadLayer : mapLayer || downloadLayer
+    getSelectedLayer,
+    (downloadLayer, mapLayer) => downloadLayer || mapLayer
 );
 
+/**
+ * Returns the filter of the exported data, in MapStore filter format.
+ * It is the filter passed by the caller, or the whole layer when the caller passed none.
+ */
 export const wfsFilterSelector = createSelector(
-    isFeatureGridOpen,
-    wfsFilter,
-    getSelectedLayer,
-    downloadLayerSelector,
-    downloadWidgetSelector,
-    state => state,
-    (
-        featureGridOpen,
-        wfsFilterObj,
-        mapLayer,
-        downloadLayer,
-        widget,
-        state
-    ) => {
-        const selectedLayer = widget ? downloadLayer : mapLayer || downloadLayer;
-        const typeName = getWFSLayerName(selectedLayer);
-        const defaultFilter = typeName ? { featureTypeName: typeName, filterType: 'OGC', ogcVersion: '1.1.0' } : null;
-        let updatedFilter = widget?.filter;
-        if (widget?.quickFilters && (widget.filter || defaultFilter)) {
-            updatedFilter = composeFilterObject(widget.filter || defaultFilter, widget.quickFilters, widget.options);
+    exportLayerSelector,
+    downloadRequestSelector,
+    (layer, request) => {
+        const typeName = getWFSLayerName(layer);
+        if (!typeName) {
+            return null;
         }
-        const dependencies = widget?.mapSync && widget.dependenciesMap
-            ? buildDependencies(widget.dependenciesMap, dependenciesSelector(state), widget.id)
-            : null;
-        if (widget?.layer && dependencies?.layer?.name === widget.layer.name) {
-            if (dependencies.quickFilters) {
-                updatedFilter = composeFilterObject(updatedFilter || defaultFilter, dependencies.quickFilters, dependencies.options);
-            }
-            if (dependencies.filter) {
-                const base = updatedFilter || defaultFilter;
-                updatedFilter = { ...base, ...composeAttributeFilters([base, dependencies.filter]) };
-            }
-        }
-        // The rows of the table also depend on the filters applied to it by other widgets, e.g. a dynamic filter.
-        if (widget?.interactionFilters?.length) {
-            const base = updatedFilter || defaultFilter;
-            updatedFilter = { ...base, filters: [...(base?.filters || []), ...widget.interactionFilters] };
-        }
-        return featureGridOpen && !widget ? wfsFilterObj || updatedFilter : typeName ? updatedFilter || defaultFilter : null;
+        return {
+            featureTypeName: typeName,
+            filterType: 'OGC',
+            ogcVersion: '1.1.0',
+            ...request?.filterObj
+        };
     }
 );
 export const exportDataResultsControlEnabledSelector = state => state?.controls?.exportDataResults?.enabled;
 export const exportDataResultsSelector = state => state?.layerdownload?.results;
 export const checkingExportDataEntriesSelector = state => state?.layerdownload?.checkingExportDataEntries;
-
-/**
- * Returns the attributes shown by the table widget that started the download, so the export matches the table.
- * Returns `null` when the download does not come from a table widget.
- */
-export const widgetDownloadPropertyNamesSelector = createSelector(
-    downloadWidgetSelector,
-    widget => {
-        const propertyNames = getAttributesNames(widget?.options?.propertyName);
-        if (!propertyNames?.length) {
-            return null;
-        }
-        return propertyNames.filter(name => !widget.options?.columnSettings?.[name]?.hide);
-    }
-);
-
-/**
- * Returns the viewport of the map the table widget that started the download is synchronized with,
- * so the export contains only the rows the table shows. Returns `null` otherwise.
- */
-export const widgetDownloadViewportSelector = state => {
-    const widget = downloadWidgetSelector(state);
-    if (widget?.mapSync && !widget.dependenciesMap) {
-        const viewport = dependenciesSelector(state).viewport;
-        return viewport?.bounds ? viewport : null;
-    }
-    const path = widget?.mapSync && widget.dependenciesMap?.viewport;
-    const resolvedPath = path && (getDependenciesMap(state)[path] || path);
-    const viewport = resolvedPath && createPathSelector(resolvedPath)(state);
-    return viewport?.bounds ? viewport : null;
-};

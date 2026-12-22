@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { connect } from 'react-redux';
-import { createStructuredSelector } from 'reselect';
+import { createSelector, createStructuredSelector } from 'reselect';
 
 import {
     downloadFeatures,
@@ -16,7 +16,7 @@ import {
     onDownloadOptionChange,
     onFormatOptionsFetch,
     clearDownloadOptions,
-    clearDownloadLayer,
+    setDownloadRequest,
     removeExportDataResult,
     checkExportDataEntries
 } from '../actions/layerdownload';
@@ -36,10 +36,10 @@ import {
     exportDataResultsSelector,
     downloadLayerSelector,
     checkingExportDataEntriesSelector,
-    widgetDownloadPropertyNamesSelector,
-    widgetDownloadViewportSelector
+    downloadPropertyNamesSelector
 } from '../selectors/layerdownload';
-import {attributesSelector} from '../selectors/query';
+import { attributesSelector, wfsFilter } from '../selectors/query';
+import { getAttributesList } from '../utils/FeatureGridUtils';
 import { getSelectedLayer } from '../selectors/layers';
 import { getCapabilities } from '../api/featuresource';
 import { currentLocaleSelector } from '../selectors/locale';
@@ -82,26 +82,38 @@ const LayerDownloadButton = connect(() => ({}), {
     return null;
 });
 
+/**
+ * Menu item of the widgets. The widget passes the filter of the data it shows and the attributes it shows,
+ * so the export contains the same data.
+ */
 const LayerDownloadMenu = connect(null, {
     onClick: download
 })(({
     onClick,
     itemComponent,
     layer,
-    widgetId
+    filterObj,
+    propertyNames
 }) => {
     const ItemComponent = itemComponent;
+    // widgets without a layer, like maps, have no data to export
+    if (!layer) {
+        return null;
+    }
     return (
         <ItemComponent
             glyph="download"
             textId="widgets.widget.menu.downloadData"
-            onClick={() => onClick({
-                ...layer,
-                widgetId
-            })}
+            onClick={() => onClick(layer, { filterObj, propertyNames })}
         />
     );
 });
+
+const featureGridPropertyNamesSelector = createSelector(
+    attributesSelector,
+    customAttributesSettingsSelector,
+    getAttributesList
+);
 
 /**
  * Provides advanced data export functionalities using [WPS download process](https://docs.geoserver.org/stable/en/user/community/wps-download/index.html) or using WFS service, if WPS download process is missing.
@@ -173,8 +185,7 @@ const LayerDownloadPlugin = createPlugin('LayerDownload', {
         virtualScroll: state => state && state.featuregrid && state.featuregrid.virtualScroll,
         customAttributeSettings: customAttributesSettingsSelector,
         attributes: attributesSelector,
-        widgetPropertyNames: widgetDownloadPropertyNamesSelector,
-        widgetViewport: widgetDownloadViewportSelector,
+        propertyNames: downloadPropertyNamesSelector,
         isRangeEnabled: offsetEnabledSelector
     }), {
         onExport: downloadFeatures,
@@ -183,7 +194,11 @@ const LayerDownloadPlugin = createPlugin('LayerDownload', {
         onDownloadOptionChange,
         onClearDownloadOptions: clearDownloadOptions,
         onFormatOptionsFetch,
-        onClose: () => toggleControl("layerdownload")
+        // the request belongs to the caller that opened the dialog, so it does not survive the dialog
+        onClose: () => (dispatch) => {
+            dispatch(toggleControl("layerdownload"));
+            dispatch(setDownloadRequest());
+        }
     })(DownloadDialog),
     containers: {
         Widgets: {
@@ -214,12 +229,15 @@ const LayerDownloadPlugin = createPlugin('LayerDownload', {
             target: "toolbar",
             Component: connect(createStructuredSelector({
                 isDownloadOpen: state =>  state?.controls?.layerdownload?.enabled,
-                supported: state => getCapabilities(selectedFeatureGridLayer(state)).download
+                supported: state => getCapabilities(selectedFeatureGridLayer(state)).download,
+                layer: selectedFeatureGridLayer,
+                filterObj: wfsFilter,
+                propertyNames: featureGridPropertyNamesSelector
             }), {
                 onToggle: () => toggleControl("layerdownload"),
-                onClearLayer: clearDownloadLayer
-            })(({ onToggle, onClearLayer, ...props }) => <FeatureEditorButton {...props} onClick={() => {
-                onClearLayer();
+                onSetRequest: setDownloadRequest
+            })(({ onToggle, onSetRequest, layer, filterObj, propertyNames, ...props }) => <FeatureEditorButton {...props} onClick={() => {
+                onSetRequest(layer, { filterObj, propertyNames });
                 onToggle();
             }}/>)
         },

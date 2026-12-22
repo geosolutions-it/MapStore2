@@ -267,10 +267,19 @@ export function browseData(layer) {
         layer
     };
 }
-export function download(layer) {
+/**
+ * Opens the data export of a layer.
+ * @memberof actions.layers
+ * @param {object} layer the layer configuration
+ * @param {object} [request] what to export, as the caller shows it
+ * @param {object} [request.filterObj] the whole filter of the data, in MapStore filter format
+ * @param {string[]} [request.propertyNames] the attributes to export. All the attributes when missing
+ */
+export function download(layer, request) {
     return {
         type: DOWNLOAD,
-        layer
+        layer,
+        request
     };
 }
 export function clearLayers() {

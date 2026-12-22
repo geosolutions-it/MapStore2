@@ -21,7 +21,6 @@ import Message from '../../I18N/Message';
 import EmptyView from '../../misc/EmptyView';
 import DownloadOptions from './DownloadOptions';
 import Button from '../../misc/Button';
-import {getAttributesList} from "../../../utils/FeatureGridUtils";
 
 import { parseString } from 'xml2js';
 import { stripPrefix } from 'xml2js/lib/processors';
@@ -29,7 +28,13 @@ import { describeProcess } from '../../../observables/wps/describe';
 import { filterFormatsByTimeState } from '../../../utils/LayerDownloadUtils';
 import { NETCDF_FORMAT } from '../../../utils/FileFormatUtils';
 
+const isFiltered = (filterObj) => !!(filterObj?.filterFields?.length
+    || [].concat(filterObj?.spatialField || []).some(field => field?.geometry)
+    || filterObj?.crossLayerFilter
+    || filterObj?.filters?.length);
+
 /**
+ * @prop {string[]} propertyNames the attributes to export. All the attributes when missing.
  * @prop {Array<{
  *   name: string,               // MIME type of the format (e.g., 'application/json')
  *   label: string,              // Human-readable label shown in the UI (e.g., 'GeoJSON')
@@ -50,8 +55,6 @@ import { NETCDF_FORMAT } from '../../../utils/FileFormatUtils';
  */
 const DownloadDialog = ({
     attributes,
-    widgetPropertyNames,
-    widgetViewport,
     checkingWPSAvailability,
     closeGlyph,
     cropDataSetVisible,
@@ -74,6 +77,7 @@ const DownloadDialog = ({
     onFormatOptionsFetch,
     onSetService,
     onSetWPSAvailability,
+    propertyNames,
     service,
     srsList,
     virtualScroll,
@@ -82,7 +86,7 @@ const DownloadDialog = ({
     isRangeEnabled
 }) => {
 
-    const selectedLayer = mapLayer || downloadLayer || {};
+    const selectedLayer = downloadLayer || mapLayer || {};
 
     const [showLoader, setShowLoader] = useState(false);
 
@@ -137,8 +141,7 @@ const DownloadDialog = ({
 
     const handleExport = () => {
         const selectedSrs = downloadOptions && downloadOptions.selectedSrs || defaultSrs || (head(srsList) || {}).name;
-        const propertyName = widgetPropertyNames ?? getAttributesList(attributes, customAttributeSettings);
-        onExport(selectedLayer?.url, filterObj, Object.assign({}, downloadOptions, {selectedSrs}, {propertyName}));
+        onExport(selectedLayer?.url, filterObj, Object.assign({}, downloadOptions, {selectedSrs}, {propertyName: propertyNames}));
     };
 
     const findValidFormats  = fmt => formats.filter(({validServices, type = 'vector'}) =>
@@ -171,11 +174,11 @@ const DownloadDialog = ({
                         ? <EmptyView title={<Message msgId="layerdownload.noSupportedServiceFound"/>}/>
                         : <DownloadOptions
                             attributes={attributes}
-                            cropDataSetVisible={widgetViewport ? false : cropDataSetVisible}
+                            cropDataSetVisible={cropDataSetVisible}
                             customAttributesSettings={customAttributeSettings}
                             defaultSelectedService={defaultSelectedService}
                             defaultSrs={defaultSrs}
-                            downloadFilteredVisible={!!selectedLayer?.layerFilter || (!!filterObj?.filterFields?.length || filterObj?.spatialFields?.length )}
+                            downloadFilteredVisible={!!selectedLayer?.layerFilter || isFiltered(filterObj)}
                             downloadOptions={downloadOptions}
                             filterObj={filterObj}
                             formatOptionsFetch={service === 'wfs' ? onFormatOptionsFetch : () => {}}
@@ -201,7 +204,7 @@ const DownloadDialog = ({
                 <Button
                     bsStyle="primary"
                     className="download-button"
-                    disabled={formatsLoading || formats.length === 0 || widgetPropertyNames?.length === 0}
+                    disabled={formatsLoading || formats.length === 0 || propertyNames?.length === 0}
                     onClick={handleExport}>
                     {renderIcon()} <Message msgId="layerdownload.export" />
                 </Button>
@@ -212,8 +215,6 @@ const DownloadDialog = ({
 
 DownloadDialog.propTypes = {
     attributes: PropTypes.array,
-    widgetPropertyNames: PropTypes.array,
-    widgetViewport: PropTypes.object,
     checkingWPSAvailability: PropTypes.bool,
     closeGlyph: PropTypes.string,
     cropDataSetVisible: PropTypes.bool,
@@ -238,6 +239,7 @@ DownloadDialog.propTypes = {
     onFormatOptionsFetch: PropTypes.func,
     onSetService: PropTypes.func,
     onSetWPSAvailability: PropTypes.func,
+    propertyNames: PropTypes.array,
     service: PropTypes.string,
     srsList: PropTypes.array,
     virtualScroll: PropTypes.bool,

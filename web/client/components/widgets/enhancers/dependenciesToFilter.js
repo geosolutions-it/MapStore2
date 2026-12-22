@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { find, isEmpty, pick } from 'lodash';
+import { castArray, find, isEmpty, pick } from 'lodash';
 import { compose, withPropsOnChange } from 'recompose';
 
 import { getViewportGeometry } from '../../../utils/CoordinatesUtils';
@@ -25,6 +25,31 @@ const getCqlFilter = (layer, dependencies) => {
 };
 
 const getLayerFilter = ({layerFilter} = {}) => layerFilter;
+
+/**
+ * Returns the whole filter of the widget data in MapStore filter format, with the same conditions of the OGC filter.
+ * The layer filter is excluded, because it travels with the layer.
+ */
+const toWidgetFilterObject = (filterObj, { interactionFilters, cqlFilter, viewportField } = {}) => {
+    const filters = [
+        ...(filterObj?.filters || []),
+        ...(cqlFilter ? [{ format: 'cql', version: '1.0.0', body: cqlFilter }] : []),
+        ...(interactionFilters || [])
+    ];
+    const ownFields = castArray(filterObj?.spatialField || []).filter(field => field?.geometry);
+    // spatial fields are joined with spatialFieldOperator, and a BBOX field replaces the others in the OGC filter:
+    // the viewport can join the widget fields only when the result is still an AND of all of them
+    const addViewport = !!viewportField
+        && !ownFields.some(field => field.operation === 'BBOX')
+        && (ownFields.length < 2 || (filterObj?.spatialFieldOperator || 'AND') === 'AND');
+    const spatialFields = [...ownFields, ...(addViewport ? [viewportField] : [])];
+    return {
+        ...filterObj,
+        ...(spatialFields.length ? { spatialField: spatialFields.length === 1 ? spatialFields[0] : spatialFields } : {}),
+        ...(addViewport && spatialFields.length > 1 ? { spatialFieldOperator: 'AND' } : {}),
+        ...(filters.length ? { filters } : {})
+    };
+};
 
 const shouldMapOrKeys = ({ mapSync, geomProp, dependencies = {}, layer, quickFilters, options, filter, interactionFilters } = {}, nextProps = {}) => {
     return mapSync !== nextProps.mapSync
@@ -70,7 +95,8 @@ const createFilterProps = ({ mapSync, geomProp, dependencies = {}, filter: filte
             ...interactionFilterParts
         ];
         return {
-            filter: isEmpty(filterParts) ? undefined : toFilterString(filterParts)
+            filter: isEmpty(filterParts) ? undefined : toFilterString(filterParts),
+            filterObj: toWidgetFilterObject(newFilterObj, { interactionFilters })
         };
     }
     // merging filterObj with quickFilters coming from dependencies
@@ -99,7 +125,12 @@ const createFilterProps = ({ mapSync, geomProp, dependencies = {}, filter: filte
                 ...(newFilterObj ? toOGCFilterParts(newFilterObj, ogcVersion, filterNS) : []),
                 ...(geomProp ? [property(geomProp).intersects(geom)] : []),
                 ...interactionFilterParts
-            ])
+            ]),
+            filterObj: toWidgetFilterObject(newFilterObj, {
+                interactionFilters,
+                cqlFilter,
+                viewportField: geomProp ? { attribute: geomProp, geometry: geom, method: 'Rectangle', operation: 'INTERSECTS' } : null
+            })
         };
     }
     // this will contain only an ogc filter based on current and other filters (cql excluded)
@@ -107,7 +138,7 @@ const createFilterProps = ({ mapSync, geomProp, dependencies = {}, filter: filte
     const ogcNewFilterObjParts = newFilterObj ? toOGCFilterParts(newFilterObj, ogcVersion, filterNS) : [];
     const ogcFilterParts = [...ogcLayerFilterParts, ...ogcNewFilterObjParts, ...interactionFilterParts];
     const ogcFilter = isEmpty(ogcFilterParts) ? undefined : toFilterString(ogcFilterParts);
-    return { filter: ogcFilter };
+    return { filter: ogcFilter, filterObj: toWidgetFilterObject(newFilterObj, { interactionFilters }) };
 };
 
 const TRACE_PROPS = ['mapSync', 'dependencies', 'dependenciesMap', 'widgets', 'interactionFilters'];
