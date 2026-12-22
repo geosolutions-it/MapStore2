@@ -7,13 +7,14 @@
  */
 import { useCallback } from 'react';
 import { isLayerDimensionTarget } from '../../../../../../../utils/InteractionUtils';
+import { RANGE_USER_DEFINED_TYPE } from '../../../../../../../utils/FilterRangeUtils';
 
 /**
  * Custom hook that provides an onChange handler with automatic attribute synchronization.
  * When valueAttribute changes, it automatically sets labelAttribute and sortByAttribute
  * to the same value if they are not already set.
  * It also disconnects apply-dimension interactions because they depend on valueAttributeType,
- * and, when switching to an interval, the ones that do not target a layer, since only layers take an interval.
+ * and, when switching to a continuous interval, the ones that do not target a layer, since only layers take an interval.
  *
  * @param {object} filterData - Current filter data object
  * @param {function} onChangeProp - Original onChange callback
@@ -40,7 +41,7 @@ export const useAttributeSync = (filterData, onChangeProp, onEditorChange, selec
             }
         }
 
-        const switchesToRange = key === 'data.valuesFrom' && value === 'range';
+        const switchesToRange = key === 'data.userDefinedType' && value === RANGE_USER_DEFINED_TYPE;
         if (key === 'data.valueAttribute' || key === 'data.valueAttributeType' || switchesToRange) {
             const filterId = filterData?.id;
             let disconnectedDimensionInteraction = false;
@@ -69,7 +70,7 @@ export const useAttributeSync = (filterData, onChangeProp, onEditorChange, selec
             }
         }
 
-        if (["data.dataSource", "data.valuesFrom", "data.layer", "data.valueAttribute", "data.labelAttribute", "data.sortByAttribute", "data.maxFeatures", "data.sortOrder", "data.range"].includes(key)) {
+        if (["data.dataSource", "data.userDefinedType", "data.valuesFrom", "data.layer", "data.valueAttribute", "data.labelAttribute", "data.sortByAttribute", "data.maxFeatures", "data.sortOrder", "data.range"].includes(key)) {
             onEditorChange('selections', {
                 ...selections,
                 [filterData.id]: []

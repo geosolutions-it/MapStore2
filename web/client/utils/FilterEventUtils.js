@@ -9,7 +9,7 @@
 import { v1 as uuid } from 'uuid';
 import { cqlStringField, cqlNumberField, cqlBooleanField, toCQLFilter } from './FilterUtils';
 import { isFormattableType } from './AttributeFormatUtils';
-import { isRangeFilter, getRangeCQL } from './FilterRangeUtils';
+import { isRangeFilter, isListRangeFilter, getRangeCQL } from './FilterRangeUtils';
 
 /**
  * Returns the attribute whose values are shown as labels by a filter, with its type and its format.
@@ -218,7 +218,9 @@ export const processFilterToCQL = (filter, filterSelections = []) => {
     }
 
     const { data } = filter;
-    const { dataSource, valuesFrom, filterComposition = 'OR' } = data || {};
+    const { dataSource, valuesFrom } = data || {};
+    // The items of a range are alternatives, so they are never combined with AND.
+    const filterComposition = isListRangeFilter(filter) ? 'OR' : (data?.filterComposition ?? 'OR');
 
     let cqlFilter = null;
 

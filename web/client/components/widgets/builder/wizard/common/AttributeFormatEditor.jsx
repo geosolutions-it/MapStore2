@@ -13,6 +13,7 @@ import Select from 'react-select';
 import Message from '../../../../I18N/Message';
 import Button from '../../../../misc/Button';
 import localizedProps from '../../../../misc/enhancers/localizedProps';
+import tooltip from '../../../../misc/enhancers/tooltip';
 import withContainer from '../../../../misc/WithContainer';
 import { useLocalizedOptions } from '../filter/hooks/useLocalizedOptions';
 import Format from './Format';
@@ -21,6 +22,7 @@ import { DATE_FORMAT_TYPES, isDateType, isNumberType, formatAttributeValue } fro
 
 const LocalizedFormControl = localizedProps('placeholder')(FormControl);
 const OverlayTriggerWithContainer = withContainer(OverlayTrigger);
+const GlyphiconWithTooltip = tooltip(Glyphicon);
 const SAMPLE_DATE = '2025-03-21T14:30:00Z';
 const SAMPLE_NUMBER = 1234567.891;
 const DATE_FORMAT_OPTIONS = [
@@ -129,7 +131,10 @@ export const AttributeFormatButton = ({ id, type, value, onChange, locale, disab
                 bsStyle={value ? 'primary' : 'default'}
                 disabled={disabled}
             >
-                <Glyphicon glyph={isDateType(type) ? 'calendar' : 'counter'} />
+                <GlyphiconWithTooltip
+                    glyph={isDateType(type) ? 'calendar' : 'counter'}
+                    tooltipId="widgets.builder.wizard.attributeFormat.title"
+                />
             </Button>
         </OverlayTriggerWithContainer>
     );

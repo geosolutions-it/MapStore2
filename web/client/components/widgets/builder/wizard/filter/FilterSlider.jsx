@@ -10,6 +10,7 @@ import PropTypes from 'prop-types';
 import { FormGroup } from 'react-bootstrap';
 import Slider from '../../../../misc/Slider';
 import Message from '../../../../I18N/Message';
+import { RANGE_SELECTION_MODE } from '../../../../../utils/FilterRangeUtils';
 
 const parseList = (value) => {
     if (Array.isArray(value)) {
@@ -35,6 +36,35 @@ const getTickAngle = (value) => {
         return -90;
     }
     return Math.max(-90, Math.min(90, angle));
+};
+
+/**
+ * Returns the CSS variables that place the tick labels of a slider.
+ * @param {object} options `{ showTicks, tickAngle, layoutMaxHeight }`
+ * @returns {object|undefined} style of the slider control, `undefined` without ticks
+ */
+export const getSliderTickStyle = ({ showTicks, tickAngle, layoutMaxHeight }) => {
+    const normalizedTickAngle = getTickAngle(tickAngle);
+    const tickAnchor = normalizedTickAngle === 0
+        ? { origin: 'center center', translateX: '-50%' }
+        : normalizedTickAngle === 90
+            ? { origin: 'left center', translateX: '5px', translateY: '-5px' }
+            : normalizedTickAngle === -90
+                ? { origin: 'right center', translateX: 'calc(-100% - 5px)', translateY: '-5px' }
+                : normalizedTickAngle < 0
+                    ? { origin: 'right center', translateX: '-100%' }
+                    : { origin: 'left center', translateX: '0%' };
+    const sliderControlHeight = typeof layoutMaxHeight === 'number' ? `${layoutMaxHeight}px` : layoutMaxHeight;
+    const sliderStyle = showTicks
+        ? {
+            '--ms-filter-slider-tick-angle': `${normalizedTickAngle}deg`,
+            '--ms-filter-slider-tick-origin': tickAnchor.origin,
+            '--ms-filter-slider-tick-translate-x': tickAnchor.translateX,
+            '--ms-filter-slider-tick-translate-y': tickAnchor.translateY ?? '-50%',
+            ...(sliderControlHeight ? { '--ms-filter-slider-control-height': sliderControlHeight } : {})
+        }
+        : undefined;
+    return sliderStyle;
 };
 
 const ORIGINAL_LEFT_KEY = 'msOriginalLeft';
@@ -99,8 +129,13 @@ const snapMarkersToPixelGrid = (container) => {
     }
 };
 
+/**
+ * Slider over the items of a list filter.
+ * It selects one item, or with the range selection mode all the items between two handles.
+ */
 const FilterSlider = ({
     items = [],
+    selectionMode,
     selectedValues = [],
     onSelectionChange = () => {},
     layoutMaxHeight,
@@ -114,13 +149,26 @@ const FilterSlider = ({
     const normalizedSelectedValues = Array.isArray(selectedValues) ? selectedValues : [selectedValues];
     const requestedTickValues = useMemo(() => parseList(tickValues), [tickValues]);
     const itemMatchIndex = normalizedItems.findIndex(item => String(item.id) === String(normalizedSelectedValues[0]));
-    const hasExplicitSelection = normalizedSelectedValues.length > 0
+    const hasSingleSelection = normalizedSelectedValues.length > 0
         && normalizedSelectedValues[0] !== undefined
         && normalizedSelectedValues[0] !== null
         && itemMatchIndex >= 0;
-    const sliderStartIndex = hasExplicitSelection ? itemMatchIndex : 0;
-    const selectedItem = hasExplicitSelection ? normalizedItems[itemMatchIndex] : null;
-    const selectedDisplayValue = selectedItem ? String(selectedItem.label) : '';
+    const isRangeSelection = selectionMode === RANGE_SELECTION_MODE;
+    const lastIndex = Math.max(0, normalizedItems.length - 1);
+    const selectedIndexes = normalizedItems
+        .map((item, index) => (normalizedSelectedValues.some(value => String(value) === String(item.id)) ? index : -1))
+        .filter(index => index >= 0);
+    const hasExplicitSelection = isRangeSelection ? selectedIndexes.length > 0 : hasSingleSelection;
+    const rangeStartIndex = hasExplicitSelection ? selectedIndexes[0] : 0;
+    const rangeEndIndex = hasExplicitSelection ? selectedIndexes[selectedIndexes.length - 1] : lastIndex;
+    const sliderStartIndex = hasSingleSelection ? itemMatchIndex : 0;
+    const toLabel = (index) => String(normalizedItems[index]?.label ?? '');
+    const selectedDisplayValue = isRangeSelection
+        ? [toLabel(rangeStartIndex), toLabel(rangeEndIndex)].filter((label, index, labels) => index === 0 || label !== labels[0]).join(' - ')
+        : toLabel(itemMatchIndex);
+    const selectRange = (from, to) => onSelectionChange(
+        normalizedItems.slice(Math.min(from, to), Math.max(from, to) + 1).map(item => item.id)
+    );
 
     const tickEntries = useMemo(() => {
         const labels = parseList(tickLabels);
@@ -157,8 +205,9 @@ const FilterSlider = ({
         items: normalizedItems.map(({ id, label }) => [id, label ?? '']),
         tickValues: requestedTickValues,
         tickLabels: parseList(tickLabels),
-        showTicks
-    }), [normalizedItems, requestedTickValues, tickLabels, showTicks]);
+        showTicks,
+        isRangeSelection
+    }), [normalizedItems, requestedTickValues, tickLabels, showTicks, isRangeSelection]);
 
     const sliderRef = useRef();
 
@@ -182,27 +231,9 @@ const FilterSlider = ({
     }
 
     const noSelectionClass = !hasExplicitSelection ? ' ms-filter-slider--no-selection' : '';
+    const rangeClass = isRangeSelection ? ' ms-filter-slider--range' : '';
     const showTicksClass = showTicks ? ' ms-filter-slider--with-ticks' : '';
-    const normalizedTickAngle = getTickAngle(tickAngle);
-    const tickAnchor = normalizedTickAngle === 0
-        ? { origin: 'center center', translateX: '-50%' }
-        : normalizedTickAngle === 90
-            ? { origin: 'left center', translateX: '5px', translateY: '-5px' }
-            : normalizedTickAngle === -90
-                ? { origin: 'right center', translateX: 'calc(-100% - 5px)', translateY: '-5px' }
-                : normalizedTickAngle < 0
-                    ? { origin: 'right center', translateX: '-100%' }
-                    : { origin: 'left center', translateX: '0%' };
-    const sliderControlHeight = typeof layoutMaxHeight === 'number' ? `${layoutMaxHeight}px` : layoutMaxHeight;
-    const sliderStyle = showTicks
-        ? {
-            '--ms-filter-slider-tick-angle': `${normalizedTickAngle}deg`,
-            '--ms-filter-slider-tick-origin': tickAnchor.origin,
-            '--ms-filter-slider-tick-translate-x': tickAnchor.translateX,
-            '--ms-filter-slider-tick-translate-y': tickAnchor.translateY ?? '-50%',
-            ...(sliderControlHeight ? { '--ms-filter-slider-control-height': sliderControlHeight } : {})
-        }
-        : undefined;
+    const sliderStyle = getSliderTickStyle({ showTicks, tickAngle, layoutMaxHeight });
     // In slider layout, layoutMaxHeight is intentionally treated as height.
     const containerStyle = layoutMaxHeight ? {
         height: layoutMaxHeight,
@@ -223,13 +254,21 @@ const FilterSlider = ({
                 : nearest;
         }, null);
         const nextItem = normalizedItems[nearestMarker?.index];
-        if (nextItem) {
-            onSelectionChange([nextItem.id]);
+        if (!nextItem) {
+            return;
         }
+        if (isRangeSelection && hasExplicitSelection) {
+            // The click moves the nearest end of the range.
+            const index = nearestMarker.index;
+            const movesStart = Math.abs(index - rangeStartIndex) <= Math.abs(index - rangeEndIndex);
+            selectRange(movesStart ? index : rangeStartIndex, movesStart ? rangeEndIndex : index);
+            return;
+        }
+        onSelectionChange([nextItem.id]);
     };
 
     return (
-        <FormGroup className={`ms-filter-slider${noSelectionClass}${showTicksClass}`}>
+        <FormGroup className={`ms-filter-slider${noSelectionClass}${showTicksClass}${rangeClass}`}>
             <div className="ms-filter-slider-items" style={containerStyle}>
                 {showSelectedValue && (
                     <div className="ms-filter-slider-selected-value">
@@ -241,10 +280,11 @@ const FilterSlider = ({
                 <div className="mapstore-slider ms-filter-slider-control" style={sliderStyle} ref={sliderRef} onClick={handleTickClick}>
                     <Slider
                         key={sliderKey}
-                        start={[sliderStartIndex]}
+                        start={isRangeSelection ? [rangeStartIndex, rangeEndIndex] : [sliderStartIndex]}
+                        connect={isRangeSelection ? [false, true, false] : undefined}
                         range={{
                             min: 0,
-                            max: Math.max(0, normalizedItems.length - 1)
+                            max: lastIndex
                         }}
                         step={1}
                         pips={showTicks ? {
@@ -254,6 +294,10 @@ const FilterSlider = ({
                             format: pipFormat
                         } : undefined}
                         onChange={(values) => {
+                            if (isRangeSelection) {
+                                selectRange(Math.round(Number(values?.[0])), Math.round(Number(values?.[1])));
+                                return;
+                            }
                             const index = Math.round(Number(values?.[0]));
                             const nextItem = normalizedItems[index];
                             if (nextItem) {
@@ -268,6 +312,7 @@ const FilterSlider = ({
 };
 
 FilterSlider.propTypes = {
+    selectionMode: PropTypes.string,
     items: PropTypes.arrayOf(PropTypes.shape({
         id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
         label: PropTypes.string.isRequired,

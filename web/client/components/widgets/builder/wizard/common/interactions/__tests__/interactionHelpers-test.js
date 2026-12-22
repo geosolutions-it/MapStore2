@@ -110,6 +110,23 @@ describe('interactionHelpers', () => {
             });
         });
 
+        it('should not offer a dimension to an interval that can be open, and keep an existing connection removable', () => {
+            const params = {
+                item: elementItem,
+                target: applyDimensionTarget,
+                targetNodePath: 'map.layers[layer-1].params.time',
+                sourceNodePath,
+                sourceSelectionMode: 'range',
+                sourceOpenInterval: true
+            };
+            expect(getInteractionTargetNodeDisabled({ ...params, plugged: false })).toEqual({
+                disabled: true,
+                reasonMsgId: 'widgets.filterWidget.applyDimensionClosedIntervalTooltip'
+            });
+            expect(getInteractionTargetNodeDisabled({ ...params, plugged: true }).disabled).toBe(false);
+            expect(getInteractionTargetNodeDisabled({ ...params, plugged: false, sourceOpenInterval: false }).disabled).toBe(false);
+        });
+
         it('should allow only layer dimension targets for interval sources', () => {
             const params = {
                 item: elementItem,

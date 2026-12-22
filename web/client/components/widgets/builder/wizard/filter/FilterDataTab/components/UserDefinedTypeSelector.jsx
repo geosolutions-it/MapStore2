@@ -34,10 +34,10 @@ const UserDefinedTypeSelector = ({
 
 
     useEffect(() => {
-        if (isWfsLayer) {
+        if (isWfsLayer && value === USER_DEFINED_TYPES.STYLE_LIST) {
             onChange(USER_DEFINED_TYPES.FILTER_LIST);
         }
-    }, [isWfsLayer, onChange]);
+    }, [isWfsLayer, value, onChange]);
     const handleChange = (option) => {
         onChange(option?.value || USER_DEFINED_TYPES.FILTER_LIST);
     };

@@ -20,6 +20,7 @@ import WidgetOptions from './common/WidgetOptions';
 import Message from '../../../I18N/Message';
 import { areAllForceSelectionsValid, areAllCustomNoSelectionFiltersValid } from '../../../../plugins/widgetbuilder/utils/filterBuilder';
 import { isFilterValid } from '../../../../utils/FilterUtils';
+import { isRangeFilter } from '../../../../utils/FilterRangeUtils';
 
 
 const Wizard = wizardHandlers(WizardContainer);
@@ -44,6 +45,9 @@ const isFilterConfigValid = (editorData = {}) => {
         }
 
         // For userDefined source, we need layer and at least one user defined item
+        if (isRangeFilter(filter)) {
+            return hasLayer && !!filterData.valueAttribute;
+        }
         if (dataSource === 'userDefined') {
             const hasItems = filterData.userDefinedItems && filterData.userDefinedItems.length > 0;
             return hasLayer && hasItems;

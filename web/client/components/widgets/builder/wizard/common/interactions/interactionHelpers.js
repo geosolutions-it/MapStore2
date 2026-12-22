@@ -144,6 +144,7 @@ export const getInteractionTargetNodeDisabled = ({
     plugged,
     alreadyExistingInteractions = [],
     sourceSelectionMode,
+    sourceOpenInterval = false,
     timelineEnabled = false
 }) => {
     if (item?.type !== 'element') {
@@ -219,6 +220,14 @@ export const getInteractionTargetNodeDisabled = ({
             return {
                 disabled: true,
                 reasonMsgId: 'widgets.filterWidget.targetAlreadyConnectedToAnotherFilterTooltip'
+            };
+        }
+
+        // A dimension does not take an open interval: an existing connection can only be removed.
+        if (sourceOpenInterval && !plugged) {
+            return {
+                disabled: true,
+                reasonMsgId: 'widgets.filterWidget.applyDimensionClosedIntervalTooltip'
             };
         }
 

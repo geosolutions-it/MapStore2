@@ -19,10 +19,17 @@ const FilterSelectAllOptions = ({
     selectedValues = [],
     onSelectionChange,
     selectionMode = 'multiple',
-    allowEmptySelection = true
+    allowEmptySelection = true,
+    onSelectAll,
+    allSelected
 }) => {
     const handleSelectAll = () => {
         if (!onSelectionChange || !items || items.length === 0) {
+            return;
+        }
+        // a filter without items, as an interval, says by itself what all its values are
+        if (onSelectAll) {
+            onSelectAll();
             return;
         }
         // Select all items that are not disabled
@@ -41,7 +48,7 @@ const FilterSelectAllOptions = ({
     const hasItems = items && items.length > 0;
     const isMultiple = selectionMode === 'multiple';
     const showSelectAll = isMultiple;
-    const isAllSelected = hasItems && selectedValues.length === items.filter(item => !item.disabled).length;
+    const isAllSelected = allSelected ?? (hasItems && selectedValues.length === items.filter(item => !item.disabled).length);
     // Show Select All only if not all items are already selected
     const hasSelectedItems = selectedValues && selectedValues.length > 0;
     const showClear = allowEmptySelection;
@@ -97,7 +104,9 @@ FilterSelectAllOptions.propTypes = {
     })),
     onSelectionChange: PropTypes.func,
     selectionMode: PropTypes.oneOf(['single', 'multiple']),
-    allowEmptySelection: PropTypes.bool
+    allowEmptySelection: PropTypes.bool,
+    onSelectAll: PropTypes.func,
+    allSelected: PropTypes.bool
 };
 
 export default FilterSelectAllOptions;

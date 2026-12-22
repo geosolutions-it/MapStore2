@@ -505,7 +505,7 @@ By selecting Features, the user can retrieve information from an underlying feat
 
 - Filter the Layer by clicking the <img src="../img/button/filter-icon.jpg" class="ms-docbutton"/> button
 
-- Select the number of **Values** choosing between `Unique Attribute`, `Attributes` or `Interval`. With `Interval` the user selects a range of values instead of picking them from a list (see [Interval](widgets.md#interval) below).
+- Select the number of **Values** choosing between `Unique Attribute` or `Attributes`.
 
 - Choose the **Values Attribute** from the available *Features* of the selected layer. For date and number attributes, the button next to the attribute sets the **Format** of the values shown, using the available date and number format options.
 
@@ -520,21 +520,6 @@ By selecting Features, the user can retrieve information from an underlying feat
 !!!warning
     If the user wants the filter to display nothing when no items are selected, create a Default Filter that always returns no features.
 
-##### Interval
-
-With **Values** set to `Interval`, the filter lets the user select a range between a minimum and a maximum value, for example a period of time. Only numeric and date attributes can be used. Instead of the sorting and the maximum number of features, the user sets the **Limits** of the interval:
-
-- `Automatic`: the smallest and the largest value of the attribute, read from the layer.
-- `Manual`: a minimum and a maximum typed by the user.
-
-In the **Layout** tab the user can then choose:
-
-- The **Variant**: `Fields` (calendar or number fields) or `Slider` (a slider with two handles). The slider can also show the fields below it.
-- The **Ends** the user can set: `From - to`, `From only` (all the values from the start onwards) or `Up to only`.
-- The **Step**: day, month or year for dates, a number for numeric attributes. With a month step, an interval ending in March includes the whole of March.
-
-An empty field or a slider handle at the outer `any` position means no limit on that side. The minimum and maximum remain selectable values. With **Force Selection** enabled the ends shown must always be set and the `any` positions are unavailable. An interval of dates can also drive the *Time* dimension of a layer (see [Applying Time and Elevation dimensions](widgets.md#applying-time-and-elevation-dimensions)).
-
 ##### User Defined
 
 By selecting **User Defined** as the *Data Source*, the user can:
@@ -542,6 +527,8 @@ By selecting **User Defined** as the *Data Source*, the user can:
 - Create a **List of Filters** to use as items in the dynamic filter widget.
 
 - Create a **List of Styles** to add a list of available styles ready to be selected for the connected source layer, as explained in the next [Interactions](widgets.md#interactions) section.
+
+- Define a **Continuous interval** on a numeric or date attribute, so the user selects any range between a minimum and a maximum instead of picking items from a list (see [Continuous interval](widgets.md#continuous-interval) below).
 
 <img src="../img/widgets/user-define_data_tab.jpg" class="ms-docimage"  style="max-width:450px;"/>
 
@@ -577,6 +564,29 @@ In the style list, the user can:
 
 If the target layer differs from the original source layer, the user must confirm that the style name is compatible (i.e., has the same name) in the other source in order to enforce the operation.
 
+##### Continuous interval
+
+If **Continuous interval** is selected in the *Type* option, the filter lets the user select a range between two values, for example a period of time. The user defines the values the interval can take:
+
+- The **Layer**, with an optional filter (the <img src="../img/button/filter-layer.jpg" class="ms-docbutton"/> button next to it). The limits read from the layer are the ones of the filtered data, for example to leave out the rows that hold a placeholder date.
+- The **Value Attribute**, among the numeric and date attributes of the layer: numbers, dates, dates with time and times.
+- The **Limits** of the interval:
+    - `From layer`: the smallest and the largest value of the attribute, read from the layer. They are the initial values of the filter and the extent of the slider. They are not enforced: a value typed in a field can be outside them.
+    - `User defined`: a minimum and a maximum typed by the user. Each of them can be left empty: that side of the interval stays open and shows the value read from the layer. No value outside these limits can be selected: a field is marked in red while it holds one and takes its previous value back when it is left, the calendar offers only the dates between the limits, and the filter never returns data outside them.
+
+In the **Layout** tab a continuous interval uses the same options of the other filters:
+
+- The **Variant** is `Fields` or `Slider` (two handles, with the tick options of the slider). The fields are the ones of the attribute table and of the filter panel, and follow the type of the attribute: a calendar for a date, calendar and time for a date with time, only the time for a time, a number in the format of the language for a numeric attribute. Dates are in UTC. A field applies the value it shows, whatever the step: the whole day for a date, the exact instant for a date with time or a time, the number as typed.
+- The **Selection Mode** is `Range`.
+- The **Step** of the slider. For numeric attributes it is an optional number, also used by the arrows of a number field, for example `0.01` for decimal values; when it is empty, the slider uses about a hundred rounded positions. For dates it is a unit: day, month or year for a date, hour, minute or second for a time, all of them for a date with time. An end selected with the slider includes its whole step: with a month step, an interval ending in March includes the whole of March. A date field has no step.
+- The **Ends** the user can set: `From - to`, `From only` (all the values from the start onwards) or `Up to only`.
+
+The filter starts without a selection: the fields are empty, with the limits as hints, and no condition is applied until the user sets an end. An end that is not set gives no condition: the interval is open on that side, within the `User defined` limits. The start cannot be after the end: each field accepts only the values on its side of the other one. Emptying a field removes that end, and **Clear** removes both. As for a range of items, **Select All** selects the whole interval when the filter has both ends, and the slider without a selection shows *Not selected* and hides its handles: a click on the ticks starts the selection.
+
+With **Force Selection** enabled the interval is always complete: the ends that are not set are saved with the limits, a field left empty takes its previous value back, and **Clear** is not available.
+
+An interval of dates can also drive the *Time* dimension of a layer (see [Applying Time and Elevation dimensions](widgets.md#applying-time-and-elevation-dimensions)). A dimension does not take an open interval, so the connection can be made only with **Ends** set to `From - to` and **Force Selection** enabled; while it is connected these two options cannot be changed. On a map with the timeline, the time of the layers is driven by the timeline, which takes a single instant and not an interval.
+
 #### Layout
 
 In this tab, the user can customize the filter layout and preview it in real time. In particular, the user can modify the **Title** and the **Items**.
@@ -601,17 +611,17 @@ Once the user chooses to enable the **Title**, it can be customized with the fol
 
 From the **Items**, the user can perform the following actions:
 
-- Modify the type of user interaction with the items by selecting from the dropdown menu: `Checkbox`, `Button`, `Dropdown`, `Switch` or `Slider`.
+- Modify the type of user interaction with the items by selecting from the dropdown menu: `Checkbox`, `Button`, `Dropdown`, `Switch` or `Slider`. A [Continuous interval](widgets.md#continuous-interval) offers `Fields` or `Slider`.
 
 !!! Warning
-    In order to apply the **Slider**, the *Selection Mode* should be on `Single`.
+    In order to apply the **Slider**, the *Selection Mode* should be on `Single` or `Range`.
 
 !!! Note
     In particular, the **Slider** can be used to view the *Time* or *Elevation* dimension. More information can be found in the following paragraph: [Applying Time and Elevation dimensions](widgets.md#applying-time-and-elevation-dimensions).
 
 <video class="ms-docimage" style="max-width:500px;" controls><source src="../img/widgets/variant-items.mp4"/></video>
 
-- Choose the **Selection Mode** for the items: `Single` or `Multiple`.
+- Choose the **Selection Mode** for the items: `Single`, `Multiple` or `Range`. With `Range` the slider has two handles and the filter selects all the items between them.
 
 - Select the **Direction** of the items: `Vertical` or `Horizontal`.
 
@@ -687,7 +697,7 @@ An example of filter selector widget could be:
 
 #### Applying Time and Elevation dimensions
 
-The dynamic filter tool can also drive the `time` and `elevation` dimensions of WMS layers, synchronize with the map timeline, or control the *Highlight Selected Time* option of a chart (when not already driven by the timeline). If the value attribute is of type `datetime` or `number` and the selection mode is set to *Single*, the **Apply Dimension** option becomes available in the **Interactions** tab, given that there is at least one valid target available. With **Values** set to `Interval`, the filter applies the whole interval to the layer, for example `TIME=1945-01-01/1990-12-31`: both ends are included, and an empty end means no limit on that side. An interval of numbers is applied to the *Elevation* dimension only when both ends are set.
+The dynamic filter tool can also drive the `time` and `elevation` dimensions of WMS layers, synchronize with the map timeline, or control the *Highlight Selected Time* option of a chart (when not already driven by the timeline). If the value attribute is of type `datetime` or `number` and the selection mode is set to *Single*, the **Apply Dimension** option becomes available in the **Interactions** tab, given that there is at least one valid target available. With a continuous interval, or with the `Range` selection mode of a list, the filter applies the whole interval to the layer, for example `TIME=1945-01-01/1990-12-31`: both ends are included, and an empty end means no limit on that side. An interval of numbers is applied to the *Elevation* dimension only when both ends are set.
 
 A valid target is either a WMS layer exposing a `time` or `elevation` dimension, the *timeline* plugin, if present in the current context, or a chart with the *Highlight Selected Time* option enabled.
 

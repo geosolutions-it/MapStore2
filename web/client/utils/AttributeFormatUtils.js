@@ -22,6 +22,8 @@ const TIME_FORMAT = 'HH:mm:ss';
 const DATE_TYPES = ['date', 'date-time', 'time'];
 const NUMBER_TYPES = ['int', 'number'];
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}Z?$/i;
+// Milliseconds from 1970: a number too long to be a year, also negative for the dates before 1970.
+const EPOCH_MILLISECONDS_REGEX = /^-?\d{5,}$/;
 
 export const isDateType = (type) => DATE_TYPES.includes(type);
 export const isNumberType = (type) => NUMBER_TYPES.includes(type);
@@ -50,7 +52,7 @@ export const getDisplayDateFormats = (format, locale) => {
 /**
  * Formats a date value returned by a service with the display format of its type.
  * Values that are not valid dates are returned as they are.
- * @param {string} value date, date-time or time value
+ * @param {string|number} value date, date-time or time value, in ISO form or as milliseconds from 1970, as the distinct values of a layer come
  * @param {string} type one of `date`, `date-time`, `time`
  * @param {object} formats display formats, from `getDisplayDateFormats`
  * @returns {string} the formatted value
@@ -61,7 +63,9 @@ export const formatDateValue = (value, type, formats) => {
     }
     const stringValue = String(value);
     let date = moment.utc(stringValue, moment.ISO_8601);
-    if (DATE_ONLY_REGEX.test(stringValue)) {
+    if (EPOCH_MILLISECONDS_REGEX.test(stringValue)) {
+        date = moment.utc(Number(stringValue));
+    } else if (DATE_ONLY_REGEX.test(stringValue)) {
         date = moment.utc(stringValue.slice(0, 10), 'YYYY-MM-DD');
     } else if (type === 'time' && !date.isValid()) {
         date = moment.utc(`1970-01-01T${stringValue}`, moment.ISO_8601);

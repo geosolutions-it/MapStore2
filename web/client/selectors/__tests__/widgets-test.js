@@ -866,6 +866,34 @@ describe('widgets selectors', () => {
             }
         });
 
+        it('marks the dimension interaction of an interval inactive until the interval is closed', () => {
+            const getState = (layout) => ({
+                context: { currentContext: { plugins: { desktop: [] } } },
+                widgets: { containers: { floating: { widgets: [{
+                    id: 'filter-widget',
+                    widgetType: 'filter',
+                    filters: [{
+                        id: 'filter-1',
+                        data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'year', valueAttributeType: 'date' },
+                        layout
+                    }],
+                    interactions: [{
+                        id: 'layer-time-interaction',
+                        source: { nodePath: 'widgets[filter-widget].filters[filter-1]' },
+                        target: { nodePath: 'widgets[map-widget].maps[map-1].layers[layer-1].params.time', metaData: { dimension: 'time' } },
+                        plugged: true,
+                        targetType: 'applyDimension'
+                    }]
+                }] } } }
+            });
+            const inactive = (layout) => inactiveInteractionIdsForWidgetSelector(getState(layout), 'filter-widget');
+            expect(inactive({ rangeEnds: 'both', forceSelection: true })).toEqual([]);
+            expect(inactive({ forceSelection: true })).toEqual([]);
+            expect(inactive({ rangeEnds: 'both', forceSelection: false })).toEqual(['layer-time-interaction']);
+            expect(inactive({ rangeEnds: 'min', forceSelection: true })).toEqual(['layer-time-interaction']);
+            expect(inactive({})).toEqual(['layer-time-interaction']);
+        });
+
         it('marks plugged chart axis time interactions inactive when show current time is disabled', () => {
             expect(inactiveInteractionIdsForWidgetSelector(
                 getChartAxisInteractionState({ showCurrentTime: false }),
@@ -1144,8 +1172,8 @@ describe('widgets selectors', () => {
         it('compares the interval of a range filter with the layer time', () => {
             const rangeFilter = {
                 id: filterId,
-                data: { dataSource: 'features', valuesFrom: 'range', valueAttribute: 'year', valueAttributeType: 'date-time' },
-                layout: { stepUnit: 'year' }
+                data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'year', valueAttributeType: 'date-time' },
+                layout: { variant: 'slider', stepUnit: 'year', rangeEnds: 'both', forceSelection: true }
             };
             const applyDimensionInteraction = {
                 id: 'apply-dimension-1',

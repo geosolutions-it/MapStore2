@@ -294,8 +294,8 @@ describe('interactions epics', () => {
             const filterWidget = makeFilterWidget({
                 filters: [{
                     id: FILTER_ID,
-                    data: { dataSource: 'features', valuesFrom: 'range', valueAttribute: 'year', valueAttributeType: 'date-time' },
-                    layout: { stepUnit: 'year' }
+                    data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'year', valueAttributeType: 'date-time' },
+                    layout: { variant: 'slider', stepUnit: 'year', rangeEnds: 'both', forceSelection: true }
                 }],
                 selections: { [FILTER_ID]: [{ start: '1940-01-01T00:00:00.000Z', end: '1990-01-01T00:00:00.000Z' }] },
                 interactions: [{

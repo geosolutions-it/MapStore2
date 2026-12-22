@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { RANGE_BOUNDS_MANUAL, RANGE_USER_DEFINED_TYPE } from '../../../../../../utils/FilterRangeUtils';
+
 export const DATA_SOURCE_TYPES = {
     FEATURES: 'features',
     USER_DEFINED: 'userDefined'
@@ -13,8 +15,7 @@ export const DATA_SOURCE_TYPES = {
 
 export const VALUES_FROM_TYPES = {
     GROUPED: 'grouped',
-    SINGLE: 'single',
-    RANGE: 'range'
+    SINGLE: 'single'
 };
 
 export const FILTER_COMPOSITION_TYPES = {
@@ -24,7 +25,8 @@ export const FILTER_COMPOSITION_TYPES = {
 
 export const USER_DEFINED_TYPES = {
     FILTER_LIST: 'filterList',
-    STYLE_LIST: 'styleList'
+    STYLE_LIST: 'styleList',
+    CONTINUOUS_INTERVAL: RANGE_USER_DEFINED_TYPE
 };
 
 export const SORT_ORDERS = {
@@ -51,13 +53,6 @@ export const VALUES_FROM_OPTIONS = [
         description: 'Query WFS once per attribute value.',
         labelKey: 'widgets.filterWidget.attributes',
         descriptionKey: 'widgets.filterWidget.valueFromAttributeDescription'
-    },
-    {
-        value: VALUES_FROM_TYPES.RANGE,
-        label: 'Interval',
-        description: 'The user selects an interval between a minimum and a maximum.',
-        labelKey: 'widgets.filterWidget.range',
-        descriptionKey: 'widgets.filterWidget.rangeDescription'
     }
 ];
 
@@ -68,7 +63,8 @@ export const FILTER_COMPOSITION_OPTIONS = [
 
 export const USER_DEFINED_TYPE_OPTIONS = [
     { value: USER_DEFINED_TYPES.FILTER_LIST, label: 'Filter list', labelKey: 'widgets.filterWidget.filterList' },
-    { value: USER_DEFINED_TYPES.STYLE_LIST, label: 'Style list', labelKey: 'widgets.filterWidget.styleList' }
+    { value: USER_DEFINED_TYPES.STYLE_LIST, label: 'Style list', labelKey: 'widgets.filterWidget.styleList' },
+    { value: USER_DEFINED_TYPES.CONTINUOUS_INTERVAL, label: 'Continuous interval', labelKey: 'widgets.filterWidget.continuousInterval' }
 ];
 
 export const FILTER_SELECTION_MODES = {
@@ -85,10 +81,10 @@ export const FILTER_SELECTION_MODE_OPTIONS = [
 
 export const RANGE_BOUNDS_TYPES = {
     AUTO: 'auto',
-    MANUAL: 'manual'
+    MANUAL: RANGE_BOUNDS_MANUAL
 };
 
 export const RANGE_BOUNDS_OPTIONS = [
-    { value: RANGE_BOUNDS_TYPES.AUTO, label: 'Automatic', labelKey: 'widgets.filterWidget.rangeBoundsAuto' },
-    { value: RANGE_BOUNDS_TYPES.MANUAL, label: 'Manual', labelKey: 'widgets.filterWidget.rangeBoundsManual' }
+    { value: RANGE_BOUNDS_TYPES.AUTO, label: 'From layer', labelKey: 'widgets.filterWidget.rangeBoundsAuto' },
+    { value: RANGE_BOUNDS_TYPES.MANUAL, label: 'User defined', labelKey: 'widgets.filterWidget.rangeBoundsManual' }
 ];

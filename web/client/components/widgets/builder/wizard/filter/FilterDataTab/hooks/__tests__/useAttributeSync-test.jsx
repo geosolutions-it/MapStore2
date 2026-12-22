@@ -116,7 +116,7 @@ describe('useAttributeSync hook', () => {
         );
 
         setTimeout(() => {
-            onChange('data.valuesFrom', 'range');
+            onChange('data.userDefinedType', 'continuousInterval');
             expect(onEditorChange.calls[0].arguments).toEqual(['interactions', [layerTime, { ...timeline, plugged: false }]]);
             done();
         }, 0);

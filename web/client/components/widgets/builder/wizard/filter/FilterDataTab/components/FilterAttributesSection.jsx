@@ -40,6 +40,7 @@ const getAttributeNoResultsText = (hasLayerSelection, error = null) => {
  */
 const FilterAttributesSection = ({
     valuesFrom,
+    valueOnly = false,
     valueAttribute,
     labelAttribute,
     sortByAttribute,
@@ -112,7 +113,7 @@ const FilterAttributesSection = ({
                 />
             )}
 
-            {valuesFrom !== 'range' && <FormGroup className="form-group-flex">
+            {!valueOnly && <FormGroup className="form-group-flex">
                 <ControlLabel><Message msgId="widgets.filterWidget.sortByAttribute" /></ControlLabel>
                 <InputGroup>
                     <Select
@@ -153,6 +154,7 @@ const FilterAttributesSection = ({
 
 FilterAttributesSection.propTypes = {
     valuesFrom: PropTypes.string,
+    valueOnly: PropTypes.bool,
     valueAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     labelAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     sortByAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

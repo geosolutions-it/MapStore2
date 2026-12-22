@@ -20,7 +20,7 @@ import tooltip from '../../../../../misc/enhancers/tooltip';
 
 const TButton = tooltip(Button);
 
-export const InteractionEventsSelector = ({target, expanded, toggleExpanded = () => {}, interactionTree, interactions, sourceWidgetId, currentSourceId, onEditorChange, alreadyExistingInteractions, valueAttributeType, sourceSelectionMode, timelineEnabled = false, targetTitleMsgIds = {}, removable = false, onRemove = () => {}}) => {
+export const InteractionEventsSelector = ({target, expanded, toggleExpanded = () => {}, interactionTree, interactions, sourceWidgetId, currentSourceId, onEditorChange, alreadyExistingInteractions, valueAttributeType, sourceSelectionMode, sourceOpenInterval, timelineEnabled = false, targetTitleMsgIds = {}, removable = false, onRemove = () => {}}) => {
 
     const filteredInteractionTree = useMemo(() => {
         return getDisplayInteractionTargetTree(interactionTree, target, valueAttributeType);
@@ -65,6 +65,7 @@ export const InteractionEventsSelector = ({target, expanded, toggleExpanded = ()
                         filteredInteractionTree={filteredInteractionTree}
                         alreadyExistingInteractions={alreadyExistingInteractions}
                         sourceSelectionMode={sourceSelectionMode}
+                        sourceOpenInterval={sourceOpenInterval}
                         timelineEnabled={timelineEnabled}
                     />
                 ) : (

@@ -24,7 +24,7 @@ describe('AttributeFormatUtils', () => {
             'time': 'HH:mm:ss'
         });
         expect(getDisplayDateFormats({ type: DATE_FORMAT_TYPES.AUTO }, 'en-US').date).toBe('MM/DD/YYYY');
-        expect(getDisplayDateFormats(undefined, 'de-DE').date).toBe('DD.MM.YYYY');
+        expect(getDisplayDateFormats(undefined, 'nl-NL').date).toBe('DD/MM/YYYY');
         expect(getDisplayDateFormats(undefined, 'xx-XX').date).toBe('YYYY/MM/DD');
     });
     it('getDisplayDateFormats returns the ISO formats and the custom pattern', () => {
@@ -62,5 +62,12 @@ describe('AttributeFormatUtils', () => {
     it('isFormattableType', () => {
         expect(['date', 'date-time', 'time', 'int', 'number', 'string', 'boolean'].map(isFormattableType))
             .toEqual([true, true, true, true, true, false, false]);
+    });
+    it('formats the dates that come as milliseconds from 1970, as the distinct values of a layer', () => {
+        const formats = getDisplayDateFormats({ type: 'custom', pattern: 'YYYY' }, 'en-US');
+        expect(formatDateValue('-12212553600000', 'date-time', formats)).toBe('1583');
+        expect(formatDateValue(946684800000, 'date-time', formats)).toBe('2000');
+        expect(formatDateValue('1990', 'date-time', formats)).toBe('1990');
+        expect(formatAttributeValue('-12212553600000', 'date-time', { type: 'custom', pattern: 'YYYY' }, 'en-US')).toBe('1583');
     });
 });

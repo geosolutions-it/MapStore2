@@ -35,7 +35,8 @@ import FlexBox from '../../components/layout/FlexBox';
 import { isFilterSelectionValid } from './utils/filterBuilder';
 import { getFilterLabelAttribute } from '../../utils/FilterEventUtils';
 import { formatAttributeValue } from '../../utils/AttributeFormatUtils';
-import { isRangeFilter } from '../../utils/FilterRangeUtils';
+import isEqual from 'lodash/isEqual';
+import { isRangeFilter, getFullRangeSelections, RANGE_SELECTION_MODE, RANGE_ENDS } from '../../utils/FilterRangeUtils';
 
 const toIsoTime = (value) => {
     if (value === undefined || value === null || value === '') {
@@ -224,7 +225,7 @@ const ApplyInteractionOutOfSyncInfo = connect()(
     }
 );
 
-const RANGE_SELECT_ALL_ITEMS = [{ id: 'range' }];
+const RANGE_SELECT_ALL_ITEMS = [{ id: 'range', label: '' }];
 
 const componentMap = {
     checkbox: FilterCheckboxList,
@@ -293,6 +294,9 @@ const FilterView = ({
     [zoomToInteractions, widgets]);
     const showZoomButton = zoomToInteractions.length > 0;
 
+    // "Select All" is the whole interval, so it is offered only when the filter has both ends.
+    const hasRangeSelectAll = isRange && (layout.rangeEnds ?? RANGE_ENDS.BOTH) === RANGE_ENDS.BOTH;
+    const fullRangeSelections = hasRangeSelectAll ? getFullRangeSelections(rangeBounds) : [];
     const labelAttribute = getFilterLabelAttribute(filterData);
     const displayItems = useMemo(() => {
         if (!labelAttribute?.format) {
@@ -580,12 +584,16 @@ const FilterView = ({
                     {showSelectAll && !showUnsupportedVariantWarning && !disableMapTimeSelection && !effectiveCollapsed && !filterDisabled && (
                         <FilterSelectAllOptions
                             key={filterData.id + '-select-all'}
-                            // an interval offers only Clear, so it is treated as a single item
+                            // an interval has no items: Select All takes the whole interval, as a range of items does
                             items={isRange ? RANGE_SELECT_ALL_ITEMS : selectableItems}
                             selectedValues={selections || []}
                             onSelectionChange={onSelectionChange}
-                            selectionMode={isRange ? 'single' : layout.selectionMode}
+                            selectionMode={layout.selectionMode === RANGE_SELECTION_MODE && (!isRange || hasRangeSelectAll) ? 'multiple' : (isRange ? 'single' : layout.selectionMode)}
                             allowEmptySelection={!forceSelection}
+                            {...(hasRangeSelectAll ? {
+                                onSelectAll: () => onSelectionChange(fullRangeSelections),
+                                allSelected: fullRangeSelections.length === 0 || isEqual(selections, fullRangeSelections)
+                            } : {})}
                         />
                     )}
                     <FilterItemToolbar

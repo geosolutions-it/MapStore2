@@ -9,13 +9,13 @@ import expect from 'expect';
 import { isFilterSelectionValid } from '../filterBuilder';
 
 describe('filterBuilder', () => {
-    it('isFilterSelectionValid requires the ends shown by an interval with force selection', () => {
+    it('isFilterSelectionValid accepts an interval with force selection, whose missing ends are the bounds', () => {
         const filter = {
-            data: { valuesFrom: 'range', valueAttributeType: 'number' },
+            data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttributeType: 'number' },
             layout: { forceSelection: true, rangeEnds: 'both' }
         };
-        expect(isFilterSelectionValid(filter, [])).toBe(false);
-        expect(isFilterSelectionValid(filter, [{ start: 1, end: null }])).toBe(false);
+        expect(isFilterSelectionValid(filter, [])).toBe(true);
+        expect(isFilterSelectionValid(filter, [{ start: 1, end: null }])).toBe(true);
         expect(isFilterSelectionValid(filter, [{ start: 1, end: 2 }])).toBe(true);
         expect(isFilterSelectionValid({ ...filter, layout: { forceSelection: false } }, [])).toBe(true);
     });

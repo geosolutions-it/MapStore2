@@ -7,7 +7,7 @@
  */
 import { v1 as uuidv1 } from 'uuid';
 import { USER_DEFINED_TYPES, FILTER_SELECTION_MODES } from '../../../components/widgets/builder/wizard/filter/FilterDataTab/constants';
-import { isRangeFilter, isRangeSelectionComplete } from '../../../utils/FilterRangeUtils';
+import { isRangeFilter } from '../../../utils/FilterRangeUtils';
 
 export const createEmptyFilterData = () => ({
     title: '',
@@ -89,8 +89,9 @@ export const isFilterSelectionValid = (filter, selectedValues = []) => {
     if (!forceSelection) {
         return true; // No force selection, always valid
     }
+    // The ends of an interval that are not set are its bounds, so it always has a selection.
     if (isRangeFilter(filter)) {
-        return isRangeSelectionComplete(filter, selectedValues);
+        return true;
     }
     return (selectedValues || []).length > 0;
 };

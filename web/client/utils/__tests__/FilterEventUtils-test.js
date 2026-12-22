@@ -12,7 +12,7 @@ describe('FilterEventUtils', () => {
     describe('processFilterToCQL with an interval', () => {
         const filter = {
             id: 'f1',
-            data: { dataSource: 'features', valuesFrom: 'range', valueAttribute: 'pm10', valueAttributeType: 'number' },
+            data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'pm10', valueAttributeType: 'number' },
             layout: {}
         };
         it('builds the CQL filter of the interval', () => {
@@ -27,6 +27,21 @@ describe('FilterEventUtils', () => {
         it('returns null when the interval is empty', () => {
             expect(processFilterToCQL(filter, [])).toBe(null);
             expect(processFilterToCQL(filter, [{ start: null, end: null }])).toBe(null);
+        });
+    });
+    describe('processFilterToCQL with a range of list items', () => {
+        const listFilter = (layout, filterComposition) => ({
+            id: 'f2',
+            data: { dataSource: 'features', valuesFrom: 'grouped', valueAttribute: 'region', filterComposition },
+            layout
+        });
+        it('combines the items of the range with OR, whatever the composition', () => {
+            const range = processFilterToCQL(listFilter({ selectionMode: 'range' }, 'AND'), ['a', 'b']);
+            const any = processFilterToCQL(listFilter({ selectionMode: 'multiple' }, 'OR'), ['a', 'b']);
+            const all = processFilterToCQL(listFilter({ selectionMode: 'multiple' }, 'AND'), ['a', 'b']);
+            expect(any.body.split(' OR ').length).toBe(2);
+            expect(all.body.split(' AND ').length).toBe(2);
+            expect(range).toEqual(any);
         });
     });
     describe('getFilterLabelAttribute', () => {

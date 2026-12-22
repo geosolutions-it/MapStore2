@@ -165,4 +165,66 @@ describe('FilterSlider', () => {
             done();
         });
     });
+
+    it('shows two handles and the selected range with the range selection mode', () => {
+        const container = renderSlider({ selectionMode: 'range', selectedValues: ['3', '4', '5'], showSelectedValue: true });
+        expect(container.querySelectorAll('.noUi-handle').length).toBe(2);
+        expect(container.querySelectorAll('.ms-filter-slider--range').length).toBe(1);
+        expect(container.querySelector('.ms-filter-slider-selected-value').textContent).toBe('Item 3 - Item 5');
+        expect(container.querySelectorAll('.ms-filter-slider--no-selection').length).toBe(0);
+    });
+
+    it('keeps one handle with the single selection mode', () => {
+        const container = renderSlider({ selectionMode: 'single', selectedValues: ['3'], showSelectedValue: true });
+        expect(container.querySelectorAll('.noUi-handle').length).toBe(1);
+        expect(container.querySelectorAll('.ms-filter-slider--range').length).toBe(0);
+        expect(container.querySelector('.ms-filter-slider-selected-value').textContent).toBe('Item 3');
+    });
+
+    it('moves the nearest end of the range to the clicked tick and selects all the items between', () => {
+        const container = document.getElementById('container');
+        const items = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id.toUpperCase() }));
+        let selectedValues;
+        ReactDOM.render(
+            <FilterSlider
+                items={items}
+                selectionMode="range"
+                selectedValues={['b', 'c']}
+                showTicks
+                onSelectionChange={(values) => {
+                    selectedValues = values;
+                }}
+            />,
+            container
+        );
+        setMarkerPositions(container, [100, 200, 300, 400, 500]);
+        const labels = container.querySelectorAll('.noUi-value');
+        expect(labels.length).toBe(5);
+        labels[4].dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 500 }));
+        expect(selectedValues).toEqual(['b', 'c', 'd', 'e']);
+        labels[0].dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100 }));
+        expect(selectedValues).toEqual(['a', 'b', 'c']);
+    });
+
+    it('selects the clicked item when the range has no selection', () => {
+        const container = document.getElementById('container');
+        const items = ['a', 'b', 'c'].map(id => ({ id, label: id.toUpperCase() }));
+        let selectedValues;
+        ReactDOM.render(
+            <FilterSlider
+                items={items}
+                selectionMode="range"
+                selectedValues={[]}
+                showTicks
+                onSelectionChange={(values) => {
+                    selectedValues = values;
+                }}
+            />,
+            container
+        );
+        expect(container.querySelectorAll('.ms-filter-slider--no-selection').length).toBe(1);
+        setMarkerPositions(container, [100, 200, 300]);
+        container.querySelectorAll('.noUi-value')[1].dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 200 }));
+        expect(selectedValues).toEqual(['b']);
+    });
 });

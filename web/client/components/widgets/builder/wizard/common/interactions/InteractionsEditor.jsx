@@ -11,7 +11,7 @@ const InteractionEditor = ({
     onEditorChange = () => {},
     isStyleOnly = false,
     valueAttributeType,
-    sourceSelectionMode,
+    sourceSelectionMode, sourceOpenInterval,
     targetTitleMsgIds = {},
     removableTargetTypes = [],
     onRemoveTarget = () => {}
@@ -56,6 +56,7 @@ const InteractionEditor = ({
                 onEditorChange={onEditorChange}
                 valueAttributeType={valueAttributeType}
                 sourceSelectionMode={sourceSelectionMode}
+                sourceOpenInterval={sourceOpenInterval}
                 targetTitleMsgIds={targetTitleMsgIds}
                 removable={removableTargetTypes.includes(e.targetType)}
                 onRemove={() => onRemoveTarget(e.targetType)}
