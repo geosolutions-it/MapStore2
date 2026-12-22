@@ -22,8 +22,8 @@ import {
 /**
  * Requests a new session token to the Google Map Tiles API.
  *
- * Used by both the OpenLayers and the Cesium `googletile` plugins, so that the 2D and 3D maps
- * request the same session (same `getSessionOptions` presets and defaults).
+ * Used by the Cesium `googletile` plugin with `getSessionOptions` so 2D and 3D request
+ * the same session presets and defaults (OpenLayers uses `ol/source/Google`'s built-in fetch).
  *
  * Cesium could create the session internally with `Cesium.Google2DImageryProvider.fromUrl`,
  * but its request body only supports `mapType`, `overlayLayerType`, `styles`, `language` and `region`:
