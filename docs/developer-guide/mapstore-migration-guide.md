@@ -20,17 +20,6 @@ This is a list of things to check if you want to update from a previous version 
 - Optionally check also accessory files like `.eslinrc`, if you want to keep aligned with lint standards.
 - Follow the instructions below, in order, from your version to the one you want to update to.
 
-## Migration from 2026.03.01 to 2026.03.02
-
-### Tomcat updated to 11.0.29
-
-In your project, you should update the `tomcat.version` property from version `11.0.27` to version `11.0.29` in the root `pom.xml`.
-
-```diff
--        <tomcat.version>11.0.27</tomcat.version>
-+        <tomcat.version>11.0.29</tomcat.version>
-```
-
 ## Migration from 2026.03.00 to 2026.03.01
 
 ### Jackson updated to 2.22.4
