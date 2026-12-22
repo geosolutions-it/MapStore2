@@ -251,6 +251,15 @@ describe('FilterRange', () => {
             clickTicks(0.1);
             expect(spy.calls.map(call => call.arguments[0])).toEqual([[{ start: 20, end: 90 }], [{ start: 10, end: 60 }]]);
         });
+        it('never saves a start after the end when the ticks are clicked one after the other', () => {
+            // both handles on the same stop: a click further right moves the end, one further left the start
+            const right = slider({ selections: [{ start: 50, end: 50 }] });
+            clickTicks(0.8);
+            expect(right.calls.map(call => call.arguments[0])).toEqual([[{ start: 50, end: 80 }]]);
+            const left = slider({ selections: [{ start: 50, end: 50 }] });
+            clickTicks(0.2);
+            expect(left.calls.map(call => call.arguments[0])).toEqual([[{ start: 20, end: 50 }]]);
+        });
         it('starts only the end that is shown', () => {
             const spy = slider({ layout: { rangeEnds: 'min' } });
             clickTicks(0.3);

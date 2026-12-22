@@ -2484,7 +2484,6 @@
             "reset": "Standardanzeige"
           },
           "attributeEditorColumns": {
-            "format": "Format",
             "name": "Name",
             "title": "Titel",
             "tooltip": "Tooltip"

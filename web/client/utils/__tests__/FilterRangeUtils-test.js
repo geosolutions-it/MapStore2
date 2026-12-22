@@ -23,6 +23,7 @@ import {
     getRangePrecision,
     toRangeDate,
     getValidRangeBounds,
+    hasValidRangeLimits,
     getFullRangeSelections,
     getFilterDimensionValue
 } from '../FilterRangeUtils';
@@ -216,6 +217,15 @@ describe('FilterRangeUtils', () => {
         expect(getRangePrecision(filter('date', 'fields'))).toBe('day');
         expect(getRangePrecision(filter('date-time', 'fields'))).toBe('second');
         expect(getRangePrecision(filter('time', 'fields'))).toBe('second');
+    });
+    it('accepts the limits of the author unless the minimum is after the maximum', () => {
+        const withLimits = (range, valueAttributeType = 'number') => ({ data: { valueAttributeType, range } });
+        expect(hasValidRangeLimits(withLimits({ bounds: 'manual', min: 10, max: 90 }))).toBe(true);
+        expect(hasValidRangeLimits(withLimits({ bounds: 'manual', min: 90, max: 10 }))).toBe(false);
+        expect(hasValidRangeLimits(withLimits({ bounds: 'manual', min: 90 }))).toBe(true);
+        expect(hasValidRangeLimits(withLimits({ bounds: 'auto', min: 90, max: 10 }))).toBe(true);
+        expect(hasValidRangeLimits(withLimits({ bounds: 'manual', min: '2024-02-01T00:00:00.000Z', max: '2024-01-01T00:00:00.000Z' }, 'date'))).toBe(false);
+        expect(hasValidRangeLimits(withLimits(undefined))).toBe(true);
     });
     it('builds the selection of the whole interval', () => {
         expect(getFullRangeSelections({ min: 10, max: 90 })).toEqual([{ start: 10, end: 90 }]);

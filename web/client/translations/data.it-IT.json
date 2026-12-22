@@ -2445,7 +2445,6 @@
             "reset": "Visualizzazione predefinita"
           },
           "attributeEditorColumns": {
-            "format": "Formato",
             "name": "Nome",
             "title": "Titolo",
             "tooltip": "Tooltip"

@@ -6,15 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { useCallback } from 'react';
-import { isLayerDimensionTarget } from '../../../../../../../utils/InteractionUtils';
-import { RANGE_USER_DEFINED_TYPE } from '../../../../../../../utils/FilterRangeUtils';
+import { isRangeFilter } from '../../../../../../../utils/FilterRangeUtils';
 
 /**
  * Custom hook that provides an onChange handler with automatic attribute synchronization.
  * When valueAttribute changes, it automatically sets labelAttribute and sortByAttribute
  * to the same value if they are not already set.
  * It also disconnects apply-dimension interactions because they depend on valueAttributeType,
- * and, when switching to a continuous interval, the ones that do not target a layer, since only layers take an interval.
+ * and when the filter becomes a continuous interval or stops being one: an interval starts open, which a dimension
+ * does not take, and a list goes back to the multiple selection, which a dimension does not take either.
  *
  * @param {object} filterData - Current filter data object
  * @param {function} onChangeProp - Original onChange callback
@@ -41,8 +41,10 @@ export const useAttributeSync = (filterData, onChangeProp, onEditorChange, selec
             }
         }
 
-        const switchesToRange = key === 'data.userDefinedType' && value === RANGE_USER_DEFINED_TYPE;
-        if (key === 'data.valueAttribute' || key === 'data.valueAttributeType' || switchesToRange) {
+        const RANGE_KEYS = { 'data.dataSource': 'dataSource', 'data.userDefinedType': 'userDefinedType' };
+        const togglesRange = !!RANGE_KEYS[key]
+            && isRangeFilter(filterData) !== isRangeFilter({ data: { ...filterData?.data, [RANGE_KEYS[key]]: value } });
+        if (key === 'data.valueAttribute' || key === 'data.valueAttributeType' || togglesRange) {
             const filterId = filterData?.id;
             let disconnectedDimensionInteraction = false;
             const updatedInteractions = interactions.map(interaction => {
@@ -51,8 +53,7 @@ export const useAttributeSync = (filterData, onChangeProp, onEditorChange, selec
                     : true;
                 const shouldDisconnect = isCurrentFilterInteraction
                     && interaction?.targetType === 'applyDimension'
-                    && interaction?.plugged === true
-                    && !(switchesToRange && isLayerDimensionTarget(interaction?.target?.nodePath));
+                    && interaction?.plugged === true;
 
                 if (shouldDisconnect) {
                     disconnectedDimensionInteraction = true;

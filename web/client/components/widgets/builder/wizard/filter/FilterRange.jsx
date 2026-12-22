@@ -24,6 +24,7 @@ import {
     getRangeStops,
     getRangeStepUnit,
     getRangeLimits,
+    toRangeDate,
     getRangeSelection,
     toRangeSelections
 } from '../../../../../utils/FilterRangeUtils';
@@ -85,7 +86,9 @@ const DateField = ({ value, placeholder, dateFormat, dateType, min, max, require
     // Text being typed, read from the input of the picker to mark a date that is not accepted.
     const [typed, setTyped] = useState(null);
     const isOutside = (date) => !!date && ((!isNil(min) && moment(date).isBefore(min)) || (!isNil(max) && moment(date).isAfter(max)));
-    const typedDate = typed ? moment.utc(typed, dateFormat, true) : null;
+    const parsed = typed ? moment.utc(typed, dateFormat, true) : null;
+    // A time is typed without a date: it is read on the day the interval uses for the times.
+    const typedDate = parsed?.isValid() && dateType === 'time' ? moment.utc(toRangeDate(`${parsed.format('HH:mm:ss')}Z`)) : parsed;
     const isMarked = typed !== null && ((required && typed === '') || (!!typedDate && typedDate.isValid() && isOutside(typedDate)));
     const restore = () => {
         setTyped(null);
@@ -209,7 +212,8 @@ const FilterRange = ({ filterData, bounds, selections = [], onSelectionChange = 
             emit(showStart ? stops[index] : null, showEnd ? stops[index] : null);
             return;
         }
-        const movesStart = showStart && (!showEnd || Math.abs(index - lo) <= Math.abs(index - hi));
+        // The click moves the nearest end, and the end when it falls after it, so the start never passes the end.
+        const movesStart = showStart && (!showEnd || (index <= hi && Math.abs(index - lo) <= Math.abs(index - hi)));
         emit(movesStart ? stops[index] : stored.start, movesStart ? stored.end : stops[index]);
     };
     const sliderStart = [...(showStart ? [lo] : []), ...(showEnd ? [hi] : [])];

@@ -7,6 +7,7 @@
  */
 import moment from 'moment';
 import isNil from 'lodash/isNil';
+import { isDateType, isNumberType } from './AttributeFormatUtils';
 
 const RANGE_DATA_SOURCE = 'userDefined';
 export const RANGE_USER_DEFINED_TYPE = 'continuousInterval';
@@ -32,8 +33,6 @@ export const RANGE_STEP_UNITS = {
     MONTH: 'month',
     YEAR: 'year'
 };
-const NUMBER_TYPES = ['int', 'number'];
-const DATE_TYPES = ['date', 'date-time', 'time'];
 // Keeps the slider usable when a small step meets a large interval.
 const MAX_STOPS = 2000;
 // Number of positions of a number slider when the author sets no step.
@@ -143,9 +142,8 @@ export const isClosedRangeFilter = (filter) => isRangeFilter(filter)
     && (filter?.layout?.rangeEnds ?? RANGE_ENDS.BOTH) === RANGE_ENDS.BOTH
     && filter?.layout?.forceSelection === true;
 
-const isRangeNumberType = (type) => NUMBER_TYPES.includes(type);
-export const isRangeDateType = (type) => DATE_TYPES.includes(type);
-export const isRangeAttributeType = (type) => isRangeNumberType(type) || isRangeDateType(type);
+export const isRangeDateType = isDateType;
+export const isRangeAttributeType = (type) => isNumberType(type) || isDateType(type);
 
 /**
  * Returns the bounds of an interval when they can be used: a minimum that is not after the maximum.
@@ -170,6 +168,16 @@ export const getValidRangeBounds = ({ min = null, max = null } = {}, type) => {
  */
 export const getFullRangeSelections = (bounds) =>
     (isNil(bounds?.min) || isNil(bounds?.max) ? [] : [{ start: bounds.min, end: bounds.max }]);
+
+/**
+ * Checks if the limits the author set for a continuous interval can be used: the minimum is not after the maximum.
+ * @param {object} filter filter configuration
+ * @returns {boolean}
+ */
+export const hasValidRangeLimits = (filter) => {
+    const { min, max } = getRangeLimits(filter);
+    return isNil(min) || isNil(max) || getValidRangeBounds({ min, max }, filter?.data?.valueAttributeType).min !== null;
+};
 
 /**
  * Returns the interval selected in a filter, or `null` when nothing is selected.

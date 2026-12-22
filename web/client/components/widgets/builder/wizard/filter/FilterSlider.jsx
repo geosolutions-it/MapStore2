@@ -328,8 +328,7 @@ FilterSlider.propTypes = {
     tickValues: PropTypes.oneOfType([PropTypes.array, PropTypes.string]),
     tickLabels: PropTypes.oneOfType([PropTypes.array, PropTypes.string]),
     tickAngle: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-    valueAttributeType: PropTypes.string,
-    labelAttributeType: PropTypes.string
+    valueAttributeType: PropTypes.string
 };
 
 export default FilterSlider;

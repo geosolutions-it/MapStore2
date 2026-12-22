@@ -242,7 +242,7 @@ const FilterLayoutTab = ({
         { value: 'button', label: 'Button' },
         { value: 'dropdown', label: 'Dropdown' },
         { value: 'switch', label: 'Switch' },
-        ...(layout.selectionMode !== 'multiple' ? [sliderOption] : [])
+        ...(layout.selectionMode === 'single' || isRangeSelection ? [sliderOption] : [])
     ];
     // A continuous interval has no items to list: its values are typed in fields or picked on the slider.
     // A range of items is picked between two of them, so it is offered with the slider only.

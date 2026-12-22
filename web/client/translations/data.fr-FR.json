@@ -2445,7 +2445,6 @@
             "reset": "Affichage par défaut"
           },
           "attributeEditorColumns": {
-            "format": "Format",
             "name": "Nom",
             "title": "Titre",
             "tooltip": "Info-bulle"
