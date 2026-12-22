@@ -13,7 +13,7 @@
 
         <!-- platform BOM versions -->
         <tomcat.port>8080</tomcat.port>
-        <tomcat.version>11.0.27</tomcat.version>
+        <tomcat.version>11.0.29</tomcat.version>
         <jackson.version>2.22.4</jackson.version>
         <metrics.version>4.2.12</metrics.version>
         <guava.version>33.7.2-jre</guava.version>
