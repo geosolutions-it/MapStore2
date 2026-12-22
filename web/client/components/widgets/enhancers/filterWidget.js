@@ -209,8 +209,13 @@ const fetchRangeBound = (data, sortOrder, options) =>
         sortOrder
     }, { ...options, excludeNullValues: true })
         .then(items => items[0]?.value ?? null)
-        // dates come in the form of their type, e.g. `2024-01-31Z` for a date without time
-        .then(value => (isRangeDateType(data.valueAttributeType) ? toRangeDate(value) : value));
+        // the items hold text: dates come in the form of their type, e.g. `2024-01-31Z` for a date without time
+        .then(value => {
+            if (isNil(value)) {
+                return null;
+            }
+            return isRangeDateType(data.valueAttributeType) ? toRangeDate(value) : Number(value);
+        });
 
 /**
  * Returns the bounds of an interval filter: the ones set by the author,
