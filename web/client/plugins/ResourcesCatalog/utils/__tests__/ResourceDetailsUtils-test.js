@@ -159,42 +159,74 @@ describe('ResourceDetailsUtils', () => {
             expect(merged[0].items).toBe('{customExtent()}');
         });
 
-        it('should keep lastItem: true entries at the end in relative order unless hidden or disabled', () => {
-            const defaults = [
-                { id: 'name', type: 'text' },
-                { id: 'viewFullMetadata', type: 'link', lastItem: true },
-                { id: 'creator', type: 'text' }
-            ];
-
-            const withNewFields = mergeConfig(defaults, [
-                { id: 'viewFullMetadata', label: 'Metadata' },
-                { id: 'doi', type: 'text' },
-                { id: 'extraEnd', type: 'link', lastItem: true }
+        it('should reorder entries by numeric position inside items only and ignore invalid or top-level positions', () => {
+            const merged = mergeConfig(baseTabs, [
+                {
+                    id: 'info',
+                    items: [
+                        { id: 'creator', position: 0 },
+                        { id: 'doi', type: 'text', position: 99 },
+                        { id: 'extra', type: 'text', position: 1 },
+                        { id: 'secondAtOne', type: 'text', position: 1 },
+                        { id: 'badPos', type: 'text', position: '0' },
+                        { id: 'nanPos', type: 'text', position: NaN }
+                    ]
+                },
+                { id: 'about', position: 0 }
             ]);
-            expect(withNewFields.map(item => item.id)).toEqual([
-                'name',
+
+            expect(merged.map(tab => tab.id)).toEqual(['info', 'about']);
+            const infoItems = merged[0].items;
+            expect(infoItems.map(item => item.id)).toEqual([
                 'creator',
-                'doi',
-                'viewFullMetadata',
-                'extraEnd'
-            ]);
-            expect(withNewFields[3].label).toBe('Metadata');
-
-            const withHiddenEnd = mergeConfig(defaults, [
-                { id: 'viewFullMetadata', hide: true },
-                { id: 'doi', type: 'text' }
-            ]);
-            expect(withHiddenEnd.map(item => item.id)).toEqual(['name', 'creator', 'doi']);
-
-            const withRepositioned = mergeConfig(defaults, [
-                { id: 'viewFullMetadata', lastItem: false },
-                { id: 'doi', type: 'text' }
-            ]);
-            expect(withRepositioned.map(item => item.id)).toEqual([
+                'extra',
+                'secondAtOne',
                 'name',
-                'viewFullMetadata',
-                'creator',
+                'badPos',
+                'nanPos',
                 'doi'
+            ]);
+            expect(infoItems[0]).toEqual({
+                id: 'creator',
+                type: 'text',
+                labelId: 'resourcesCatalog.columnCreatedBy',
+                path: 'creator',
+                position: 0
+            });
+        });
+
+        it('should clamp negative positions and preserve relative order on ties', () => {
+            const merged = mergeConfig(
+                [{ id: 'info', type: 'tab', items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }],
+                [{ id: 'info', items: [{ id: 'c', position: -5 }, { id: 'b', position: -5 }] }]
+            );
+            expect(merged[0].items.map(item => item.id)).toEqual(['b', 'c', 'a']);
+        });
+
+        it('should place override positions at exact indices even when defaults have position', () => {
+            const merged = mergeConfig(
+                [{
+                    id: 'info',
+                    type: 'tab',
+                    items: [
+                        { id: 'owner', position: 1 },
+                        { id: 'title', position: 0 },
+                        { id: 'keywords', position: 2 }
+                    ]
+                }],
+                [{
+                    id: 'info',
+                    items: [
+                        { id: 'customField', position: 0 },
+                        { id: 'keywords', position: 1 }
+                    ]
+                }]
+            );
+            expect(merged[0].items.map(item => item.id)).toEqual([
+                'customField',
+                'keywords',
+                'title',
+                'owner'
             ]);
         });
 

@@ -66,7 +66,7 @@ const tabComponents = {
  * @class
  * @name ResourceDetails
  * @prop {object[]} cfg.tabs configuration for the available tabs
- * @prop {object[]} cfg.tabsOverride optional partial tab override objects merged by id onto tabs
+ * @prop {object[]} cfg.tabsOverride optional partial tab override objects merged by id onto tabs (supports numeric `position` override inside `items` arrays)
  * @prop {string} cfg.resourceType one of `MAP`, `DASHBOARD` or `GEOSTORY` when used in a viewer, if undefined can be used in the homepage
  * @prop {string} cfg.headerNodeSelector optional valid query selector for the header in the page, used to set the position of the panel
  * @prop {string} cfg.navbarNodeSelector optional valid query selector for the navbar under the header, used to set the position of the panel
@@ -126,8 +126,7 @@ const tabComponents = {
  *                      "id": "owner",
  *                      "type": "link",
  *                      "labelId": "owner",
- *                      "value": "admin",
- *                      "lastItem": true
+ *                      "value": "admin"
  *                  },
  *                  {
  *                      "type": "date",
