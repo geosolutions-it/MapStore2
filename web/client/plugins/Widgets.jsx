@@ -254,12 +254,14 @@ compose(
                     setActiveWidget
                 }) => {
                     if (activeWidget && isSingleWidgetLayout && widgets.length) {
+                        // activeWidget is a copy taken on selection, the updated widget is in the list
+                        const currentWidget = dropdownWidgets.find(({ id }) => id === activeWidget.id) ?? activeWidget;
                         const widget = {
-                            ...activeWidget,
+                            ...currentWidget,
                             options: {
-                                activeWidget,
+                                activeWidget: currentWidget,
                                 dropdownWidgets,
-                                ...(activeWidget.options ?? {}),
+                                ...(currentWidget.options ?? {}),
                                 singleWidget: true,
                                 setActiveWidget
                             }
@@ -272,9 +274,8 @@ compose(
                             },
                             layouts: {
                                 ...layouts,
-                                xxs: [
-                                    ...(layouts.xxs.map(el => ({...el, h: 1, w: 1, x: 0, y: 0})))
-                                ]
+                                // maps saved on desktop may not have this layout
+                                xxs: [{ i: currentWidget.id, x: 0, y: 0, w: 1, h: 1 }]
                             },
                             onLayoutChange: () => {},
                             widgets: [widget]
