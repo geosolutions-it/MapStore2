@@ -31,9 +31,7 @@ import {
  *   cannot be expressed: without `overlayLayerType` only the satellite imagery is returned,
  *   with `overlayLayerType: "layerRoadmap"` Cesium forces `overlay: true` and only the transparent
  *   roads/labels are returned, without the satellite base
- * - these layer options would be silently ignored in 3D:
- *   `scale`, `highDpi`, `imageFormat`, multiple `layerTypes` (e.g. `["layerRoadmap", "layerStreetview"]`),
- *   `overlay` and `apiOptions`
+ * - `imageFormat` would be silently ignored in 3D
  * - the request would not go through `libs/ajax`, so the axios interceptors
  *   (proxy, request configuration rules) would not be applied
  *
