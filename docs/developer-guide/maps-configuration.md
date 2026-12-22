@@ -762,7 +762,7 @@ The following options can be added to the layer to customize the map. They overr
 | `region` | CLDR region code, default `US` | region used for borders and local policies |
 | `imageFormat` | `jpeg`, `png` | format of the tiles |
 
-Learn more options are supported. See the Official [Google Map Tiles API documentation](https://developers.google.com/maps/documentation/tile) for the complete list of options and values.
+See the official [Google Map Tiles API documentation](https://developers.google.com/maps/documentation/tile) for details on these options. Other session options are currently ignored.
 
 ##### API key
 
