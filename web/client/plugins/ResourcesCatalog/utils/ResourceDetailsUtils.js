@@ -139,7 +139,7 @@ const sortByPosition = (entries, overridePositionedIds) => {
 /**
  * Recursively merges tab/field configuration overrides onto defaults matched by `id`.
  * Entries with `hide: true` are omitted; unmatched override entries with an `id` are appended.
- * Inside `items` arrays, entries with a numeric `position` are placed at that 0-based index (clamped to bounds).
+ * Inside `items` arrays, entries with a finite numeric `position` are sorted ascending and inserted at their clamped index (preserving relative order on ties).
  * @param {object[]} [defaults=[]] default configuration entries
  * @param {object[]} [overrides=[]] partial override entries matched by `id`
  * @returns {object[]} merged configuration array
