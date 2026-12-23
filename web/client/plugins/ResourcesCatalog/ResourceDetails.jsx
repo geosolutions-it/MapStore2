@@ -52,7 +52,6 @@ import tooltip from '../../components/misc/enhancers/tooltip';
 import useComputedPendingChanges from './hooks/useComputedPendingChanges';
 import { DEFAULT_TABS, mergeConfig } from './utils/ResourceDetailsUtils';
 
-
 const ButtonWithTooltip = tooltip(Button);
 
 const tabComponents = {
@@ -302,13 +301,16 @@ const resourceDetailsConnect = connect(
     }
 );
 
-function BrandNavbarDetailsButton({
+function DetailsButton({
     resource: selectedResource,
     resourceInfo,
     resourceType,
     onSelect,
     onShow,
-    show
+    show,
+    component,
+    menuItem,
+    isSidebar
 }) {
 
     if (!resourceType) {
@@ -320,20 +322,33 @@ function BrandNavbarDetailsButton({
             name: resourceType
         }
     });
+    const handleClick = () => {
+        if (resource) {
+            onSelect(resource);
+        }
+        onShow(true);
+    };
+    if (isSidebar) {
+        const Component = component;
+        return (
+            <Component
+                active={show}
+                onClick={handleClick}
+                glyph="details"
+                labelId="resourcesCatalog.viewResourceProperties"
+                menuItem={menuItem}
+            />
+        );
+    }
     const { title } = getResourceInfo(resource || selectedResource);
     return (
-        <FlexBox component="li" centerChildrenVertically gap="xs">
+        <FlexBox component="li" centerChildrenVertically>
             <ButtonWithTooltip
                 active={show}
                 square
                 tooltipId="resourcesCatalog.viewResourceProperties"
                 tooltipPosition="bottom"
-                onClick={() => {
-                    if (resource) {
-                        onSelect(resource);
-                    }
-                    onShow(true);
-                }}
+                onClick={handleClick}
                 borderTransparent
             >
                 <Glyphicon glyph="details" />
@@ -345,18 +360,26 @@ function BrandNavbarDetailsButton({
     );
 }
 
+const ConnectedDetailsButton = resourceDetailsConnect(DetailsButton);
+
 export default createPlugin('ResourceDetails', {
     component: resourceDetailsConnect(withResizeDetector(ResourceDetails)),
     containers: {
         BrandNavbar: {
-            priority: 1,
+            priority: 2,
             target: 'left-menu',
-            Component: resourceDetailsConnect(BrandNavbarDetailsButton),
+            Component: ConnectedDetailsButton,
             doNotHide: true,
             position: 5
         },
+        SidebarMenu: {
+            priority: 1,
+            position: 32,
+            tool: (props) => <ConnectedDetailsButton {...props} isSidebar />,
+            doNotHide: true
+        },
         ResourcesGrid: {
-            priority: 2,
+            priority: 3,
             target: 'card-buttons',
             position: 2,
             Component: connect(

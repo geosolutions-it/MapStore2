@@ -32,6 +32,12 @@ export default {
             tool: true,
             priority: 1
         },
+        SidebarMenu: {
+            name: 'language',
+            position: 33,
+            tool: true,
+            priority: 2
+        },
         BrandNavbar: {
             target: 'right-menu',
             position: 5,
