@@ -26,6 +26,7 @@ import {
     ADD_LAYER,
     CHANGE_LAYER_PROPERTIES,
     REMOVE_LAYER,
+    REMOVE_NODE,
     UPDATE_NODE
 } from '../../../actions/layers';
 import {
@@ -271,6 +272,7 @@ export const timeSeriesSyncPointPickEpic = (action$, store) =>
     action$.ofType(
         ADD_LAYER,
         REMOVE_LAYER,
+        REMOVE_NODE,
         CHANGE_LAYER_PROPERTIES,
         UPDATE_NODE,
         UPDATE_LAYER_DIMENSION_DATA,

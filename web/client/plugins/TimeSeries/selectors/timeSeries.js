@@ -9,10 +9,11 @@
 import { get, find } from 'lodash';
 import { createSelector } from 'reselect';
 import { createControlEnabledSelector } from '../../../selectors/controls';
-import { layersSelector } from '../../../selectors/layers';
+import { layersSelector, rawGroupsSelector } from '../../../selectors/layers';
 import { mapSelector } from '../../../selectors/map';
 import { currentTimeSelector, layerDimensionDataSelectorCreator, offsetTimeSelector } from '../../../selectors/dimension';
 import { CONTROL_NAME } from '../constants';
+import { getDerivedLayersVisibility } from '../../../utils/LayersUtils';
 import {
     getLayerTimeDimension,
     isLayerTimeSeriesSupported,
@@ -49,8 +50,8 @@ export const isListeningClickSelector = (state) =>
  * @returns {object[]} Supported visible layers
  */
 export const supportedTimeSeriesLayersSelector = createSelector(
-    [layersSelector, probesSelector, timeDataMapSelector],
-    (layers, probes, timeDataMap = {}) => layers.filter((layer) =>
+    [layersSelector, rawGroupsSelector, probesSelector, timeDataMapSelector],
+    (layers, groups, probes, timeDataMap = {}) => getDerivedLayersVisibility(layers, groups).filter((layer) =>
         !!layer?.visibility && isLayerTimeSeriesSupported(layer, probes, timeDataMap[layer.id])
     )
 );
