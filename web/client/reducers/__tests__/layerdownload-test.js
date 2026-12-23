@@ -11,7 +11,8 @@ import {
     onDownloadFinished,
     onFormatOptionsFetch,
     updateFormats,
-    setWPSAvailability
+    setWPSAvailability,
+    setDownloadRequest
 } from '../../actions/layerdownload';
 import {
     download
@@ -24,6 +25,25 @@ describe('Test the layerdownload reducer', () => {
     it('download', () => {
         const state = layerdownload({}, download({layerId: "id"}));
         expect(state.downloadLayer.layerId).toBe("id");
+        expect(state.downloadRequest).toBe(null);
+    });
+    it('download with a request replaces the request of a previous download', () => {
+        const request = {filterObj: {filterFields: []}, propertyNames: ["A"]};
+        const first = layerdownload({}, download({name: "ws:first"}, request));
+        expect(first.downloadLayer).toEqual({name: "ws:first"});
+        expect(first.downloadRequest).toEqual(request);
+        const second = layerdownload(first, download({name: "ws:second"}));
+        expect(second.downloadLayer).toEqual({name: "ws:second"});
+        expect(second.downloadRequest).toBe(null);
+    });
+    it('setDownloadRequest', () => {
+        const request = {filterObj: {featureTypeName: "ws:layer"}, propertyNames: ["B"]};
+        const state = layerdownload({downloadLayer: {name: "ws:old"}, downloadRequest: {propertyNames: ["A"]}}, setDownloadRequest({name: "ws:layer"}, request));
+        expect(state.downloadLayer).toEqual({name: "ws:layer"});
+        expect(state.downloadRequest).toEqual(request);
+        const cleared = layerdownload(state, setDownloadRequest());
+        expect(cleared.downloadLayer).toBe(undefined);
+        expect(cleared.downloadRequest).toBe(null);
     });
     it('downloadFeatures', () => {
         const state = layerdownload({}, downloadFeatures());

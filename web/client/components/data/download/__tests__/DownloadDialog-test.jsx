@@ -9,6 +9,7 @@
 import expect from 'expect';
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { Simulate } from 'react-dom/test-utils';
 
 import DownloadDialog from '../DownloadDialog';
 
@@ -22,6 +23,67 @@ describe('Test for DownloadDialog component', () => {
         ReactDOM.unmountComponentAtNode(document.getElementById("container"));
         document.body.innerHTML = '';
         setTimeout(done);
+    });
+
+    it('exports the requested attributes of the requested layer', () => {
+        const actions = { onExport: () => {} };
+        const spy = expect.spyOn(actions, 'onExport');
+        const downloadLayer = { type: 'wms', id: 'layer', url: 'http://requested', search: { url: 'http://u.r.l' } };
+        const mapLayer = { type: 'wms', id: 'selected', url: 'http://selected', search: { url: 'http://u.r.l' } };
+        const filterObj = { featureTypeName: 'ws:layer', filterFields: [] };
+        ReactDOM.render(<DownloadDialog
+            enabled
+            service="wfs"
+            downloadLayer={downloadLayer}
+            mapLayer={mapLayer}
+            filterObj={filterObj}
+            attributes={[{ attribute: 'A' }, { attribute: 'B' }, { attribute: 'C' }]}
+            customAttributeSettings={{ B: { hide: true } }}
+            propertyNames={['C', 'B']}
+            onExport={actions.onExport} />, document.getElementById("container"));
+        Simulate.click(document.querySelector('.download-button'));
+        expect(spy.calls.length).toBe(1);
+        expect(spy.calls[0].arguments[0]).toBe('http://requested');
+        expect(spy.calls[0].arguments[1]).toBe(filterObj);
+        expect(spy.calls[0].arguments[2].propertyName).toEqual(['C', 'B']);
+    });
+
+    it('exports all the attributes when the caller requested none', () => {
+        const actions = { onExport: () => {} };
+        const spy = expect.spyOn(actions, 'onExport');
+        const mapLayer = { type: 'wms', id: 'layer', search: { url: 'http://u.r.l' } };
+        ReactDOM.render(<DownloadDialog
+            enabled
+            service="wfs"
+            mapLayer={mapLayer}
+            attributes={[{ attribute: 'A' }, { attribute: 'B' }, { attribute: 'C' }]}
+            customAttributeSettings={{ B: { hide: true } }}
+            onExport={actions.onExport} />, document.getElementById("container"));
+        Simulate.click(document.querySelector('.download-button'));
+        expect(spy.calls.length).toBe(1);
+        expect(spy.calls[0].arguments[2].propertyName).toBe(undefined);
+    });
+
+    it('disables the export when the caller requested no attributes', () => {
+        const actions = { onExport: () => {} };
+        const spy = expect.spyOn(actions, 'onExport');
+        const downloadLayer = { type: 'wms', id: 'layer', search: { url: 'http://u.r.l' } };
+        ReactDOM.render(<DownloadDialog
+            enabled
+            service="wfs"
+            downloadLayer={downloadLayer}
+            propertyNames={['A']}
+            onExport={actions.onExport} />, document.getElementById("container"));
+        expect(document.querySelector('.download-button').classList.contains('disabled')).toBe(false);
+        ReactDOM.render(<DownloadDialog
+            enabled
+            service="wfs"
+            downloadLayer={downloadLayer}
+            propertyNames={[]}
+            onExport={actions.onExport} />, document.getElementById("container"));
+        expect(document.querySelector('.download-button').classList.contains('disabled')).toBe(true);
+        Simulate.click(document.querySelector('.download-button'));
+        expect(spy.calls.length).toBe(0);
     });
 
     it('render download options', (done) => {

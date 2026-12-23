@@ -17,6 +17,7 @@ import { QUERY_CREATE } from '../../actions/wfsquery';
 import { closeExportDownload, openDownloadTool, startFeatureExportDownload, downloadVectorLayerAsGeoJSON } from '../layerdownload';
 import { testEpic, addTimeoutEpic, TEST_TIMEOUT } from './epicTestUtils';
 import FileSaver from 'file-saver';
+import { wfsFilterSelector } from '../../selectors/layerdownload';
 import { NETCDF_FORMAT } from '../../utils/FileFormatUtils';
 
 describe('layerdownload Epics', () => {
@@ -98,6 +99,88 @@ describe('layerdownload Epics', () => {
             epicResult,
             state
         );
+    });
+    describe('exports the data requested by the caller', () => {
+        // what a table widget synchronized with a map and filtered by a dynamic filter requests
+        const requestedFilter = {
+            groupFields: [{ id: 1, logic: 'AND', index: 0 }],
+            filterFields: [{ rowId: 1, groupId: 1, attribute: 'name', operator: '=', value: 'Rome', type: 'string' }],
+            spatialField: {
+                attribute: 'the_geom',
+                method: 'Rectangle',
+                operation: 'INTERSECTS',
+                geometry: { type: 'Polygon', projection: 'EPSG:4326', coordinates: [[[0, 0], [0, 10], [10, 10], [10, 0], [0, 0]]] }
+            },
+            filters: [{ format: 'logic', logic: 'OR', filters: [{ format: 'cql', body: 'population > 1000' }] }]
+        };
+        const createState = () => ({
+            layers: { flat: [{ id: 'selected', name: 'ws:other', url: 'http://other' }], selected: ['selected'] },
+            layerdownload: {
+                downloadLayer: { name: 'ws:layer', url: 'http://wms', search: { type: 'wfs', url: 'http://wfs' } },
+                downloadRequest: { filterObj: requestedFilter, propertyNames: ['name'] }
+            }
+        });
+        const describeResponse = {
+            featureTypes: [{ properties: [
+                { name: 'the_geom', type: 'gml:Point', localType: 'Point' },
+                { name: 'name', type: 'xsd:string', localType: 'string' }
+            ] }]
+        };
+        const getColumns = (data) => {
+            const xml = new DOMParser().parseFromString(data, 'application/xml');
+            return Array.from(xml.getElementsByTagName('wfs:PropertyName'), node => node.textContent).sort();
+        };
+        const getTypeName = (data) => new DOMParser().parseFromString(data, 'application/xml')
+            .getElementsByTagName('wfs:Query')[0].getAttribute('typeName');
+        [
+            { selectedFormat: 'csv', columns: ['name'], describeRequests: 0 },
+            { selectedFormat: 'excel2007', columns: ['name'], describeRequests: 0 },
+            { selectedFormat: 'OGR-CSV', columns: ['name'], describeRequests: 0 },
+            { selectedFormat: 'shape-zip', columns: ['name', 'the_geom'], describeRequests: 1 }
+        ].forEach(({ selectedFormat, columns, describeRequests }) => {
+            it(`in ${selectedFormat}, with the requested columns and the whole filter`, (done) => {
+                const state = createState();
+                mockAxios.onGet(/DescribeFeatureType/).reply(200, describeResponse);
+                // both the first request and the retry with sorting are checked
+                mockAxios.onPost().reply(500);
+                const options = { selectedFormat, propertyName: ['name'], downloadFilteredDataSet: true };
+                testEpic(startFeatureExportDownload, 1, downloadFeatures('http://wfs', wfsFilterSelector(state), options), () => {
+                    try {
+                        expect(mockAxios.history.get.filter(r => r.url.includes('DescribeFeatureType')).length).toBe(describeRequests);
+                        expect(mockAxios.history.post.length).toBe(2);
+                        mockAxios.history.post.forEach(({ data }) => {
+                            expect(getTypeName(data)).toBe('ws:layer');
+                            expect(getColumns(data)).toEqual(columns);
+                            expect(data).toContain('<ogc:Intersects><ogc:PropertyName>the_geom</ogc:PropertyName>');
+                            expect(data).toContain('0 0 0 10 10 10 10 0 0 0');
+                            expect(data).toContain('<ogc:PropertyName>name</ogc:PropertyName><ogc:Literal>Rome</ogc:Literal>');
+                            expect(data).toContain('<ogc:PropertyName>population</ogc:PropertyName><ogc:Literal>1000</ogc:Literal>');
+                        });
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
+                }, state);
+            });
+        });
+        it('without any of the filter, map extent included, when the filtered data set is not requested', (done) => {
+            const state = createState();
+            mockAxios.onPost().reply(500);
+            const options = { selectedFormat: 'csv', propertyName: ['name'], downloadFilteredDataSet: false };
+            testEpic(startFeatureExportDownload, 1, downloadFeatures('http://wfs', wfsFilterSelector(state), options), () => {
+                try {
+                    expect(mockAxios.history.post.length).toBe(2);
+                    mockAxios.history.post.forEach(({ data }) => {
+                        expect(getTypeName(data)).toBe('ws:layer');
+                        expect(getColumns(data)).toEqual(['name']);
+                        expect(data.indexOf('Filter')).toBe(-1);
+                    });
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }, state);
+        });
     });
     it('startFeatureExportDownload uses the linked WFS URL', (done) => {
         mockAxios.onGet().reply(404);

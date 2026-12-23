@@ -7,7 +7,7 @@
  */
 import expect from 'expect';
 
-import {getByOutputFormat, NETCDF_FORMAT} from '../FileFormatUtils';
+import {getByOutputFormat, isTabularFormat, NETCDF_FORMAT} from '../FileFormatUtils';
 
 
 describe('FileFormatUtils', () => {
@@ -22,5 +22,13 @@ describe('FileFormatUtils', () => {
         expect(result).toExist();
         expect(result.extension).toBe("nc");
         expect(result.outputFormat).toBe(NETCDF_FORMAT);
+    });
+    it('isTabularFormat', () => {
+        ["csv", "CSV", "text/csv", "excel", "excel2007", "OGR-CSV"].forEach(format => {
+            expect(isTabularFormat(format)).toBe(true, format);
+        });
+        ["shape-zip", "SHAPE-ZIP", "application/json", "GML2", "OGR-GPKG", "unknown", "", undefined].forEach(format => {
+            expect(isTabularFormat(format)).toBe(false, format);
+        });
     });
 });

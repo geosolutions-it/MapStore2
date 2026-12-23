@@ -90,4 +90,27 @@ describe('withMenu enhancer', () => {
         ReactTestUtils.Simulate.click(document.querySelector("#test-menu"));
         expect(spyCallback).toNotHaveBeenCalled();
     });
+    it('passes the data shown by the widget to the plugin items', () => {
+        const received = [];
+        const Item = (props) => {
+            received.push(props);
+            return null;
+        };
+        const layer = { name: "ws:layer" };
+        const filterObj = { filterFields: [{ attribute: "A", value: 1 }] };
+        ReactDOM.render(<Widget
+            id="w1"
+            widgetType="text"
+            layer={layer}
+            filterObj={filterObj}
+            propertyNames={["A", "B"]}
+            items={[{ name: "item", Component: Item }]}
+            widgetTools={[{ glyph: "text", target: "menu", text: <div /> }]}
+        />, document.getElementById("container"));
+        expect(received.length).toBe(1);
+        expect(received[0].layer).toBe(layer);
+        expect(received[0].filterObj).toBe(filterObj);
+        expect(received[0].propertyNames).toEqual(["A", "B"]);
+        expect(received[0].widgetId).toBe("w1");
+    });
 });

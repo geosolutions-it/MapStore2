@@ -23,10 +23,12 @@ const hasMenuItems = (tt = []) => tt.filter(isMenuItem).length > 0;
 const MenuItem = tooltip(MenuItemBS);
 
 /**
- * transform `widgetTools` property items with `target` = `menu` into a DropDown button to put in `topRightItems` for WidgetContainer, as a menu
+ * transform `widgetTools` property items with `target` = `menu` into a DropDown button to put in `topRightItems` for WidgetContainer, as a menu.
+ * The plugin `items` receive the data the widget shows: `layer`, `filterObj` (the whole filter, in MapStore filter format)
+ * and `propertyNames` (the attributes shown), when the widget has them.
  */
 export default ({ className = "widget-menu", menuIcon = "option-vertical"} = {}) =>
-    withProps(({ widgetTools, topRightItems = [], items = [], layer, id, map, widgetType }) => ({
+    withProps(({ widgetTools, topRightItems = [], items = [], layer, id, map, widgetType, filterObj, propertyNames }) => ({
         topRightItems: hasMenuItems(widgetTools)
             ? [...topRightItems, (
                 <ButtonToolbar>
@@ -47,6 +49,8 @@ export default ({ className = "widget-menu", menuIcon = "option-vertical"} = {})
                             <item.Component
                                 key={item.name}
                                 layer={layer}
+                                filterObj={filterObj}
+                                propertyNames={propertyNames}
                                 widgetId={id}
                                 map={map}
                                 widgetType={widgetType}

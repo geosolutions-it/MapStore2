@@ -13,7 +13,8 @@ import axios from '../../../libs/ajax';
 import {
     downloadEstimatorXML,
     downloadXML,
-    download
+    download,
+    queryLayerXML
 } from '../download';
 
 let mockAxios;
@@ -520,5 +521,75 @@ describe('WPS download tests', () => {
             });
 
         download('http://testserver', options, {executeStatusUpdateInterval: 0}).subscribe();
+    });
+    it('queryLayerXML reads the attributes with an internal WFS request', () => {
+        const result = queryLayerXML({
+            layerName: 'ws:layer',
+            attribute: ['the_geom', 'NAME'],
+            dataFilter: sampleFilter,
+            targetCRS: 'EPSG:4326',
+            asynchronous: true,
+            outputAsReference: true,
+            resultOutput: 'application/zip'
+        });
+        const features = `<wps:Input>` +
+                `<ows:Identifier>features</ows:Identifier>` +
+                `<wps:Reference mimeType="text/xml; subtype=wfs-collection/1.1" xlink:href="http://geoserver/wfs" method="POST">` +
+                    `<wps:Body>` +
+                        `<wfs:GetFeature service="WFS" version="1.1.0" xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml">` +
+                            `<wfs:Query typeName="ws:layer" srsName="EPSG:4326">` +
+                                `<wfs:PropertyName>the_geom</wfs:PropertyName>` +
+                                `<wfs:PropertyName>NAME</wfs:PropertyName>` +
+                                sampleFilter.data.data +
+                            `</wfs:Query>` +
+                        `</wfs:GetFeature>` +
+                    `</wps:Body>` +
+                `</wps:Reference>` +
+            `</wps:Input>`;
+        expect(result).toContain('<ows:Identifier>vec:Query</ows:Identifier>');
+        expect(result).toContain(`<wps:DataInputs>${features}</wps:DataInputs>`);
+        expect(result).toContain(
+            `<wps:ResponseForm>` +
+                `<wps:ResponseDocument storeExecuteResponse="true" status="true">` +
+                    `<wps:Output mimeType="application/zip" asReference="true">` +
+                        `<ows:Identifier>result</ows:Identifier>` +
+                    `</wps:Output>` +
+                `</wps:ResponseDocument>` +
+            `</wps:ResponseForm>`
+        );
+    });
+    it('download with attributes runs vec:Query after the estimator', (done) => {
+        const options = {
+            layerName: 'ws:layer',
+            outputFormat: 'text/csv',
+            attribute: ['NAME'],
+            dataFilter: sampleFilter
+        };
+        const processes = [];
+        const identifier = (data) => data.match(/<ows:Identifier>([^<]*)<\/ows:Identifier>/)[1];
+        mockAxios
+            .onPost()
+            .replyOnce((config) => {
+                processes.push(identifier(config.data));
+                return [200, downloadEstimatorSucceededResponse, {'content-type': 'application/xml'}];
+            })
+            .onPost()
+            .replyOnce((config) => {
+                processes.push(identifier(config.data));
+                return [200, responseWithComplexDataOutput, {'content-type': 'application/xml'}];
+            });
+
+        download('http://testserver', options, {executeStatusUpdateInterval: 0}).subscribe(
+            () => {},
+            e => done(e),
+            () => {
+                try {
+                    expect(processes).toEqual(['gs:DownloadEstimator', 'vec:Query']);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            }
+        );
     });
 });

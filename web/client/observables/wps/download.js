@@ -127,7 +127,47 @@ export const queryXML = ({input, attribute, filter, asynchronous, outputAsRefere
 );
 
 /**
- * Execute gs:Download process, running gs:DownloadEstimator first
+ * Construct a vec:Query XML payload that exports some attributes of a layer.
+ * gs:Download has no attribute selection, so vec:Query reads the layer with an internal WFS request,
+ * that carries the filter, the attributes and the target CRS. GeoServer does not apply its URL checks
+ * to internal references, as it does to the links of other processes.
+ * @memberof observables.wps.download
+ * @param {object} downloadOptions options object
+ * @param {string} downloadOptions.layerName name of the layer
+ * @param {string[]} downloadOptions.attribute attributes to export
+ * @param {object} [downloadOptions.dataFilter] OGC 1.1 filter, as for gs:Download (`data.data` holds the XML)
+ * @param {string} [downloadOptions.targetCRS] CRS of the output
+ * @param {boolean} [downloadOptions.asynchronous] if true the process runs asynchronously
+ * @param {boolean} [downloadOptions.outputAsReference] return a link to the output file instead of the file
+ * @param {string} downloadOptions.resultOutput MIME type of the output
+ */
+export const queryLayerXML = ({layerName, attribute = [], dataFilter, targetCRS, asynchronous, outputAsReference, resultOutput}) => executeProcessXML(
+    'vec:Query',
+    [
+        processParameter('features', processReference(
+            'text/xml; subtype=wfs-collection/1.1',
+            'http://geoserver/wfs',
+            'POST',
+            '<wfs:GetFeature service="WFS" version="1.1.0" xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml">' +
+            `<wfs:Query typeName="${layerName}"${targetCRS ? ` srsName="${targetCRS}"` : ''}>` +
+            attribute.map(name => `<wfs:PropertyName>${name}</wfs:PropertyName>`).join('') +
+            (dataFilter?.data?.data || '') +
+            '</wfs:Query></wfs:GetFeature>'
+        ))
+    ],
+    responseForm(!asynchronous ?
+        rawDataOutput('result', resultOutput) :
+        responseDocument(true, true, outputAsReference ?
+            processOutput(resultOutput, true, 'result') :
+            rawDataOutput('result', resultOutput)
+        )
+    )
+);
+
+/**
+ * Execute gs:Download process, running gs:DownloadEstimator first.
+ * With `downloadOptions.attribute` it runs vec:Query instead, to export only those attributes
+ * (see {@link api/framework#observables.wps.download.exports.queryLayerXML|queryLayerXML}).
  * @memberof observables.wps.download
  * @param {string} url target url
  * @param {object} downloadOptions options to use to construct payload xml for DownloadEstimator and Download processes(except notifyDownloadEstimatorSuccess). See {@link api/framework#observables.wps.download.exports.downloadXML|downloadXML}
@@ -148,8 +188,9 @@ export const download = (url, downloadOptions, executeOptions) => {
         // if resultOutput param is undefined
         const resultOutput = downloadOptions.resultOutput || downloadOptions.outputFormat || 'application/zip';
 
-        const executeProcess$ = executeProcess(url, downloadXML({
-            ...omit(downloadOptions, 'notifyDownloadEstimatorSuccess', 'attribute'),
+        const processXML = downloadOptions.attribute?.length ? queryLayerXML : downloadXML;
+        const executeProcess$ = executeProcess(url, processXML({
+            ...omit(downloadOptions, 'notifyDownloadEstimatorSuccess'),
             outputAsReference: downloadOptions.asynchronous ? downloadOptions.outputAsReference : false,
             resultOutput
         }), executeOptions, {headers: {'Content-Type': 'application/xml', 'Accept': `application/xml, ${resultOutput}`}});

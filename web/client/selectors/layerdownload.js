@@ -8,12 +8,7 @@
 
 import { createSelector } from 'reselect';
 
-import { isFeatureGridOpen } from './featuregrid';
 import { getSelectedLayer } from './layers';
-import { wfsFilter } from './query';
-import { composeFilterObject } from '../components/widgets/enhancers/utils';
-
-import { getTableWidgets } from './widgets';
 import { getWFSLayerName } from '../utils/LayersUtils';
 
 export const layerDownloadControlEnabledSelector = state => state?.controls?.layerdownload?.enabled;
@@ -27,32 +22,43 @@ export const serviceSelector = state => state?.layerdownload?.service;
 
 export const downloadLayerSelector = state => state?.layerdownload?.downloadLayer;
 
-export const wfsFilterSelector = createSelector(
-    isFeatureGridOpen,
-    wfsFilter,
-    getSelectedLayer,
+/**
+ * Returns what the caller of the export asked for: `filterObj` and `propertyNames`.
+ */
+export const downloadRequestSelector = state => state?.layerdownload?.downloadRequest;
+
+/**
+ * Returns the attributes to export, or `undefined` to export all of them.
+ */
+export const downloadPropertyNamesSelector = state => downloadRequestSelector(state)?.propertyNames;
+
+/**
+ * Returns the layer to export: the one passed by the caller, or the selected layer.
+ */
+export const exportLayerSelector = createSelector(
     downloadLayerSelector,
-    getTableWidgets,
-    (
-        featureGridOpen,
-        wfsFilterObj,
-        mapLayer,
-        downloadLayer,
-        tableWidgets
-    ) => {
-        const selectedLayer = mapLayer || downloadLayer;
-        const widget = tableWidgets.filter(w => w.id === downloadLayer?.widgetId)[0];
-        const options = tableWidgets.filter(w => w.id === downloadLayer?.widgetId)[0]?.options;
-        let updatedFilter = widget?.filter;
-        if (widget?.filter && widget?.quickFilters) {
-            updatedFilter = composeFilterObject(widget.filter, widget.quickFilters, options);
+    getSelectedLayer,
+    (downloadLayer, mapLayer) => downloadLayer || mapLayer
+);
+
+/**
+ * Returns the filter of the exported data, in MapStore filter format.
+ * It is the filter passed by the caller, or the whole layer when the caller passed none.
+ */
+export const wfsFilterSelector = createSelector(
+    exportLayerSelector,
+    downloadRequestSelector,
+    (layer, request) => {
+        const typeName = getWFSLayerName(layer);
+        if (!typeName) {
+            return null;
         }
-        const typeName = getWFSLayerName(selectedLayer);
-        return featureGridOpen ? wfsFilterObj || updatedFilter : typeName ? updatedFilter || {
+        return {
             featureTypeName: typeName,
             filterType: 'OGC',
-            ogcVersion: '1.1.0'
-        } : null;
+            ogcVersion: '1.1.0',
+            ...request?.filterObj
+        };
     }
 );
 export const exportDataResultsControlEnabledSelector = state => state?.controls?.exportDataResults?.enabled;

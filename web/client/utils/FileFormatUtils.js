@@ -26,18 +26,29 @@ export const formatToText = {
 
 export const NETCDF_FORMAT = "application/x-netcdf";
 
+/**
+ * Known output formats.
+ * `tabular` marks the formats that hold a table of attributes, where the geometry is not needed.
+ */
 const formats = [{
     outputFormat: "shape-zip",
     extension: "zip"
 }, {
     outputFormat: "csv",
-    extension: "csv"
+    extension: "csv",
+    tabular: true
+}, {
+    outputFormat: "text/csv",
+    extension: "csv",
+    tabular: true
 }, {
     outputFormat: "excel",
-    extension: "xls"
+    extension: "xls",
+    tabular: true
 }, {
     outputFormat: "excel2007",
-    extension: "xlsx"
+    extension: "xlsx",
+    tabular: true
 }, {
     outputFormat: "dxf",
     extension: "dxf"
@@ -61,7 +72,8 @@ const formats = [{
     extension: "kml"
 }, {
     outputFormat: "OGR-CSV",
-    extension: "csv"
+    extension: "csv",
+    tabular: true
 }, {
     outputFormat: "OGR-FileGDB",
     extension: "gdb"
@@ -93,3 +105,11 @@ const formats = [{
 ];
 
 export const getByOutputFormat = (outF) => head(formats.filter(format => format.outputFormat === outF)) || getFormatByName(outF);
+
+/**
+ * Tells if an output format holds only a table of attributes (e.g. CSV, Excel).
+ * The name is compared ignoring the case, because services list the same format with different cases.
+ * @param {string} outF the output format name
+ * @returns {boolean} true for a tabular format
+ */
+export const isTabularFormat = (outF = '') => formats.some(format => format.tabular && format.outputFormat.toLowerCase() === outF.toLowerCase());

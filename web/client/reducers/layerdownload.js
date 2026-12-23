@@ -12,6 +12,7 @@ import {
     DOWNLOAD_OPTIONS_CHANGE,
     CLEAR_DOWNLOAD_OPTIONS,
     DOWNLOAD_FEATURES,
+    SET_DOWNLOAD_REQUEST,
     DOWNLOAD_FINISHED,
     FORMAT_OPTIONS_FETCH,
     FORMAT_OPTIONS_UPDATE,
@@ -36,13 +37,17 @@ import { DOWNLOAD } from '../actions/layers';
  * @prop {object}  downloadOptions the options for WFS download
  * @prop {string}  downloadOptions.selectedFormat the format selectedFormat
  * @prop {boolean} downloadOptions.singlePage export only the current page, not the whole data
+ * @prop {object}  downloadLayer the layer to export
+ * @prop {object}  downloadRequest what to export, set by the caller: `filterObj` and `propertyNames`
  */
 function layerdownload( state = {downloadOptions: {singlePage: true}}, action) {
     switch (action.type) {
     case DOWNLOAD:
+    case SET_DOWNLOAD_REQUEST:
         return {
             ...state,
-            downloadLayer: action.layer
+            downloadLayer: action.layer,
+            downloadRequest: action.request ?? null
         };
     case DOWNLOAD_FEATURES:
         return {
