@@ -5,8 +5,6 @@
  * This source code is licensed under the BSD-style license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { findIndex, isUndefined, isEmpty } from 'lodash';
-
 import { MAP_CONFIG_LOADED } from '../actions/config';
 import { RESET_CONTROLS } from '../actions/controls';
 import {
@@ -15,6 +13,7 @@ import {
     LOAD_FEATURE_INFO,
     CHANGE_MAPINFO_STATE,
     NEW_MAPINFO_REQUEST,
+    SKIP_MAPINFO_REQUEST,
     PURGE_MAPINFO_RESULTS,
     CHANGE_MAPINFO_FORMAT,
     SHOW_MAPINFO_MARKER,
@@ -41,133 +40,66 @@ import { VISUALIZATION_MODE_CHANGED } from '../actions/maptype';
 import { getValidator } from '../utils/MapInfoUtils';
 import { VisualizationModes } from '../utils/MapTypeUtils';
 
-/**
- * Identifies when to update a index when the display information trigger is click (GFI panel)
- * @param {object} state current state of the reducer
- * @param {array} responses the responses received so far
- * @param {number} requestIndex index position of the current request
- * @param {boolean} isVector type of the response received is vector or not
- */
-const isIndexValid = (state, responses, requestIndex, isVector) => {
-    const {configuration, requests, queryableLayers = [], index} = state;
-    const {infoFormat} = configuration || {};
-    const { layer = {} } = responses[requestIndex] || {};
-    // these layers do not perform requests to a backend
-    const isVectorLayer = !!(isVector || layer.type === '3dtiles');
-    // Index when first response received is valid
-    const validResponse = getValidator(infoFormat)?.getValidResponses([responses[requestIndex]]);
-    const inValidResponse = getValidator(infoFormat)?.getNoValidResponses(responses);
-    const cond1 = isUndefined(index) && !!validResponse.length;
-    const cond2 = !isVectorLayer && requests.length === inValidResponse.filter(res => res).length;
-    const cond3 = isUndefined(index) && isVector && requests.filter(r => isEmpty(r)).length === queryableLayers.length;
-    return (cond1 || cond2 || cond3);
-    // Check if all requested layers are vector
-};
-/**
- * Handles responses based on the type ["data"|"exceptions","error","vector"] of the responses received
- * @param {object} state current state of the reducer
- * @param {object} action object of the current response
- * @param {string} type type of the response received
- */
-function receiveResponse(state, action, type) {
-    const isVector = type === "vector";
-    const requestIndex = !isVector ? findIndex((state.requests || []), (req) => req.reqId === action.reqId) : action.reqId;
-
-    if (requestIndex !== -1) {
-        // Filter un-queryable layer
-        if (["exceptions", "error"].includes(type)) {
-            const fltRequests = state.requests.filter((_, index)=> index !== requestIndex);
-            const fltResponses = state.responses.filter((_, index)=> index !== requestIndex);
-            return {
-                ...state, responses: fltResponses, requests: fltRequests
-            };
-        }
-
-        // Handle data and vector responses
-        const {configuration: config, requests} = state;
-        let responses = state.responses || [];
-        const isHover = (config?.trigger === "hover") || state?.showInMapPopup; // Display feature info in popup
-
-        if (!isVector) {
-            const updateResponse = {
-                layerMetadata: action.layerMetadata,
-                viewResponses: action.viewResponses,
-                layer: action.layer,
-                reqId: action.reqId
-            };
-            if (isHover) {
-                // Add response upon it is received
-                responses = [...responses, updateResponse];
-            } else {
-                // Add response in same order it was requested
-                responses[requestIndex] = updateResponse;
-            }
-        }
-
-        const allResponsesReceived = requests.length === responses
-            .filter(response => !isUndefined(response)).length;
-        let indexObj;
-        if (isHover || state.showAllResponses) {
-            indexObj = {loaded: true, index: state.index || 0};
-        } else if (!isHover && isIndexValid(state, responses, requestIndex, isVector)) {
-            if (state.index) {
-                indexObj = {loaded: true, index: state.index};
-            } else {
-                indexObj = {loaded: true, index: requestIndex};
-            }
-        } else if (allResponsesReceived && !indexObj?.loaded) {
-            // if all responses are empty hence valid but with no valid index
-            // then set loaded to true
-            indexObj = {loaded: true};
-        }
-
-        if (!isHover && !state.showAllResponses) {
-            const validator = getValidator(config.infoFormat);
-            const firstValidResponseIndex = findIndex(
-                responses,
-                response => validator?.getValidResponses([response]).length > 0
-            );
-            const candidateIndex = !isUndefined(indexObj?.index)
-                ? indexObj.index
-                : state.index;
-            const hasCandidateValue = !isUndefined(candidateIndex) && candidateIndex !== null;
-            const hasCandidateIndex = Number.isInteger(candidateIndex) && candidateIndex >= 0;
-            const candidateResponse = hasCandidateIndex
-                ? responses[candidateIndex]
-                : undefined;
-            const candidateResponseIsValid = !isUndefined(candidateResponse)
-                && validator?.getValidResponses([candidateResponse]).length > 0;
-
-            if (candidateResponseIsValid) {
-                indexObj = {...indexObj, loaded: true, index: candidateIndex};
-            } else if (
-                firstValidResponseIndex >= 0
-                && (
-                    (hasCandidateValue && !hasCandidateIndex)
-                    || (hasCandidateIndex && (
-                        !isUndefined(candidateResponse)
-                        || allResponsesReceived
-                    ))
-                )
-            ) {
-                // The selected response is invalid or cannot arrive for the
-                // current request set. Select the first valid response.
-                indexObj = {...indexObj, loaded: true, index: firstValidResponseIndex};
-            } else if (allResponsesReceived && firstValidResponseIndex < 0) {
-                // All responses are empty. Clear a retained or provisional
-                // index instead of exposing an invalid or negative selection.
-                indexObj = {...indexObj, loaded: true, index: undefined};
-            }
-        }
-
-        // Set responses and index as first response is received
-        return Object.assign({}, state, {
-            ...(isVector && {requests}),
-            ...(!isUndefined(indexObj) && indexObj),
-            responses: [...responses]}
-        );
+function getResponseSelection(state, responses, requestCount) {
+    const validator = getValidator(state.configuration?.infoFormat);
+    const isValid = response => validator.getValidResponses([response]).length > 0;
+    // Keep a layer the user has already selected as more results arrive.
+    if (isValid(responses[state.index])) {
+        return { loaded: true, index: state.index };
     }
-    return state;
+    for (let index = 0; index < requestCount; index++) {
+        const response = responses[index];
+        if (response === undefined) {
+            // A higher layer can still take priority over the results below it.
+            return { loaded: undefined, index: undefined };
+        }
+        if (isValid(response)) {
+            return { loaded: true, index };
+        }
+    }
+    return { loaded: true, index: undefined };
+}
+
+function receiveResponse(state, action) {
+    const { requests = [] } = state;
+    const requestIndex = requests.findIndex(({reqId}) => reqId === action.reqId);
+    if (requestIndex === -1) {
+        return state;
+    }
+
+    const isPopup = state.configuration?.trigger === 'hover' || state.showInMapPopup;
+    const failed = action.type !== LOAD_FEATURE_INFO;
+    const responses = (state.responses || []).slice();
+    if (failed && (isPopup || state.showAllResponses)) {
+        // These modes omit requests that could not return a response.
+        const remainingRequests = requests.filter((_, index) => index !== requestIndex);
+        if (isPopup) {
+            return {
+                ...state,
+                requests: remainingRequests,
+                responses: responses.filter(response => response?.reqId !== action.reqId)
+            };
+        }
+        responses.splice(requestIndex, 1);
+        const index = state.index > requestIndex ? state.index - 1 : state.index;
+        return { ...state, requests: remainingRequests, responses, index };
+    }
+
+    const response = failed ? { reqId: action.reqId, failed: true } : {
+        layerMetadata: action.layerMetadata,
+        viewResponses: action.viewResponses,
+        layer: action.layer,
+        reqId: action.reqId
+    };
+    if (isPopup) {
+        responses.push(response);
+    } else {
+        responses[requestIndex] = response;
+    }
+    const selection = isPopup || state.showAllResponses
+        ? { loaded: true, index: state.index || 0 }
+        : getResponseSelection(state, responses, requests.length);
+    return { ...state, ...selection, responses };
 }
 const initState = {
     enabled: true,
@@ -297,21 +229,19 @@ function mapInfo(state = initState, action) {
         const {reqId} = action;
         const requests = state.requests || [];
         return Object.assign({}, state, {
-            requests: [...requests, {reqId}]
+            requests: [...requests, {reqId}],
+            ...(state.index === undefined && {loaded: undefined})
         });
     }
-    case PURGE_MAPINFO_RESULTS:
-        const {loaded, ...others} = state;
+    case PURGE_MAPINFO_RESULTS: {
+        const {loaded, index, ...others} = state;
         return {...others, queryableLayers: [], responses: [], requests: [] };
-    case LOAD_FEATURE_INFO: {
-        return receiveResponse(state, action, 'data');
     }
-    case EXCEPTIONS_FEATURE_INFO: {
-        return receiveResponse(state, action, 'exceptions');
-    }
-    case ERROR_FEATURE_INFO: {
-        return receiveResponse(state, action, 'error');
-    }
+    case LOAD_FEATURE_INFO:
+    case EXCEPTIONS_FEATURE_INFO:
+    case ERROR_FEATURE_INFO:
+    case SKIP_MAPINFO_REQUEST:
+        return receiveResponse(state, action);
     case FEATURE_INFO_CLICK: {
         return Object.assign({}, state, {
             clickPoint: action.point,

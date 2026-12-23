@@ -106,7 +106,7 @@ export default props => {
         })
     });
     const emptyResponses = requests.length === validator(format)?.getNoValidResponses(responses)?.length || 0;
-    const missingResponses = requests.length - responses.length;
+    const missingResponses = requests.length - responses.filter(Boolean).length;
     const revGeocodeDisplayName = reverseGeocodeData.error ? <Message msgId="identifyRevGeocodeError"/> : reverseGeocodeData.display_name;
     return (
         <ResponsivePanel

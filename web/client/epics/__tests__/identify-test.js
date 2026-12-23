@@ -24,6 +24,7 @@ import {
     UPDATE_CENTER_TO_MARKER,
     PURGE_MAPINFO_RESULTS,
     NEW_MAPINFO_REQUEST,
+    SKIP_MAPINFO_REQUEST,
     LOAD_FEATURE_INFO,
     NO_QUERYABLE_LAYERS,
     ERROR_FEATURE_INFO,
@@ -77,6 +78,7 @@ import { VisualizationModes } from '../../utils/MapTypeUtils';
 import ProjectionRegistry from '../../utils/ProjectionRegistry';
 import axios from '../../libs/ajax';
 import MockAdapter from 'axios-mock-adapter';
+import mapInfo from '../../reducers/mapInfo';
 
 const TEST_MAP_STATE = {
     present: {
@@ -277,6 +279,79 @@ describe('identify Epics', () => {
             }
         }, state);
     });
+    it('registers selected layers in TOC order while preparing the top layer asynchronously', (done) => {
+        registerHook('RESOLUTION_HOOK', undefined);
+        const mockAxios = new MockAdapter(axios);
+        let resolveCapabilities;
+        const capabilities = new Promise(resolve => {
+            resolveCapabilities = resolve;
+        });
+        mockAxios.onGet(/\/identify-upper-wfs\?.*GetCapabilities/i).reply(() => capabilities);
+        mockAxios.onGet('/identify-lower-wms').reply(200, {features: [{id: 'lower.1'}]});
+        const point = {
+            latlng: {lat: 36.95, lng: -79.84},
+            intersectedFeatures: [{id: 'upper', features: [{id: 'upper.1'}]}]
+        };
+        const state = {
+            map: TEST_MAP_STATE,
+            mapInfo: {clickPoint: point},
+            layers: {
+                flat: [
+                    {id: 'lower', name: 'lower', type: 'wms', visibility: true, url: '/identify-lower-wms', featureInfo: {format: 'PROPERTIES'}},
+                    {id: 'upper', name: 'upper', type: 'wfs', visibility: true, url: '/identify-upper-wfs', featureInfo: {format: 'HTML'}}
+                ],
+                selected: ['lower', 'upper']
+            }
+        };
+        const epic = (...args) => getFeatureInfoOnFeatureInfoClick(...args).do(action => {
+            if (action.type === LOAD_FEATURE_INFO && action.layer.id === 'lower') {
+                resolveCapabilities([200, '<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs"/>']);
+            }
+        });
+
+        testEpic(epic, 6, [featureInfoClick(point)], actions => {
+            try {
+                const [purge, upperRequest, lowerRequest, lowerResponse, layout, upperResponse] = actions;
+                expect(purge.type).toBe(PURGE_MAPINFO_RESULTS);
+                expect(upperRequest.type).toBe(NEW_MAPINFO_REQUEST);
+                expect(lowerRequest.type).toBe(NEW_MAPINFO_REQUEST);
+                expect(lowerResponse.layer.id).toBe('lower');
+                expect(lowerResponse.reqId).toBe(lowerRequest.reqId);
+                expect(layout.type).toBe(FORCE_UPDATE_MAP_LAYOUT);
+                expect(upperResponse.layer.id).toBe('upper');
+                expect(upperResponse.reqId).toBe(upperRequest.reqId);
+                expect(mockAxios.history.get.some(({url}) => url.includes('GetCapabilities'))).toBe(true);
+
+                const pending = [purge, upperRequest, lowerRequest, lowerResponse].reduce(mapInfo, state.mapInfo);
+                const completed = mapInfo(pending, upperResponse);
+                expect(pending.index).toBe(undefined);
+                expect(completed.index).toBe(0);
+                expect(completed.responses.map(({layer}) => layer.id)).toEqual(['upper', 'lower']);
+                done();
+            } catch (error) {
+                done(error);
+            } finally {
+                mockAxios.restore();
+            }
+        }, state);
+    });
+    it('settles requests for layers that cannot build an Identify request', (done) => {
+        const point = {latlng: {lat: 36.95, lng: -79.84}};
+        const state = {
+            map: TEST_MAP_STATE,
+            mapInfo: {clickPoint: point},
+            layers: {
+                flat: [{id: 'cog', name: 'cog', type: 'cog', visibility: true}]
+            }
+        };
+        testEpic(getFeatureInfoOnFeatureInfoClick, 4, [featureInfoClick(point)], ([purge, request, skip, layout]) => {
+            expect(purge.type).toBe(PURGE_MAPINFO_RESULTS);
+            expect(request.type).toBe(NEW_MAPINFO_REQUEST);
+            expect(skip.type).toBe(SKIP_MAPINFO_REQUEST);
+            expect(skip.reqId).toBe(request.reqId);
+            expect(layout.type).toBe(FORCE_UPDATE_MAP_LAYOUT);
+        }, state, done);
+    });
     it('getFeatureInfoOnFeatureInfoClick WMS with maxItems for configuration set', (done) => {
         // remove previous hook
         registerHook('RESOLUTION_HOOK', undefined);
@@ -394,7 +469,9 @@ describe('identify Epics', () => {
         const state = {
             map: TEST_MAP_STATE,
             mapInfo: {
-                clickPoint: CLICK_POINT
+                clickPoint: CLICK_POINT,
+                requests: [{reqId: 'finished'}, {reqId: 'pending'}],
+                responses: [{reqId: 'finished'}]
             },
             layers: {
                 flat: [{
@@ -407,13 +484,15 @@ describe('identify Epics', () => {
             }
         };
         const sentActions = [featureInfoClick(CLICK_POINT)];
-        testEpic(getFeatureInfoOnFeatureInfoClick, 2, sentActions, ([a1, a2]) => {
+        testEpic(getFeatureInfoOnFeatureInfoClick, 3, sentActions, ([a1, skip, a2]) => {
             try {
                 // no purge
                 expect(a1).toExist();
                 expect(a1.type).toBe(NEW_MAPINFO_REQUEST);
                 expect(a1.reqId).toExist();
                 expect(a1.request).toNotExist();
+                expect(skip.type).toBe(SKIP_MAPINFO_REQUEST);
+                expect(skip.reqId).toBe('pending');
                 expect(a2).toExist();
                 expect(a2.type).toBe(LOAD_FEATURE_INFO);
                 expect(a2.viewResponses).toExist();

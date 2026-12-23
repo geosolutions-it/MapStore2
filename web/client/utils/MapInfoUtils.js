@@ -450,6 +450,9 @@ const determineValidator = (response, format) => {
 
 export const getValidator = (format) => {
     const isValidResponse = (current) => {
+        if (current.failed) {
+            return false;
+        }
         const viewResponses = Object.values(current?.viewResponses || {});
         if (viewResponses.length) {
             return viewResponses.some((viewResponse) => {

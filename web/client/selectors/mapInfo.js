@@ -124,12 +124,12 @@ export const validResponsesSelector = createSelector(
     generalInfoFormatSelector,
     (requests, responses, format) => {
         const validatorFormat = getValidator(format);
-        return requests.length === responses.length && validatorFormat.getValidResponses(responses);
+        return requests.length === responses.filter(Boolean).length && validatorFormat.getValidResponses(responses);
     });
 
 export const currentResponseSelector = createSelector(
     responsesSelector, indexSelector,
-    (responses = [], index = 0) => responses[index]
+    (responses, index) => responses[index]
 );
 export const currentFeatureSelector = state => {
     const currentResponse = currentResponseSelector(state) || {};
