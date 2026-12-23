@@ -53,7 +53,7 @@ const DetailInfoFieldLabel = ({ field }) => {
     const label = field.labelId ? <Message msgId={field.labelId} /> : field.label;
     const href = getSafeHref(field.href);
     return isStyleLabel(field.style) && href
-        ? (<a href={href} target={field.target}>{label}</a>)
+        ? (<a href={href} target={field.target} data-ms-id={field.dataMsId}>{label}</a>)
         : label;
 };
 
@@ -64,7 +64,7 @@ function DetailsInfoField({ field, children, className }) {
     return (
         <FlexBox gap="sm" classNames={['ms-details-info-field', '_padding-b-xs', '_row']} className={className}>
             <Text className={isLinkLabel ? '' : '_label'} fontSize="sm"><DetailInfoFieldLabel field={field} /></Text>
-            {!isLinkLabel ? <FlexBox.Fill>
+            {!isLinkLabel ? <FlexBox.Fill data-ms-id={field.dataMsId}>
                 <Text component={FlexBox} fontSize="sm" column={isColumn} wrap={!isColumn} gap="xs">
                     {children(values)}
                 </Text>
@@ -175,6 +175,7 @@ function DetailsInfoFields({ fields, formatHref, editing, onChange, query = {}, 
             '_relative',
             '_padding-tb-md'
         ]}
+        data-ms-id="resource-details-fields"
     >
         {fields.map((field, filedIndex) => {
 
@@ -291,6 +292,8 @@ const parseTabItems = (items) => {
 };
 const isDefaultTabType = (type) => type === 'tab';
 
+const getTabDataMsId = (tab = {}) => tab?.dataMsId ?? (tab?.id ? `resource-details-tab-${tab.id}` : undefined);
+
 function DetailsInfo({
     tabs = [],
     tabComponents: tabComponentsProp,
@@ -326,11 +329,14 @@ function DetailsInfo({
             className={`ms-details-info tabs-underline${className ? ` ${className}` : ''}`}
             selectedTabId={selectedTab ?? filteredTabs?.[0]?.id}
             onSelect={onSelectTab}
-            tabs={filteredTabs.map(({Component, ...tab} = {}) => ({
-                title: <DetailInfoFieldLabel field={tab} />,
-                eventKey: tab?.id,
-                component: <Component fields={tab?.items} {...props} />
-            }))}
+            tabs={filteredTabs.map(({Component, ...tab} = {}) => {
+                const tabDataMsId = getTabDataMsId(tab);
+                return {
+                    title: <span data-ms-id={tabDataMsId}><DetailInfoFieldLabel field={tab} /></span>,
+                    eventKey: tab?.id,
+                    component: <div data-ms-id={tabDataMsId ? `${tabDataMsId}-content` : undefined}><Component fields={tab?.items} {...props} /></div>
+                };
+            })}
         />
     );
 }

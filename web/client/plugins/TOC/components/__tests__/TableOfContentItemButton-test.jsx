@@ -41,4 +41,24 @@ describe('TableOfContentItemButton', () => {
         expect(document.querySelector('.btn')).toBeFalsy();
         expect(document.querySelector('li')).toBeTruthy();
     });
+    it('sets data-ms-id on the default button', () => {
+        ReactDOM.render(<TableOfContentItemButton glyph="trash" dataMsId="toc-test" />, document.getElementById("container"));
+        const node = document.querySelector('[data-ms-id="toc-test"]');
+        expect(node).toExist();
+        expect(node.tagName).toBe('BUTTON');
+        expect(node.classList.contains('btn')).toBe(true);
+    });
+    it('sets data-ms-id on the contextMenu button', () => {
+        ReactDOM.render(<TableOfContentItemButton contextMenu dataMsId="toc-test" />, document.getElementById("container"));
+        const node = document.querySelector('[data-ms-id="toc-test"]');
+        expect(node).toExist();
+        expect(node.tagName).toBe('BUTTON');
+        expect(node.classList.contains('btn')).toBe(false);
+    });
+    it('sets data-ms-id on the menu item', () => {
+        ReactDOM.render(<TableOfContentItemButton menuItem dataMsId="toc-test" />, document.getElementById("container"));
+        const node = document.querySelector('[data-ms-id="toc-test"]');
+        expect(node).toExist();
+        expect(node.closest('li')).toExist();
+    });
 });

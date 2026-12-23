@@ -59,7 +59,8 @@ function MapViewsButton({
     active,
     onClick,
     visible,
-    menuItem
+    menuItem,
+    dataMsId
 }) {
     if (!visible) {
         return null;
@@ -70,6 +71,7 @@ function MapViewsButton({
             <MenuItem
                 active={active}
                 onClick={() => onClick(!active)}
+                data-ms-id={dataMsId}
             >
                 <Glyphicon glyph="map-view"/><Message msgId={messageId}/>
             </MenuItem>
@@ -82,6 +84,7 @@ function MapViewsButton({
                 onClick={() => onClick(!active)}
                 tooltipId={messageId}
                 tooltipPosition="left"
+                data-ms-id={dataMsId}
             >
                 <Glyphicon glyph="map-view"/>
             </Button>

@@ -27,4 +27,17 @@ describe('ResourcesContainer component', () => {
         const resourcesContainer = document.querySelector('.ms-resources-container');
         expect(resourcesContainer).toBeTruthy();
     });
+    it('should render data-ms-id on cards', () => {
+        ReactDOM.render(<ResourcesContainer
+            cardLayoutStyle="grid"
+            resources={[{ id: 1, name: 'A' }, { id: 2, name: 'B' }, { name: 'C' }]}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const cards = container.querySelectorAll('.ms-resources-container-grid > li');
+        expect(cards.length).toBe(3);
+        expect(cards[0].getAttribute('data-ms-id')).toBe('resource-card-1');
+        expect(cards[1].getAttribute('data-ms-id')).toBe('resource-card-2');
+        expect(cards[2].getAttribute('data-ms-id')).toNotExist();
+        expect(container.querySelector('[data-ms-id="resource-card-undefined"]')).toNotExist();
+    });
 });

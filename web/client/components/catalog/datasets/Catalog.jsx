@@ -331,6 +331,7 @@ const Catalog = ({
             column
             className={`ms-catalog${layout ? ` ${layout}` : ''}`}
             classNames={["_relative", "_fill"]}
+            data-ms-id="catalog-panel"
         >
             {/* Header Section */}
             <FlexBox

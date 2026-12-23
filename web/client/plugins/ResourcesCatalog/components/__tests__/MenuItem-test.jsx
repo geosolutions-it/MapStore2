@@ -240,4 +240,60 @@ describe('MenuItem component', () => {
             ['A', 'files', '#']
         ]);
     });
+    it('should render data-ms-id on a link', () => {
+        ReactDOM.render(<MenuItem
+            item={{ type: 'link', label: 'link', href: '/', dataMsId: 'menu-link' }}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const el = container.querySelector('[data-ms-id="menu-link"]');
+        expect(el).toExist();
+        expect(el.tagName).toBe('A');
+    });
+    it('should render data-ms-id on a button', () => {
+        ReactDOM.render(<MenuItem
+            item={{ type: 'button', label: 'button', dataMsId: 'menu-button' }}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const el = container.querySelector('[data-ms-id="menu-button"]');
+        expect(el).toExist();
+        expect(el.tagName).toBe('BUTTON');
+        expect(el.getAttribute('datamsid')).toNotExist();
+    });
+    it('should render data-ms-id on dropdown toggle and child items', () => {
+        ReactDOM.render(<MenuItem
+            item={{
+                type: 'dropdown',
+                id: 'dropdown-ms-id',
+                label: 'dropdown',
+                dataMsId: 'menu-dropdown',
+                items: [
+                    { type: 'link', label: 'child', href: '/', dataMsId: 'menu-dropdown-child' }
+                ]
+            }}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        const toggle = container.querySelector('[data-ms-id="menu-dropdown"]');
+        expect(toggle).toExist();
+        expect(toggle.getAttribute('class')).toInclude('dropdown-toggle');
+        const child = container.querySelector('.dropdown-menu [data-ms-id="menu-dropdown-child"]');
+        expect(child).toExist();
+        expect(child.innerText).toBe('child');
+    });
+    it('should pass dataMsId to custom components', () => {
+        const Component = ({ dataMsId }) => <span data-ms-id={dataMsId} />;
+        ReactDOM.render(<ul>
+            <MenuItem item={{ Component, dataMsId: 'menu-custom' }} />
+            <MenuItem
+                item={{
+                    type: 'dropdown',
+                    id: 'dropdown-custom',
+                    label: 'dropdown',
+                    items: [{ Component, dataMsId: 'menu-dropdown-custom' }]
+                }}
+            />
+        </ul>, document.getElementById('container'));
+        const container = document.getElementById('container');
+        expect(container.querySelector('[data-ms-id="menu-custom"]')).toExist();
+        expect(container.querySelector('.dropdown-menu [data-ms-id="menu-dropdown-custom"]')).toExist();
+    });
 });

@@ -24,7 +24,8 @@ class MapConnectionDashboard extends React.Component {
         hasWidgets: PropTypes.bool,
         hasConnections: PropTypes.bool,
         onShowConnections: PropTypes.func,
-        disabled: PropTypes.bool
+        disabled: PropTypes.bool,
+        dataMsId: PropTypes.string
     }
 
     static defaultProps = {
@@ -32,7 +33,7 @@ class MapConnectionDashboard extends React.Component {
     }
 
     render() {
-        const { showConnections, canEdit, hasConnections, hasWidgets, onShowConnections, disabled } = this.props;
+        const { showConnections, canEdit, hasConnections, hasWidgets, onShowConnections, disabled, dataMsId } = this.props;
         if (!(!!hasWidgets && !!hasConnections || !canEdit)) return false;
         return  (<ToolbarButton
             glyph={showConnections ? 'bulb-on' : 'bulb-off'}
@@ -41,6 +42,7 @@ class MapConnectionDashboard extends React.Component {
             onClick={()=>onShowConnections(!showConnections)}
             tooltipPosition={'left'}
             id={'ms-map-connection-card-dashboard'}
+            data-ms-id={dataMsId}
             btnDefaultProps={{ tooltipPosition: 'bottom', className: 'square-button', bsStyle: 'primary' }}
             disabled={disabled} />);
     }

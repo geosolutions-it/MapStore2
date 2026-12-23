@@ -228,5 +228,88 @@ describe('DetailsInfo component', () => {
             expect(document.body.innerHTML.indexOf('<script')).toBe(-1);
         });
     });
+    it('should render data-ms-id on field label link and value', (done) => {
+        ReactDOM.render(<DetailsInfo
+            tabs={[
+                {
+                    type: 'tab',
+                    id: 'info',
+                    labelId: 'Info',
+                    items: [
+                        {
+                            type: 'text',
+                            style: 'label',
+                            label: 'Link',
+                            href: '/link',
+                            dataMsId: 'field-link'
+                        },
+                        {
+                            type: 'text',
+                            labelId: 'Name',
+                            value: 'Resource Name',
+                            dataMsId: 'field-name'
+                        }
+                    ]
+                }
+            ]}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        waitFor(() => container.querySelector('.ms-details-info-fields'))
+            .then(() => {
+                const link = container.querySelector('[data-ms-id="field-link"]');
+                expect(link).toExist();
+                expect(link.tagName).toBe('A');
+                expect(link.getAttribute('href')).toBe('/link');
+                const value = container.querySelector('[data-ms-id="field-name"]');
+                expect(value).toExist();
+                expect(value.innerText).toBe('Resource Name');
+                done();
+            })
+            .catch(done);
+    });
+    it('should render default tab data-ms-id', (done) => {
+        ReactDOM.render(<DetailsInfo
+            tabs={[
+                {
+                    type: 'tab',
+                    id: 'info',
+                    labelId: 'Info',
+                    items: [{ type: 'text', labelId: 'Name', value: 'Resource Name' }]
+                }
+            ]}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        waitFor(() => container.querySelector('[data-ms-id="resource-details-tab-info-content"]'))
+            .then(() => {
+                const title = container.querySelector('[data-ms-id="resource-details-tab-info"]');
+                expect(title).toExist();
+                expect(title.tagName).toBe('SPAN');
+                expect(title.innerText).toBe('Info');
+                const content = container.querySelector('[data-ms-id="resource-details-tab-info-content"]');
+                expect(content.querySelector('.ms-details-info-fields')).toExist();
+                done();
+            })
+            .catch(done);
+    });
+    it('should render custom tab data-ms-id', (done) => {
+        ReactDOM.render(<DetailsInfo
+            tabs={[
+                {
+                    type: 'tab',
+                    id: 'info',
+                    labelId: 'Info',
+                    dataMsId: 'custom',
+                    items: [{ type: 'text', labelId: 'Name', value: 'Resource Name' }]
+                }
+            ]}
+        />, document.getElementById('container'));
+        const container = document.getElementById('container');
+        waitFor(() => container.querySelector('[data-ms-id="custom-content"]'))
+            .then(() => {
+                expect(container.querySelector('[data-ms-id="custom"]')).toExist();
+                expect(container.querySelector('[data-ms-id="resource-details-tab-info"]')).toNotExist();
+                done();
+            })
+            .catch(done);
+    });
 });
-

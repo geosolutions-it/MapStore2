@@ -44,7 +44,8 @@ const Menu = ({
     tooltipPosition,
     onActivateTool,
     onToggleParameters,
-    onToggleSourceMode
+    onToggleSourceMode,
+    dataMsId
 }) => {
     let DropDown = nav ? TNavDropdown : TDropdownButton;
     const [dropUp, setDropUp ] = useState(false);
@@ -88,7 +89,7 @@ const Menu = ({
                         {body}
                     </ul>
                 </div>}
-            <MenuItem active={menuIsActive || open} key="menu" onClick={() => setMenuOpen(!open)}>
+            <MenuItem active={menuIsActive || open} key="menu" onClick={() => setMenuOpen(!open)} data-ms-id={dataMsId}>
                 <Glyphicon glyph="1-line"/>
                 <Message msgId="longitudinalProfile.title"/>
             </MenuItem></>);
@@ -98,6 +99,7 @@ const Menu = ({
         open={open}
         onToggle={(val) => setMenuOpen(val)}
         id="longitudinal-tool"
+        data-ms-id={dataMsId}
         className={className}
         pullRight
         bsStyle={menuIsActive ? "primary" : "tray"}
@@ -114,6 +116,7 @@ const Menu = ({
 
 Menu.propTypes = {
     className: PropTypes.string,
+    dataMsId: PropTypes.string,
     dataSourceMode: PropTypes.string,
     initialized: PropTypes.bool,
     isParametersOpen: PropTypes.bool,

@@ -65,7 +65,7 @@ const tabComponents = {
  * @memberof plugins
  * @class
  * @name ResourceDetails
- * @prop {object[]} cfg.tabs configuration for the available tabs
+ * @prop {object[]} cfg.tabs configuration for the available tabs. The test automation identifier defaults to `resource-details-tab-{id}` and a tab can override it with `dataMsId`
  * @prop {object[]} cfg.tabsOverride optional partial tab override objects merged by id onto tabs
  * @prop {string} cfg.resourceType one of `MAP`, `DASHBOARD` or `GEOSTORY` when used in a viewer, if undefined can be used in the homepage
  * @prop {string} cfg.headerNodeSelector optional valid query selector for the header in the page, used to set the position of the panel
@@ -367,7 +367,7 @@ export default createPlugin('ResourceDetails', {
                     onSelect: setSelectedResource,
                     onShow: setShowDetails
                 }
-            )(({ resourcesGridId, resource, onSelect, component, selectedResource, onShow }) => {
+            )(({ resourcesGridId, resource, onSelect, component, selectedResource, onShow, dataMsIdPrefix }) => {
                 const Component = component;
                 function handleClick() {
                     if (selectedResource?.id !== resource?.id) {
@@ -381,6 +381,7 @@ export default createPlugin('ResourceDetails', {
                         glyph="details"
                         square
                         labelId="resourcesCatalog.viewResourceProperties"
+                        dataMsId={dataMsIdPrefix ? `${dataMsIdPrefix}-details` : undefined}
                     />
                 );
             }),

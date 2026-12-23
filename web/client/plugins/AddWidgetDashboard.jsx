@@ -24,7 +24,8 @@ class AddWidgetDashboard extends React.Component {
         editing: PropTypes.bool,
         onAddWidget: PropTypes.func,
 	    setEditing: PropTypes.func,
-        disabled: PropTypes.bool
+        disabled: PropTypes.bool,
+        dataMsId: PropTypes.string
     }
 
     static defaultProps = {
@@ -47,6 +48,7 @@ class AddWidgetDashboard extends React.Component {
  				}
  			}}
             id={'ms-add-card-dashboard'}
+            data-ms-id={this.props.dataMsId}
             tooltipPosition={'left'}
             btnDefaultProps={{ tooltipPosition: 'right', className: 'square-button', bsStyle: this.props.editing ? 'primary' : 'tray' }}/>);
     }

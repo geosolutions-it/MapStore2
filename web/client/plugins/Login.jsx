@@ -109,7 +109,8 @@ function LoginPlugin({
     bsStyle,
     className,
     hideGroupUserInfo,
-    toolsCfg
+    toolsCfg,
+    dataMsId
 }, context) {
 
     const { loadedPlugins } = context;
@@ -151,6 +152,7 @@ function LoginPlugin({
                 hidden={hidden}
                 menuItems={menuItems}
                 id={id}
+                dataMsId={dataMsId}
                 className={className}
                 tooltipPosition={"bottom"}
                 bsStyle={authenticated ? "success" : bsStyle}
@@ -195,7 +197,8 @@ LoginPlugin.propTypes = {
     displayName: PropTypes.string,
     className: PropTypes.string,
     hideGroupUserInfo: PropTypes.bool,
-    toolsCfg: PropTypes.array
+    toolsCfg: PropTypes.array,
+    dataMsId: PropTypes.string
 };
 
 LoginPlugin.defaultProps = {

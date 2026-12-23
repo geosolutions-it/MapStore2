@@ -53,6 +53,7 @@ const UserMenu = (props) => {
         displayUnsavedDialog,
         onCloseUnsavedDialog,
         onLogoutConfirm,
+        dataMsId,
         ...other
     } = props;
 
@@ -69,6 +70,7 @@ const UserMenu = (props) => {
         <>
             <TDropdownButton
                 id={id}
+                data-ms-id={dataMsId}
                 noCaret
                 pullRight
                 bsStyle={bsStyle}
@@ -143,7 +145,8 @@ UserMenu.propTypes = {
     hidden: PropTypes.bool,
     displayUnsavedDialog: PropTypes.bool,
     onCloseUnsavedDialog: PropTypes.func,
-    onLogoutConfirm: PropTypes.func
+    onLogoutConfirm: PropTypes.func,
+    dataMsId: PropTypes.string
 };
 
 UserMenu.defaultProps = {

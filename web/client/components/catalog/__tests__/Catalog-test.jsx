@@ -631,4 +631,15 @@ describe('Test Catalog panel', () => {
 
         expect(document.querySelector('#sort-dropdown')).toBeFalsy();
     });
+
+    it('sets data-ms-id on the root', () => {
+        ReactDOM.render(<Catalog
+            services={{ csw: { type: 'csw', url: 'http://sample.service/catalog', title: 'csw' } }}
+            selectedService="csw"
+            selectedFormat="csw"
+        />, document.getElementById('container'));
+        const root = document.querySelector('[data-ms-id="catalog-panel"]');
+        expect(root).toExist();
+        expect(root.classList.contains('ms-catalog')).toBe(true);
+    });
 });

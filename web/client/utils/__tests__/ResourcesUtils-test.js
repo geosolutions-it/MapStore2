@@ -11,7 +11,8 @@ import {
     getResourceStatus,
     replaceResourcePaths,
     isMenuItemSupportedSupported,
-    getSupportedResourceTypes
+    getSupportedResourceTypes,
+    getResourceCardDataMsId
 } from '../ResourcesUtils';
 import expect from 'expect';
 
@@ -191,6 +192,17 @@ describe('ResourcesUtils', () => {
             const user = { role: 'ADMIN' };
             const result = isMenuItemSupportedSupported(item, availableResourceTypes, user);
             expect(result).toBe(false);
+        });
+    });
+    describe('getResourceCardDataMsId', () => {
+        it('should return the card id from resource id', () => {
+            expect(getResourceCardDataMsId({ id: 1 })).toBe('resource-card-1');
+            expect(getResourceCardDataMsId({ id: 0 })).toBe('resource-card-0');
+        });
+        it('should return undefined without resource id', () => {
+            expect(getResourceCardDataMsId({})).toBe(undefined);
+            expect(getResourceCardDataMsId({ id: null })).toBe(undefined);
+            expect(getResourceCardDataMsId()).toBe(undefined);
         });
     });
 });
