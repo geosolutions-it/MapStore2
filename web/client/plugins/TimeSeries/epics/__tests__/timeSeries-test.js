@@ -15,6 +15,7 @@ import {
     timeSeriesClickOnMapEpic,
     timeSeriesFetchTimeSeriesEpic,
     timeSeriesProbeNcWmsEpic,
+    timeSeriesSyncPointPickEpic,
     timeSeriesTimelineSyncEpic,
     timeSeriesToggleControlEpic
 } from '../timeSeries';
@@ -30,6 +31,7 @@ import {
 } from '../../actions/timeSeries';
 import { SET_CONTROL_PROPERTY, toggleControl } from '../../../../actions/controls';
 import { SET_CURRENT_TIME, SET_OFFSET_TIME } from '../../../../actions/dimension';
+import { UPDATE_NODE } from '../../../../actions/layers';
 import { CLICK_ON_MAP, REGISTER_EVENT_LISTENER, UNREGISTER_EVENT_LISTENER } from '../../../../actions/map';
 import { CHANGE_MAPINFO_STATE } from '../../../../actions/mapInfo';
 import { UPDATE_ADDITIONAL_LAYER, REMOVE_ADDITIONAL_LAYER } from '../../../../actions/additionallayers';
@@ -200,5 +202,24 @@ describe('timeSeries epics', () => {
                 done();
             }, stateRange);
         }, stateSingle);
+    });
+
+    it('timeSeriesSyncPointPickEpic clears time series when no supported layer remains visible', (done) => {
+        const state = {
+            controls: { [CONTROL_NAME]: { enabled: true } },
+            mapInfo: { enabled: false },
+            map: { present: { eventListeners: { click: [CONTROL_NAME] } } },
+            layers: { flat: [{ ...baseLayer, visibility: false }] },
+            timeSeries: {
+                probes: { 'http://localhost:8008/geoserver/wms': true },
+                point: { latlng: { lat: 43.5, lng: 11.2 } }
+            }
+        };
+
+        testEpic(timeSeriesSyncPointPickEpic, 1, { type: UPDATE_NODE, node: 'airtemp', properties: { visibility: false } }, (actions) => {
+            expect(actions.length).toBe(1);
+            expect(actions[0].type).toBe(CLEAR_TIME_SERIES);
+            done();
+        }, state);
     });
 });
