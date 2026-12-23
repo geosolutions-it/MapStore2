@@ -122,6 +122,8 @@ describe('\nAutocomplete Observables', () => {
         expect(item).toExist();
     });
     it('test with fake createWFSFetchStream, performFetch=false', (done) => {
+        // the initial props are emitted by both the value stream and the filterProps stream
+        let emissions = 0;
         const ReactItem = mapPropsStream(props$ =>
             createWFSFetchStream(props$).map(p => {
                 if (!isEmpty(p) && p.fetchedData !== undefined ) {
@@ -129,7 +131,10 @@ describe('\nAutocomplete Observables', () => {
                     expect(p.fetchedData.size).toBe(0);
                     expect(p.fetchedData.features.length).toBe(0);
                     expect(p.busy).toBe(false);
-                    done();
+                    emissions++;
+                    if (emissions === 2) {
+                        done();
+                    }
                 }
             })
         )(() => <AutocompleteWFSCombobox autocompleteStreamFactory={createWFSFetchStream}/>);

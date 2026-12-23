@@ -11,6 +11,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { createSink, setObservableConfig } from 'recompose';
 import expect from 'expect';
+import { Observable } from 'rxjs';
 import autoComplete from '../autoComplete';
 import rxjsConfig from 'recompose/rxjsObservableConfig';
 setObservableConfig(rxjsConfig);
@@ -49,6 +50,7 @@ describe('autoComplete enhancer', () => {
             expect(parentsFilter.workspaces).toBe("cite");
             expect(count).toBe(true);
             done();
+            return Observable.of({data: [], count: 0});
         };
         ReactDOM.render(<Sink size={5} parentsFilter={{workspaces: "cite"}}
             loadData={loadData}/>, document.getElementById("container"));
@@ -163,8 +165,9 @@ describe('autoComplete enhancer', () => {
             expect(size).toBe(5);
             expect(count).toBe(true);
             done();
+            return Observable.of({data: [], count: 0});
         };
-        ReactDOM.render(<Sink loadData={loadData} selected="%"/>, document.getElementById("container"));
+        ReactDOM.render(<Sink loadData={loadData}/>, document.getElementById("container"));
     });
     it('on rest clean the selected value', (done) => {
         let counter = 0;

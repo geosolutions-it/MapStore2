@@ -193,10 +193,12 @@ const createLayer = (options, map, mapId) => {
     };
     let layer;
     if (vectorFormat) {
+        // the tile load function works on image tiles only, vector tiles use the default loader of the source
+        const { tileLoadFunction, ...vectorSourceOptions } = sourceOptions;
         layer = new VectorTileLayer({
             ...layerConfig,
             source: new VectorTileSource({
-                ...sourceOptions,
+                ...vectorSourceOptions,
                 format: new OL_VECTOR_FORMATS[options.format]({
                     layerName: '_layer_'
                 }),

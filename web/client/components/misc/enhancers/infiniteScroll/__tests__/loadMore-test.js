@@ -62,7 +62,7 @@ describe('loadMore enhancer', () => {
                 setTimeout(() => {
                     props.loadFirst({text: 'tex'});
                 }, 25);
-            } else if (props.text) {
+            } else if (props.text && !props.loading) {
                 try {
                     expect(props.text).toBe('tex');
                     done();

@@ -129,7 +129,6 @@ describe('geoProcessing epics', () => {
                 ] = actions;
                 expect(action1).toEqual(setWPSAvailability(layerId, true, source));
                 expect(action2).toEqual(setFeatures(layerId, source, layer, 0, layer?.features?.[0]?.geometry?.type || ""));
-                done();
             }, {
                 layers: {
                     flat: [layer]

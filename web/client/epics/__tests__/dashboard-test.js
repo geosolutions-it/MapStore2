@@ -116,14 +116,12 @@ describe('openDashboardWidgetEditor epic', () => {
                 switch (action.type) {
                 case SET_EDITING:
                     expect(action.editing).toBe(true);
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
     it('openDashboardWidgetEditor with New disabled', (done) => {
         const startActions = [createWidget({ id: "TEST" })];
@@ -132,14 +130,12 @@ describe('openDashboardWidgetEditor epic', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, DISABLE_STATE);
+        }, DISABLE_STATE, done);
     });
     it('closeDashboardWidgetEditorOnFinish with edit', (done) => {
         const startActions = [insertWidget({})];
@@ -149,14 +145,12 @@ describe('openDashboardWidgetEditor epic', () => {
                 switch (action.type) {
                 case SET_EDITING:
                     expect(action.editing).toBe(false);
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
     it('closeDashboardWidgetEditorOnFinish disabled', (done) => {
         const startActions = [insertWidget({})];
@@ -165,14 +159,12 @@ describe('openDashboardWidgetEditor epic', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, DISABLE_STATE);
+        }, DISABLE_STATE, done);
     });
 
     it('initEditorOnNew', (done) => {
@@ -203,14 +195,12 @@ describe('openDashboardWidgetEditor epic', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             } );
-            done();
-        }, DISABLE_STATE);
+        }, DISABLE_STATE, done);
     });
     it('handleWidgetsFilterPanel', (done) => {
         const startActions = [openFilterEditor()];
@@ -379,7 +369,6 @@ describe('Dashboard export/import flow', () => {
             const action = actions[0];
             expect(action.type).toBe(TOGGLE_CONTROL);
             expect(action.control).toBe('export');
-            done();
         };
         const state = {
             originalData: {
@@ -404,7 +393,6 @@ describe('Dashboard export/import flow', () => {
             expect(actions[0].type).toBe(DASHBOARD_LOADED);
             expect(actions[1].type).toBe(TOGGLE_CONTROL);
             expect(actions[1].control).toBe('import');
-            done();
         };
         testEpic(importDashboardEpic, 2, startActions, epicResult, BASE_STATE, done);
     });
@@ -416,7 +404,6 @@ describe('Dashboard export/import flow', () => {
             expect(actions[0].type).toBe(SHOW_NOTIFICATION);
             expect(typeof(actions[0].title) === 'string').toBeTruthy();
             expect(actions[1].type).toBe(DASHBOARD_LOAD_ERROR);
-            done();
         };
         testEpic(importDashboardEpic, 2, startActions, epicResult, BASE_STATE, done);
     });

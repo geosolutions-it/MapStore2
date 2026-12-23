@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import expect from 'expect';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import useInfiniteScroll from '../useInfiniteScroll';
@@ -27,20 +28,21 @@ describe('useInfiniteScroll', () => {
         document.body.innerHTML = '';
         setTimeout(done);
     });
-    it('should trigger on load while scrolling if it does reach the offset threshold', (done) => {
+    it('should trigger on load while scrolling if it does reach the offset threshold', () => {
         const container = document.querySelector("#container");
+        const onLoad = expect.createSpy();
         act(() => {
             ReactDOM.render(<Component
                 style={{ height: 500 }}
                 offset={200}
                 shouldScroll={() => true}
                 scrollContainer={container}
-                onLoad={() => {
-                    done();
-                }}
+                onLoad={onLoad}
             />, document.getElementById("container"));
         });
+        expect(onLoad).toNotHaveBeenCalled();
         container.scrollTop = 400;
         container.dispatchEvent(new window.UIEvent('scroll', { detail: 0 }));
+        expect(onLoad).toHaveBeenCalled();
     });
 });

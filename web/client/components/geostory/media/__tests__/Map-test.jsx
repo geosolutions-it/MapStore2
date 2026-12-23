@@ -33,22 +33,32 @@ describe('Map component', () => {
     });
     it('should show buttons to expand map', (done) => {
         const mockStore = { subscribe: () => {}, getState: () => ({}) };
+        let loaded = false;
         ReactDOM.render(<Provider store={mockStore}>
             <Map expandable
                 mapType="openlayers"
                 onMapTypeLoaded={() => {
-                    const container = document.getElementById('container');
-                    const mediaMapNode = container.querySelector('.ms-media-map');
-                    expect(mediaMapNode).toBeTruthy();
-                    expect(mediaMapNode.children.length).toBe(2);
-                    expect(document.body.children.length).toBe(1);
-                    const expandMediaButtonNode = mediaMapNode.querySelector('.ms-expand-media-button');
-                    expect(expandMediaButtonNode).toBeTruthy();
-                    ReactTestUtils.Simulate.click(expandMediaButtonNode);
-                    expect(mediaMapNode.children.length).toBe(0);
-                    expect(document.body.children.length).toBe(2);
-                    expect(document.body.children[1].getAttribute('class')).toBe('ms-expanded-media-container');
-                    done();
+                    // the map is mounted again, and loaded again, inside the expanded container
+                    if (loaded) {
+                        return;
+                    }
+                    loaded = true;
+                    try {
+                        const container = document.getElementById('container');
+                        const mediaMapNode = container.querySelector('.ms-media-map');
+                        expect(mediaMapNode).toBeTruthy();
+                        expect(mediaMapNode.children.length).toBe(2);
+                        expect(document.body.children.length).toBe(1);
+                        const expandMediaButtonNode = mediaMapNode.querySelector('.ms-expand-media-button');
+                        expect(expandMediaButtonNode).toBeTruthy();
+                        ReactTestUtils.Simulate.click(expandMediaButtonNode);
+                        expect(mediaMapNode.children.length).toBe(0);
+                        expect(document.body.children.length).toBe(2);
+                        expect(document.body.children[1].getAttribute('class')).toBe('ms-expanded-media-container');
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
                 }}
             />
         </Provider>, document.getElementById("container"));

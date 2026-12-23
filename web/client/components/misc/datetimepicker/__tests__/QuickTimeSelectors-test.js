@@ -64,12 +64,12 @@ describe('QuickTimeSelectors component', () => {
     });
     it('QuickTimeSelectors onChange date-time', (done) => {
         const action = {
-            onChangeDate: (date) => {
-                expect(date).toBeTruthy();
-                done();
-            },
+            onChangeDate: expect.createSpy(),
+            // the time is notified after the date, with the same value
             onChangeTime: (time) => {
-                expect(time.date).toBeTruthy();
+                expect(time instanceof Date).toBe(true);
+                expect(action.onChangeDate.calls.length).toBe(1);
+                expect(action.onChangeDate.calls[0].arguments[0]).toBe(time);
                 done();
             }
         };

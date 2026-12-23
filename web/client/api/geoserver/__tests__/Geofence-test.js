@@ -44,26 +44,26 @@ describe('Api module', () => {
 
         it('test getUsersCount', () => {
             const mockCount = 5;
-            mockAxios.onGet().reply(() => [ 200, { data: mockCount}]);
+            mockAxios.onGet().reply(() => [ 200, mockCount]);
 
-            Api.getUsersCount().then(count => {
+            return Api.getUsersCount().then(count => {
                 expect(count).toEqual(mockCount);
             });
         });
 
         it('getRolesCount', () => {
             const mockCount = 10;
-            mockAxios.onGet().reply(() => [ 200, { data: mockCount}]);
+            mockAxios.onGet().reply(() => [ 200, mockCount]);
 
-            Api.getRolesCount().then(count => {
+            return Api.getRolesCount().then(count => {
                 expect(count).toEqual(mockCount);
             });
         });
 
         it('test getUsers', () => {
             const users = Array.from({ length: 3 }, (_, i) => ({ userName: `user${i + 1}` }));
-            mockAxios.onGet().reply(() => [ 200, { data: users}]);
-            Api.getUsers("", 0, 10).then(result => {
+            mockAxios.onGet().reply(() => [ 200, { UserList: { User: users } }]);
+            return Api.getUsers("", 0, 10).then(result => {
                 expect(result.users.length).toEqual(3);
                 expect(result.users[0].userName).toEqual('user1');
             });
@@ -74,9 +74,9 @@ describe('Api module', () => {
     describe('Rules', () => {
         it('test getRulesCount', () => {
             const mockCount = 7;
-            mockAxios.onGet("/rules/count").reply(() => [ 200, { data: mockCount}]);
+            mockAxios.onGet("/rules/count").reply(() => [ 200, mockCount]);
             const filters = {};
-            Api.getRulesCount(filters).then(count => {
+            return Api.getRulesCount(filters).then(count => {
                 expect(count).toEqual(mockCount);
             });
         });
@@ -94,7 +94,7 @@ describe('Api module', () => {
                 expect(result.data[0].name).toEqual('giant_polygon');
                 ConfigUtils.removeConfigProp("geoFenceLayerServiceType");
                 done();
-            });
+            }).catch(done);
         });
         it('test getLayers using csw', (done) => {
             ConfigUtils.setConfigProp("geoFenceLayerServiceType", "csw");
@@ -123,16 +123,16 @@ describe('Api module', () => {
                 expect(result.data[0].name).toEqual('giant_polygon');
                 ConfigUtils.removeConfigProp("geoFenceLayerServiceType");
                 done();
-            });
+            }).catch(done);
         });
     });
 
     describe('GeoServer instances', () => {
         it('loadGSInstances delegates to GSInstanceService', () => {
-            mockAxios.onGet().reply(() => [ 200, { data: [{ name: 'GS1', id: 1, url: 'url1' }], count: 1}]);
-            Api.loadGSInstances().then(result => {
-                expect(result.data[0].name).toEqual('GS1');
-                expect(result.count).toEqual(1);
+            mockAxios.onGet().reply(() => [ 200, { GSInstanceList: { Instance: [{ name: 'GS1', id: 1, url: 'url1' }] } }]);
+            return Api.loadGSInstances().then(result => {
+                expect(result.instances.length).toEqual(1);
+                expect(result.instances[0].name).toEqual('GS1');
             });
         });
     });
@@ -142,7 +142,7 @@ describe('Api module', () => {
             const mockData = { workspaces: ['ws1', 'ws2'] };
             mockAxios.onGet('rest/workspaces').reply(200, mockData);
 
-            Api.getWorkspaces().then(data => {
+            return Api.getWorkspaces().then(data => {
                 expect(data).toEqual(mockData);
             });
         });

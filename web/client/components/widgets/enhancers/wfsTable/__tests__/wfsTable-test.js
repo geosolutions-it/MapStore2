@@ -45,7 +45,7 @@ describe('wfsTable enhancer', () => {
             if (props.describeFeatureType) {
                 expect(props.describeFeatureType.featureTypes).toExist();
             }
-            if (props.features && props.features.length > 0) {
+            if (props.describeFeatureType && props.features && props.features.length > 0 && !props.loading) {
                 expect(props.features.length > 0).toBe(true);
                 done();
             }
@@ -70,7 +70,7 @@ describe('wfsTable enhancer', () => {
                 expect(props.pages[1]).toBe(20);
                 triggered = true;
                 props.pageEvents.moreFeatures({ startPage: 2, endPage: 3 });
-            } else if (props.pages && props.features.length > 0 && props.pages[0] === 40) {
+            } else if (props.pages && props.features.length > 0 && props.pages[0] === 40 && !props.loading) {
                 expect(props.pages[1]).toBe(60);
                 done();
             }
@@ -92,7 +92,7 @@ describe('wfsTable enhancer', () => {
                 expect(props.pages[1]).toBe(20);
                 triggered = true;
                 props.pageEvents.moreFeatures({ startPage: 2, endPage: 3 });
-            } else if (props.features.length > 0 && props?.pages?.[0] === 40) {
+            } else if (props.features.length > 0 && props?.pages?.[0] === 40 && !props.loading) {
                 expect(props.pages[1]).toBe(60);
                 done();
             }

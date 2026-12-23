@@ -125,7 +125,8 @@ describe('Video component', () => {
         expect(thumbnailNode).toBeTruthy();
     });
 
-    it('should play if returns in view and fit equal to cover (VIEW mode)', (done) => {
+    it('should play if returns in view and fit equal to cover (VIEW mode)', () => {
+        const onPlay = expect.createSpy();
         act(() => {
             ReactDOM.render(<Video
                 key="video"
@@ -155,19 +156,15 @@ describe('Video component', () => {
                 fit="cover"
                 inView
                 mode={Modes.VIEW}
-                onPlay={(playing) => {
-                    try {
-                        expect(playing).toBe(true);
-                    } catch (e) {
-                        done(e);
-                    }
-                    done();
-                }}
+                onPlay={onPlay}
             />, document.getElementById("container"));
         });
+        expect(onPlay.calls.length).toBe(1);
+        expect(onPlay.calls[0].arguments).toEqual([true]);
     });
 
-    it('should play if returns in view and autoplay is enabled (VIEW mode)', (done) => {
+    it('should play if returns in view and autoplay is enabled (VIEW mode)', () => {
+        const onPlay = expect.createSpy();
         act(() => {
             ReactDOM.render(<Video
                 key="video"
@@ -200,16 +197,11 @@ describe('Video component', () => {
                 autoplay
                 inView
                 mode={Modes.VIEW}
-                onPlay={(playing) => {
-                    try {
-                        expect(playing).toBe(true);
-                    } catch (e) {
-                        done(e);
-                    }
-                    done();
-                }}
+                onPlay={onPlay}
             />, document.getElementById("container"));
         });
+        expect(onPlay.calls.length).toBe(1);
+        expect(onPlay.calls[0].arguments).toEqual([true]);
     });
 
     it('should stop and reset the player while switching deom VIEW to EDIT mode', (done) => {

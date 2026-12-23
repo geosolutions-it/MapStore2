@@ -58,11 +58,20 @@ describe('StylePanel component', () => {
         const onSuccessCallBack = expect.spyOn(actions, 'onSuccess');
         const loadAnnotationsCallBack = expect.spyOn(actions, 'loadAnnotations');
 
-        const onLayerAdded = () => {
-            expect(loadAnnotationsCallBack).toHaveBeenCalled();
-            expect(onSuccessCallBack).toHaveBeenCalled();
+        // called once for each click on the button
+        const onLayerAdded = expect.createSpy().andCall(() => {
+            if (onLayerAdded.calls.length < 2) {
+                return;
+            }
+            try {
+                expect(loadAnnotationsCallBack.calls.length).toBe(2);
+                expect(onSuccessCallBack.calls.length).toBe(2);
+            } catch (e) {
+                done(e);
+                return;
+            }
             done();
-        };
+        });
 
         const cmp = ReactDOM.render(
             <StylePanel shapeStyle={{marker: true}} errors={[W1]} layers={[Annotations]} selected={Annotations} stylers={{ "Point": <div></div> }}

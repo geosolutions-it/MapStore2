@@ -155,18 +155,16 @@ describe('feedbackMask Epics', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
         }, {
             feedbackMask: {
                 currentPage: 'viewer'
             }
-        });
+        }, done);
     });
 
     it('test detectNewPage exclude number id path', (done) => {
@@ -177,14 +175,12 @@ describe('feedbackMask Epics', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, {});
+        }, {}, done);
     });
     it('test feedbackMaskPromptLogin on geostory 403', done => {
         const ACTIONS_EMITTED = 1;
@@ -194,15 +190,13 @@ describe('feedbackMask Epics', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case LOGIN_REQUIRED:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
         },
-        {});
+        {}, done);
     });
     it('test feedbackMaskPromptLogin on geostory 403 with shared story', done => {
         const ACTIONS_EMITTED = 1;
@@ -212,20 +206,18 @@ describe('feedbackMask Epics', () => {
             actions.map((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
         },
         {router: {
             location: {
                 pathname: '/geostory/shared/17473'
             }
         }
-        });
+        }, done);
     });
     it('test feedbackMaskPromptLogin on context 404', done => {
         const ACTIONS_EMITTED = 2;

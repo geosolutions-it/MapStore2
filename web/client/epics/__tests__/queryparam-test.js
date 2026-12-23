@@ -82,14 +82,12 @@ describe('queryparam epics', () => {
                 actions.map((action) => {
                     switch (action.type) {
                     case TEST_TIMEOUT:
-                        done();
                         break;
                     default:
-                        done(new Error("Action not recognized"));
+                        throw new Error("Action not recognized");
                     }
                 });
-                done();
-            }, state);
+            }, state, done);
     });
 
     it('test readQueryParamsOnMapEpic with bbox param in url search', (done) => {
@@ -477,7 +475,6 @@ describe('queryparam epics', () => {
                 } catch (e) {
                     done(e);
                 }
-                done();
             }, state);
     });
     it('Test readQueryParamsOnMapEpic / actions dispatched on Change View', (done)=>{

@@ -76,14 +76,17 @@ describe('Attributes Editor component', () => {
         TestUtils.act(() => {
             ReactDOM.render(<AttributesEditor
                 setOption={(value) => {
+                    // setOption is called also on mount, with the initial attributes
+                    const isModified = value.value?.attribute?.some(attr => attr.access === 'READWRITE');
+                    if (!isModified) {
+                        return;
+                    }
                     try {
-                        const isModified = value.value?.attribute?.some(attr => attr.access === 'READWRITE');
-                        if (isModified) {
-                            expect(value.key).toBe('attributes');
-                            expect(value.value).toEqual({"attribute": [{"name": "cat", "access": "READWRITE"}]});
-                        }
+                        expect(value.key).toBe('attributes');
+                        expect(value.value).toEqual({"attribute": [{"name": "cat", "access": "READWRITE"}]});
                     } catch (e) {
                         done(e);
+                        return;
                     }
                     done();
                 }}

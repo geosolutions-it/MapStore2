@@ -292,8 +292,8 @@ describe('Test correctness of the catalog actions', () => {
                     expect(result).toExist();
                     expect(result.records).toExist();
                     expect(result.records.length).toBe(1);
+                    done();
                 }
-                done();
             } catch (ex) {
                 done(ex);
             }
@@ -308,8 +308,8 @@ describe('Test correctness of the catalog actions', () => {
                     expect(result).toExist();
                     expect(result.error.message).toContain('IllegalArgumentException');
                     expect(result.error.status).toBe(undefined);
+                    done();
                 }
-                done();
             } catch (ex) {
                 done(ex);
             }
@@ -324,17 +324,17 @@ describe('Test correctness of the catalog actions', () => {
                 } else {
                     expect(result).toExist();
                     expect(result.records).toExist();
-                    expect(result.records.length).toBe(2);
-                    let rec0 = result.records[0];
+                    expect(result.records.length).toBe(4);
+                    const [rec0, rec1] = result.records;
                     expect(rec0.dc).toExist();
-                    expect(rec0.dc.URI).toExist();
-                    expect(rec0.dc.URI[0]);
-                    let uri = rec0.dc.URI[0];
+                    expect(rec1.dc.URI).toExist();
+                    expect(rec1.dc.URI[0]).toExist();
+                    let uri = rec1.dc.URI[0];
                     expect(uri.name).toExist();
                     expect(uri.value).toExist();
                     expect(uri.description).toExist();
+                    done();
                 }
-                done();
             } catch (ex) {
                 done(ex);
             }

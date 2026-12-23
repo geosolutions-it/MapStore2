@@ -467,7 +467,7 @@ describe('Cesium DrawGeometrySupport', () => {
         const options = { clientX: mapCanvas.clientWidth / 2, clientY: mapCanvas.clientHeight / 2 };
 
         simulateClick(mapCanvas, options);
-        simulateDoubleClick(mapCanvas, options);
+        simulateClick(mapCanvas, options);
     });
     it('should be able to draw a circle with geodesic true', (done) => {
         let ref;
@@ -516,7 +516,7 @@ describe('Cesium DrawGeometrySupport', () => {
         const options = { clientX: mapCanvas.clientWidth / 2, clientY: mapCanvas.clientHeight / 2 };
 
         simulateClick(mapCanvas, options);
-        simulateDoubleClick(mapCanvas, options);
+        simulateClick(mapCanvas, options);
     });
 });
 

@@ -74,14 +74,12 @@ describe('thematic epic', () => {
                     expect(action.layer).toExist();
                     expect(action.fields).toExist();
                     expect(action.fields.length).toBe(1);
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('loadFieldsEpicWithError', (done) => {
@@ -94,14 +92,12 @@ describe('thematic epic', () => {
                     expect(action.layer).toExist();
                     expect(action.fields).toNotExist();
                     expect(action.error).toExist();
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('loadClassificationEpic', (done) => {
@@ -114,14 +110,12 @@ describe('thematic epic', () => {
                     expect(action.layer).toExist();
                     expect(action.classification).toExist();
                     expect(action.classification.length).toBe(1);
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('loadClassificationEpicWithError', (done) => {
@@ -134,14 +128,12 @@ describe('thematic epic', () => {
                     expect(action.layer).toExist();
                     expect(action.classification).toNotExist();
                     expect(action.error).toExist();
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('removeStyleEpic', (done) => {
@@ -155,14 +147,12 @@ describe('thematic epic', () => {
                     expect(action.params).toExist();
                     expect(action.params.SLD).toNotExist();
                     expect(action.params.viewparams).toNotExist();
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('removeStyleEpic', (done) => {
@@ -176,14 +166,12 @@ describe('thematic epic', () => {
                     expect(action.params).toExist();
                     expect(action.params.SLD).toNotExist();
                     expect(action.params.viewparams).toNotExist();
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 
     it('removeStyleEpic not run', (done) => {
@@ -193,13 +181,11 @@ describe('thematic epic', () => {
             actions.forEach((action) => {
                 switch (action.type) {
                 case TEST_TIMEOUT:
-                    done();
                     break;
                 default:
-                    done(new Error("Action not recognized"));
+                    throw new Error("Action not recognized");
                 }
             });
-            done();
-        }, BASE_STATE);
+        }, BASE_STATE, done);
     });
 });

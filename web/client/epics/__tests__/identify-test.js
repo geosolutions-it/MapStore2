@@ -1168,8 +1168,9 @@ describe('identify Epics', () => {
     });
 
     it('test zoomToVisibleAreaEpic reset map to initial position on close identify', (done) => {
-        // remove previous hook
+        // remove previous hooks
         registerHook('RESOLUTION_HOOK', undefined);
+        registerHook('COMPUTE_BBOX_HOOK', undefined);
 
         const state = {
             mapInfo: {
@@ -1196,7 +1197,6 @@ describe('identify Epics', () => {
                 actions.map((action) => {
                     switch (action.type) {
                     case ZOOM_TO_POINT:
-                        done();
                         break;
                     case UPDATE_CENTER_TO_MARKER:
                         expect(action.status).toBe('enabled');
@@ -1213,10 +1213,10 @@ describe('identify Epics', () => {
                         expect(true).toBe(false);
                     }
                 });
+                done();
             } catch (ex) {
                 done(ex);
             }
-            done();
         };
 
         testEpic(zoomToVisibleAreaEpic,  3, sentActions, expectedAction, state);
@@ -1256,7 +1256,6 @@ describe('identify Epics', () => {
                 actions.map((action) => {
                     switch (action.type) {
                     case HIDE_MAPINFO_MARKER:
-                        done();
                         break;
                     case UPDATE_CENTER_TO_MARKER:
                         expect(action.status).toBe('disabled');
@@ -1265,10 +1264,10 @@ describe('identify Epics', () => {
                         expect(true).toBe(false);
                     }
                 });
+                done();
             } catch (ex) {
                 done(ex);
             }
-            done();
         };
 
         testEpic(zoomToVisibleAreaEpic,  2, sentActions, expectedAction, state);
@@ -1319,8 +1318,9 @@ describe('identify Epics', () => {
         testEpic(zoomToVisibleAreaEpic,  1, sentActions, expectedAction, state);
     });
     it('test zoomToVisibleAreaEpic if "isQueryJustOneLayer" = true', (done) => {
-        // remove previous hook
+        // remove previous hooks
         registerHook('RESOLUTION_HOOK', undefined);
+        registerHook('COMPUTE_BBOX_HOOK', undefined);
 
         const state = {
             mapInfo: {
@@ -1349,7 +1349,6 @@ describe('identify Epics', () => {
                 actions.map((action) => {
                     switch (action.type) {
                     case ZOOM_TO_POINT:
-                        done();
                         break;
                     case UPDATE_CENTER_TO_MARKER:
                         expect(action.status).toBe('enabled');
@@ -1366,10 +1365,10 @@ describe('identify Epics', () => {
                         expect(true).toBe(false);
                     }
                 });
+                done();
             } catch (ex) {
                 done(ex);
             }
-            done();
         };
 
         testEpic(zoomToVisibleAreaEpic, 3, sentActions, expectedAction, state);
@@ -1405,7 +1404,6 @@ describe('identify Epics', () => {
                 actions.map((action) => {
                     switch (action.type) {
                     case ZOOM_TO_EXTENT:
-                        done();
                         break;
                     case UPDATE_CENTER_TO_MARKER:
                         expect(action.status).toBe('enabled');
@@ -1414,10 +1412,10 @@ describe('identify Epics', () => {
                         expect(true).toBe(false);
                     }
                 });
+                done();
             } catch (ex) {
                 done(ex);
             }
-            done();
         };
 
         testEpic(zoomToVisibleAreaEpic, 2, sentActions, expectedAction, state);
@@ -1457,7 +1455,6 @@ describe('identify Epics', () => {
                     switch (action.type) {
                     case ZOOM_TO_POINT:
                         expect(action.zoom).toEqual(queryParamZoomOption.overrideZoomLvl);
-                        done();
                         break;
                     case UPDATE_CENTER_TO_MARKER:
                         expect(action.status).toEqual('enabled');
@@ -1466,10 +1463,10 @@ describe('identify Epics', () => {
                         expect(true).toEqual(false);
                     }
                 });
+                done();
             } catch (ex) {
                 done(ex);
             }
-            done();
         };
 
         testEpic(zoomToVisibleAreaEpic, 2, sentActions, expectedAction, state);

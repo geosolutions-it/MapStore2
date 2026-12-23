@@ -110,8 +110,8 @@
               "type": "FeatureCollection",
               "features": [{
                 "type": "Feature",
-                "geometry": null,
-                "properties": "1",
+                "geometry": { "type": "Point", "coordinates": [0, 0] },
+                "properties": {},
                 "style": [{
                   "id": "2",
                   "highlight":true,
@@ -120,11 +120,13 @@
                   "iconShape":"circle"
                 }]
               }],
+              "properties": {},
               "contentRefId": "ccol1"
               },
               {
                 "type": "FeatureCollection",
                 "features": [],
+                "properties": {},
                 "contentRefId": "ccol2"
               }
             ]

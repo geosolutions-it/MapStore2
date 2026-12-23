@@ -317,13 +317,13 @@ describe("VectorStyleUtils ", () => {
     });
 
     it("createSvgUrl with defaults", () => {
-        createSvgUrl().then((res) => {
+        return createSvgUrl().then((res) => {
             expect(res).toBe(null);
         });
     });
 
     it("createSvgUrl with defaults", () => {
-        createSvgUrl().then((res) => {
+        return createSvgUrl().then((res) => {
             expect(res).toBe(null);
         });
     });
@@ -333,7 +333,7 @@ describe("VectorStyleUtils ", () => {
             color: "#005544",
             fillColor: "#218f8f"
         };
-        createSvgUrl(style).then((res) => {
+        return createSvgUrl(style).then((res) => {
             expect(res).toBe(null);
         });
     });
@@ -344,10 +344,8 @@ describe("VectorStyleUtils ", () => {
             color: "#FF0000",
             fillColor: "#FF0000"
         };
-        createSvgUrl(style).then((res) => {
-            expect(res).toBe(null);
-        }).catch(e => {
-            expect(e.message).toBe("Cannot read property \'protocol\' of undefined");
+        return createSvgUrl(style).then((res) => {
+            expect(res).toBe(require('../../product/assets/symbols/symbolMissing.svg'));
         });
     });
     it("createSvgUrl with a new symbol style, with url specified", () => {
@@ -357,7 +355,7 @@ describe("VectorStyleUtils ", () => {
             color: "#FF0000",
             fillColor: "#FF0000"
         };
-        createSvgUrl(style, symbolUrl).then((res) => {
+        return createSvgUrl(style, symbolUrl).then((res) => {
             expect(res.length).toBe(LENGTH_OF_OBJECT_DATA_URL);
         }).catch(e => {
             expect(e.message).toBe("Cannot read property \'protocol\' of undefined");

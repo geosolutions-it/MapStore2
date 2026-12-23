@@ -192,20 +192,19 @@ describe('RouteDetail component', () => {
 
     describe('Dropdown menu actions', () => {
 
-        it('should call onAddAsLayer when add as layer is clicked', (done) => {
+        it('should call onAddAsLayer when add as layer is clicked', () => {
             const onAddAsLayer = expect.createSpy();
             renderComponent({ onAddAsLayer, isochroneLayers: mockIsochroneLayers });
 
             const dropdown = container.querySelector('.ms-isochrone-options');
             TestUtils.Simulate.click(dropdown);
 
-            const menuItems = container.querySelectorAll('.dropdown-menu li');
+            const menuItems = container.querySelectorAll('.dropdown-menu li a');
             expect(menuItems.length).toBe(4);
             TestUtils.Simulate.click(menuItems[2]);
-            setTimeout(() => expect(onAddAsLayer).toHaveBeenCalled());
-            done();
+            expect(onAddAsLayer).toHaveBeenCalled();
         });
-        it('should call onDeleteLayer when delete layer is clicked', (done) => {
+        it('should call onDeleteLayer when delete layer is clicked', () => {
             const onDeleteLayer = expect.createSpy();
             const onDeleteIsochroneData = expect.createSpy();
             renderComponent({ onDeleteLayer, onDeleteIsochroneData, isochroneLayers: mockIsochroneLayers });
@@ -213,16 +212,13 @@ describe('RouteDetail component', () => {
             const dropdown = container.querySelector('.ms-isochrone-options');
             TestUtils.Simulate.click(dropdown);
 
-            const menuItems = container.querySelectorAll('.dropdown-menu li');
+            const menuItems = container.querySelectorAll('.dropdown-menu li a');
             expect(menuItems.length).toBe(4);
             TestUtils.Simulate.click(menuItems[3]);
-            setTimeout(() => {
-                expect(onDeleteLayer).toHaveBeenCalled();
-                expect(onDeleteIsochroneData).toHaveBeenCalled();
-            });
-            done();
+            expect(onDeleteLayer).toHaveBeenCalled();
+            expect(onDeleteIsochroneData).toHaveBeenCalled();
         });
-        it('should call onSetCurrentRunParameters when delete layer is clicked', (done) => {
+        it('should call onSetCurrentRunParameters when delete layer is clicked', () => {
             const onSetCurrentRunParameters = expect.createSpy();
             const onUpdateLocation = expect.createSpy();
             renderComponent({ onSetCurrentRunParameters, onUpdateLocation, isochroneLayers: mockIsochroneLayers });
@@ -230,14 +226,11 @@ describe('RouteDetail component', () => {
             const dropdown = container.querySelector('.ms-isochrone-options');
             TestUtils.Simulate.click(dropdown);
 
-            const menuItems = container.querySelectorAll('.dropdown-menu li');
+            const menuItems = container.querySelectorAll('.dropdown-menu li a');
             expect(menuItems.length).toBe(4);
             TestUtils.Simulate.click(menuItems[0]);
-            setTimeout(() => {
-                expect(onSetCurrentRunParameters).toHaveBeenCalled();
-                expect(onUpdateLocation).toHaveBeenCalled();
-            });
-            done();
+            expect(onSetCurrentRunParameters).toHaveBeenCalled();
+            expect(onUpdateLocation).toHaveBeenCalled();
         });
     });
 

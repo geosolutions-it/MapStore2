@@ -1876,7 +1876,6 @@ describe('Geostory Epics', () => {
                 const action = actions[0];
                 expect(action.type).toBe(SET_CONTROL);
                 expect(action.control).toBe('export');
-                done();
             };
             const startActions = [geostoryExport({data: TEST_STORY, fileName: 'test.json'})];
             testEpic(exportGeostory, 1, startActions, epicResult, TEST_STORY, done);
@@ -1892,7 +1891,6 @@ describe('Geostory Epics', () => {
                 expect(actions[0].type).toBe(SET_CURRENT_STORY);
                 expect(actions[1].type).toBe(SET_CONTROL);
                 expect(actions[1].control).toBe('import');
-                done();
             };
             testEpic(importGeostory, 2, startActions, epicResult, TEST_STORY, done);
         });
@@ -1904,7 +1902,6 @@ describe('Geostory Epics', () => {
                 expect(actions[0].type).toBe(SHOW_NOTIFICATION);
                 expect(typeof(actions[0].title) === 'string').toBeTruthy();
                 expect(actions[1].type).toBe(LOAD_GEOSTORY_ERROR);
-                done();
             };
             testEpic(importGeostory, 2, startActions, epicResult, TEST_STORY, done);
         });

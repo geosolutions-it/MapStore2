@@ -67,8 +67,9 @@ describe('handleResourceData enhancer', () => {
         const Sink = handleResourceData(createSink(props => {
             expect(props).toExist();
             expect(props.onClose).toExist();
-            if (props.resource.metadata.name === "TEST") {
+            if (!props.hasChanges) {
                 props.onUpdate("metadata.name", "TEST");
+            } else {
                 props.onClose();
                 setTimeout(() => {
                     const m = document.querySelector('.modal-dialog');

@@ -135,21 +135,22 @@ describe('accessRuleParser enhancer', () => {
         }));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: true, canDelete: false } }} hasAllAccess={["mapInfo.canEdit", "mapInfo.canDelete"]} />, document.getElementById("container"));
     });
-    it('array of rules with __OR__', (done) => {
+    it('array of rules with __OR__', () => {
+        let renders = 0;
         const Sink = accessRuleParser("hasAllAccess")(createSink(props => {
             expect(props).toExist();
             const { accessInfo } = props;
             const { mapInfo } = accessInfo;
             const {canEdit, canDelete} = mapInfo;
             expect(props.hasAllAccess).toBe(!!(canEdit || canDelete) );
-            done();
+            renders++;
         }));
         const rules = ["__OR__", "mapInfo.canEdit", "mapInfo.canDelete"];
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: false, canDelete: false } }} hasAllAccess={rules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: true, canDelete: false } }} hasAllAccess={rules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: false, canDelete: true } }} hasAllAccess={rules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: true, canDelete: true } }} hasAllAccess={rules} />, document.getElementById("container"));
-
+        expect(renders).toBe(4);
     });
     it('asObject option', (done) => {
         const Sink = accessRuleParser("hasAllAccess", {asObject: true})(createSink(props => {
@@ -177,13 +178,14 @@ describe('accessRuleParser enhancer', () => {
             test: ["mapInfo.canEdit", "mapInfo.canDelete"]
         }} />, document.getElementById("container"));
     });
-    it('asObject with array of rules nested (XOR)', (done) => {
+    it('asObject with array of rules nested (XOR)', () => {
+        let renders = 0;
         const Sink = accessRuleParser("hasAllAccess", { asObject: true })(createSink(props => {
             expect(props).toExist();
             const {accessInfo, hasAllAccess} = props;
             const {mapInfo} = accessInfo;
             expect(hasAllAccess.test).toBe(!!(!mapInfo.canEdit && mapInfo.canDelete || mapInfo.canEdit && !mapInfo.canDelete ));
-            done();
+            renders++;
         }));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: false, canDelete: false } }} hasAllAccess={{
             test: ["__OR__", ["!mapInfo.canEdit", "mapInfo.canDelete"], ["mapInfo.canEdit", "!mapInfo.canDelete"]]
@@ -197,8 +199,10 @@ describe('accessRuleParser enhancer', () => {
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canEdit: true, canDelete: true } }} hasAllAccess={{
             test: ["__OR__", ["!mapInfo.canEdit", "mapInfo.canDelete"], ["mapInfo.canEdit", "!mapInfo.canDelete"]]
         }} />, document.getElementById("container"));
+        expect(renders).toBe(4);
     });
-    it('asObject, with multiple entries, different kinds of rules and sequential renderings', (done) => {
+    it('asObject, with multiple entries, different kinds of rules and sequential renderings', () => {
+        let renders = 0;
         const permissionRules = {
             read: ["mapInfo.canRead"],
             edit: ["mapInfo.canEdit"],
@@ -225,12 +229,12 @@ describe('accessRuleParser enhancer', () => {
             expect(!!permission.testDiffSyntax1).toBe(!!((accessInfo && accessInfo.user && accessInfo.user.role) !== "ADMIN"));
             expect(!!permission.testDiffSyntax2).toBe(!!((accessInfo && accessInfo.user && accessInfo.user.role) !== "ADMIN"));
 
-            done();
+            renders++;
         }));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canRead: true, canEdit: false, canDelete: false }}} permission={permissionRules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ mapInfo: { canRead: true, canEdit: false, canDelete: false }}} permission={permissionRules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ user: {role: "USER"}, mapInfo: { canRead: true, canEdit: true, canDelete: true }}} permission={permissionRules} />, document.getElementById("container"));
         ReactDOM.render(<Sink accessInfo={{ user: {role: "ADMIN"}, mapInfo: { canRead: true, canEdit: true, canDelete: true }}} permission={permissionRules} />, document.getElementById("container"));
-
+        expect(renders).toBe(4);
     });
 });

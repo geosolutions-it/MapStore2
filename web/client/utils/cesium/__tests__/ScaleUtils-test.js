@@ -75,6 +75,32 @@ describe('test calc scale utils for cesium', () => {
         expect(result).toBeGreaterThan(0);
     });
 
+    it('getMapScaleForCesium - uses the camera height when the canvas has no size', () => {
+        const createViewer = (getPickRay) => ({
+            scene: {
+                canvas: { clientWidth: 0, clientHeight: 0 },
+                camera: {
+                    direction: new Cesium.Cartesian3(0, 0, 1),
+                    positionCartographic: { height: 10000 },
+                    getPickRay
+                },
+                globe: {
+                    ellipsoid: Cesium.Ellipsoid.WGS84,
+                    // same behavior of the Cesium globe
+                    pick: (ray) => {
+                        if (!ray) {
+                            throw new Error('ray is required');
+                        }
+                        return undefined;
+                    }
+                }
+            }
+        });
+        const result = getMapScaleForCesium(createViewer(() => undefined));
+        expect(result).toBeGreaterThan(0);
+        expect(result).toBe(getMapScaleForCesium(createViewer(() => ({}))));
+    });
+
     it('getMapScaleForCesium - returns number with valid positions + perpendicular camera', () => {
     // Minimal stub: valid positions + perpendicular camera → triggers fallback by design
         const mockPos = Cesium.Cartesian3.fromDegrees(0, 0, 0);

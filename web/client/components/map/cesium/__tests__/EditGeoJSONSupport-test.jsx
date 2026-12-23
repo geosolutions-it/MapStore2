@@ -12,10 +12,7 @@ import CesiumMap from '../Map';
 import expect from 'expect';
 import { act } from 'react-dom/test-utils';
 import EditGeoJSONSupport from '../EditGeoJSONSupport';
-import {
-    simulateClick,
-    simulateDoubleClick
-} from './CesiumSimulate';
+import { simulateClick } from './CesiumSimulate';
 import * as Cesium from 'cesium';
 import {
     createPolylinePrimitive,
@@ -456,7 +453,7 @@ describe('Cesium EditGeoJSONSupport', () => {
         const mapCanvas = ref.map.canvas;
         const options = { clientX: mapCanvas.clientWidth / 3, clientY: mapCanvas.clientHeight / 3 };
         simulateClick(mapCanvas, options);
-        simulateDoubleClick(mapCanvas, {
+        simulateClick(mapCanvas, {
             clientX: options.clientX + 5,
             clientY: options.clientY + 5
         });

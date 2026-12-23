@@ -20,6 +20,26 @@ This is a list of things to check if you want to update from a previous version 
 - Optionally check also accessory files like `.eslinrc`, if you want to keep aligned with lint standards.
 - Follow the instructions below, in order, from your version to the one you want to update to.
 
+## Migration from 2026.03.01 to 2027.01.00
+
+### Official mocha replaces the custom fork
+
+The tests run with the official `mocha` package instead of the `@geosolutions/mocha` fork. In your project, replace it in the `devDependencies` of `package.json`:
+
+```diff
+-    "@geosolutions/mocha": "6.2.1-3",
++    "mocha": "11.8.0",
+```
+
+The fork ignored the errors raised outside the test function, the official package reports them. A test of your project now fails when:
+
+- it calls `done` more than once, see [Detecting Multiple Calls to done()](https://mochajs.org/explainers/detecting-multiple-calls-to-done/);
+- a callback, a timer or an event handler throws an error after the end of the test.
+
+Fix these tests so that they call `done` once, when everything they started has finished, see [Asynchronous Code](https://mochajs.org/features/asynchronous-code/).
+
+The other breaking changes of mocha, from version 7 to 11, are listed in the [mocha release notes](https://github.com/mochajs/mocha/releases).
+
 ## Migration from 2026.03.00 to 2026.03.01
 
 ### Jackson updated to 2.22.4

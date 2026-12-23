@@ -12,20 +12,15 @@ import configureMockStore from 'redux-mock-store';
 import { createEpicMiddleware, combineEpics } from 'redux-observable';
 import { onEpic } from '../controls';
 const rootEpic = combineEpics(onEpic);
-const epicMiddleware = createEpicMiddleware(rootEpic);
-const mockStore = configureMockStore([epicMiddleware]);
 
 import { TOGGLE_CONTROL, toggleControl, resetControls, RESET_CONTROLS, on } from '../../actions/controls';
 
 describe('controls Epics', () => {
-    let store = mockStore({
-        controls: {
+    let mockStore;
+    let store;
 
-        }
-    });
-
-    afterEach(() => {
-        epicMiddleware.replaceEpic(rootEpic);
+    beforeEach(() => {
+        mockStore = configureMockStore([createEpicMiddleware(rootEpic)]);
     });
 
     it('runs conditional actions', (done) => {

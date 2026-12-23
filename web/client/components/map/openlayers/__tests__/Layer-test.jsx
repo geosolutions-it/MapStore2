@@ -525,11 +525,12 @@ describe('Openlayers layer', () => {
             },
             "url": 'https://sample.com/geoserver/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image%2Fvnd.jpeg-png8&TRANSPARENT=true&LAYERS=workspace%3Agdy_pet_sys&STYLES=&SRS=EPSG%3A4326&CRS=EPSG%3A4326&TILED=false&authkey=9cf6ff4e-2529-40cb-9ff8-f142c550b579&WIDTH=1410&HEIGHT=497&BBOX=17.68798828125%2C-78.2666015625%2C39.52880859375%2C-16.3037109375'
         };
-        mockAxios.onPost().reply(() => {
+        // every tile is requested with its own POST
+        mockAxios.onPost().replyOnce(() => {
             expect(true).toBeTruthy();
             done();
             return [200, {data: {}}, {"content-type": "image/png"}];
-        });
+        }).onPost().reply(200, {data: {}}, {"content-type": "image/png"});
 
         const layer = ReactDOM.render(
             <OpenlayersLayer
@@ -905,13 +906,16 @@ describe('Openlayers layer', () => {
         const loadFun = (image, src) => {
             if (width === 0) {
                 width = parseInt(src.match(/WIDTH=([0-9]+)/i)[1], 10);
-                layer = ReactDOM.render(
-                    <OpenlayersLayer type="wms"
-                        options={Object.assign({}, options, {
-                            ratio: 2
-                        })} map={map} />, document.getElementById("container"));
-                map.getLayers().item(0).getSource().setImageLoadFunction(loadFun);
-                map.getLayers().item(0).getSource().refresh();
+                // the image is requested while the map renders a frame, the layer has to be replaced after it
+                setTimeout(() => {
+                    layer = ReactDOM.render(
+                        <OpenlayersLayer type="wms"
+                            options={Object.assign({}, options, {
+                                ratio: 2
+                            })} map={map} />, document.getElementById("container"));
+                    map.getLayers().item(0).getSource().setImageLoadFunction(loadFun);
+                    map.getLayers().item(0).getSource().refresh();
+                });
             } else {
                 const oldWidth = width;
                 width = parseInt(src.match(/WIDTH=([0-9]+)/i)[1], 10);
@@ -2311,11 +2315,12 @@ describe('Openlayers layer', () => {
                 }
             })
         });
-        mockAxios.onGet().reply((config) => {
+        // every tile is requested with its own GET
+        mockAxios.onGet().replyOnce((config) => {
             expect(config.headers.Authorization).toBe("Bearer ########-####-####-####-###########");
             done();
             return [200, {data: {}}, {"content-type": "image/png"}];
-        });
+        }).onGet().reply(200, {data: {}}, {"content-type": "image/png"});
         let layer = ReactDOM.render(<OpenlayersLayer
             type="wms"
             options={options}

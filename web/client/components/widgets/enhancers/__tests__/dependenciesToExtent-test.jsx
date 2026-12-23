@@ -48,15 +48,24 @@ describe('widgets dependenciesToExtent enhancer', () => {
             expect(props.hookRegister).toExist();
             const hook = props.hookRegister.getHook(MapUtils.ZOOM_TO_EXTENT_HOOK);
             expect(hook).toExist();
-            done();
         }));
         mockAxios.onPost().reply(
             200,
-            '<?xml version="1.0" encoding="UTF-8"?><ows:BoundingBox xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ows="http://www.opengis.net/ows/1.1" crs="EPSG:4326"><ows:LowerCorner>-124.731422 24.955967</ows:LowerCorner><ows:UpperCorner>-66.969849 49.371735</ows:UpperCorner></ows:BoundingBox>'
+            '<?xml version="1.0" encoding="UTF-8"?><ows:BoundingBox xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ows="http://www.opengis.net/ows/1.1" crs="EPSG:4326"><ows:LowerCorner>-124.731422 24.955967</ows:LowerCorner><ows:UpperCorner>-66.969849 49.371735</ows:UpperCorner></ows:BoundingBox>',
+            { 'content-type': 'application/xml' }
         );
 
         const hookRegister = MapUtils.createRegisterHooks("id");
-        hookRegister.registerHook(MapUtils.ZOOM_TO_EXTENT_HOOK, {hookName: MapUtils.ZOOM_TO_EXTENT_HOOK});
+        hookRegister.registerHook(MapUtils.ZOOM_TO_EXTENT_HOOK, (bounds, options) => {
+            try {
+                expect(bounds).toEqual({ minx: -124.731422, miny: 24.955967, maxx: -66.969849, maxy: 49.371735 });
+                expect(options).toEqual({ crs: "EPSG:4326", maxZoom: 21 });
+            } catch (e) {
+                done(e);
+                return;
+            }
+            done();
+        });
         ReactDOM.render(<Sink
             id="id"
             hookRegister={hookRegister}
@@ -78,15 +87,24 @@ describe('widgets dependenciesToExtent enhancer', () => {
             expect(props.hookRegister).toExist();
             const hook = props.hookRegister.getHook(MapUtils.ZOOM_TO_EXTENT_HOOK);
             expect(hook).toExist();
-            done();
         }));
         mockAxios.onPost().reply(
             200,
-            '<?xml version="1.0" encoding="UTF-8"?><ows:BoundingBox xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ows="http://www.opengis.net/ows/1.1" crs="EPSG:4326"><ows:LowerCorner>-124.731422 24.955967</ows:LowerCorner><ows:UpperCorner>-66.969849 49.371735</ows:UpperCorner></ows:BoundingBox>'
+            '<?xml version="1.0" encoding="UTF-8"?><ows:BoundingBox xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ows="http://www.opengis.net/ows/1.1" crs="EPSG:4326"><ows:LowerCorner>-124.731422 24.955967</ows:LowerCorner><ows:UpperCorner>-66.969849 49.371735</ows:UpperCorner></ows:BoundingBox>',
+            { 'content-type': 'application/xml' }
         );
 
         const hookRegister = MapUtils.createRegisterHooks("id");
-        hookRegister.registerHook(MapUtils.ZOOM_TO_EXTENT_HOOK, {hookName: MapUtils.ZOOM_TO_EXTENT_HOOK});
+        hookRegister.registerHook(MapUtils.ZOOM_TO_EXTENT_HOOK, (bounds, options) => {
+            try {
+                expect(bounds).toEqual({ minx: -124.731422, miny: 24.955967, maxx: -66.969849, maxy: 49.371735 });
+                expect(options).toEqual({ crs: "EPSG:4326", maxZoom: 21 });
+            } catch (e) {
+                done(e);
+                return;
+            }
+            done();
+        });
         ReactDOM.render(<Sink
             id="id"
             hookRegister={hookRegister}

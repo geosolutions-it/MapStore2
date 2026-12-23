@@ -12,6 +12,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import StandardApp from '../StandardApp';
 import ConfigUtils from '../../../utils/ConfigUtils';
+import { LOCAL_CONFIG_LOADED } from '../../../actions/localConfig';
 
 class mycomponent extends React.Component {
     static propTypes = {
@@ -67,8 +68,10 @@ describe('StandardApp', () => {
 
     it('creates a default app with the given store creator', (done) => {
         const store = () => ({
-            dispatch() {
-                done();
+            dispatch(action) {
+                if (action.type === LOCAL_CONFIG_LOADED) {
+                    done();
+                }
             },
             getState() {
                 return {};

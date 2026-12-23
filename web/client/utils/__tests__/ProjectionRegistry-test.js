@@ -83,14 +83,13 @@ describe('ProjectionRegistry', () => {
         expect(isRegistered('EPSG:4326')).toBe(true);
     });
     it('registerall should register multiple projections', () => {
-        registerAll([crs3003proj4, crs2000wkt]).then(() => {
+        return registerAll([crs3003proj4, crs2000wkt]).then(() => {
             const projections = getAll();
             expect(projections).toExist();
             expect(projections.length).toBe(2);
             expect(projections[0].code).toBe(crs3003proj4.code);
             expect(projections[1].code).toBe(crs2000wkt.code);
         });
-
     });
     it('should check onRegister callback', () => {
         onRegister(({ code, extent, worldExtent, supported }) => {

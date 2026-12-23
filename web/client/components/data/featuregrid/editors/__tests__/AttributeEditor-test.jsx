@@ -28,13 +28,15 @@ describe('FeatureGrid AttributeEditor component', () => {
             column={testColumn}/>, document.getElementById("container"));
         expect(cmp.getValue().columnKey).toBe("A");
     });
-    it('Test onTemporaryChanges triggered on render', (done) => {
-        const onTemporaryChanges = () => done();
+    it('Test onTemporaryChanges triggered on render', () => {
+        const onTemporaryChanges = expect.createSpy();
         ReactDOM.render(<AttributeEditor
             onTemporaryChanges={onTemporaryChanges}
             dataType="int"
             value={1.1}
             rowIdx={2}
             column={testColumn}/>, document.getElementById("container"));
+        expect(onTemporaryChanges.calls.length).toBe(1);
+        expect(onTemporaryChanges.calls[0].arguments).toEqual([true]);
     });
 });

@@ -561,16 +561,30 @@ describe('PluginsUtils', () => {
     });
     it('combineEpics with defaultEpicWrapper', (done) => {
         const plugins = { MockPlugin };
+        const epicError = new Error('epic error');
         const appEpics = {
             appEpics: (actions$) => actions$.filter(a => a.type === 'TEST_ACTION').map(() => ({ type: "RESPONSE" })),
-            appEpics2: (actions$) => actions$.filter(a => a.type === 'TEST_ACTION1').map(() => { throw new Error(); })
+            appEpics2: (actions$) => actions$.filter(a => a.type === 'TEST_ACTION1').map(() => { throw epicError; })
         };
         const epics = PluginsUtils.combineEpics(plugins, appEpics);
         expect(typeof epics).toEqual('function');
+        let epicActions;
+        // the default wrapper keeps the epics alive and throws the error again asynchronously
+        const onError = window.onerror;
+        window.onerror = (message, source, line, column, error) => {
+            window.onerror = onError;
+            try {
+                expect(error).toBe(epicError);
+                expect(epicActions.length).toBe(1);
+                expect(epicActions[0].type).toBe("RESPONSE");
+                done();
+            } catch (e) {
+                done(e);
+            }
+            return true;
+        };
         testEpic(epics, 1, [{ type: 'TEST_ACTION1' }, { type: 'TEST_ACTION' }], actions => {
-            expect(actions.length).toBe(1);
-            expect(actions[0].type).toBe("RESPONSE");
-            done();
+            epicActions = actions;
         });
     });
 

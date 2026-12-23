@@ -13,6 +13,8 @@ import LeafLetLayer from '../Layer.jsx';
 import LeafLetFeature from '../Feature.jsx';
 import expect from 'expect';
 import {isNumber} from 'lodash';
+import axios from 'axios';
+import MockAdapter from 'axios-mock-adapter';
 const {
     clearHooks,
     getBbox,
@@ -31,11 +33,19 @@ require('../plugins/OSMLayer');
 
 // required for elevation tests
 require('../plugins/WMSLayer');
+require('../plugins/ElevationLayer');
+// required for the tests on the features intersected by a click
+require('../plugins/VectorLayer');
 
 describe('LeafletMap', () => {
 
     let mapStyle;
+    let mockAxios;
     beforeEach(() => {
+        // the tiles of the elevation layers are loaded with axios
+        mockAxios = new MockAdapter(axios);
+        mockAxios.onGet(/bil16/).reply(200, new ArrayBuffer(2));
+        mockAxios.onAny().passThrough();
         document.body.innerHTML = '<div id="container"></div>';
         // assign size to map component to get width and height of map
         mapStyle = document.createElement('style');
@@ -53,6 +63,7 @@ describe('LeafletMap', () => {
         document.head.appendChild(mapStyle);
     });
     afterEach(() => {
+        mockAxios.restore();
         try {
             ReactDOM.unmountComponentAtNode(document.getElementById("container"));
             const attributions = document.body.getElementsByClassName('leaflet-control-attribution');

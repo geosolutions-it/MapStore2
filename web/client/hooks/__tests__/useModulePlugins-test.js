@@ -15,6 +15,7 @@ import {getStore, setStore} from "../../utils/StateUtils";
 
 describe('useModulePlugins hook', () => {
     const originalStore = getStore();
+    let statePushed = false;
     const store = {
         dispatch() { },
         getState: () => {
@@ -49,10 +50,15 @@ describe('useModulePlugins hook', () => {
     });
     afterEach((done) => {
         setStore(originalStore);
-        window.history.back();
         ReactDOM.unmountComponentAtNode(document.getElementById("container"));
         document.body.innerHTML = '';
-        setTimeout(done);
+        if (statePushed) {
+            statePushed = false;
+            window.addEventListener('popstate', () => done(), { once: true });
+            window.history.back();
+        } else {
+            setTimeout(done);
+        }
     });
     it('test module plugins load', done => {
         const assertCallback = (plugins) => {
@@ -73,6 +79,7 @@ describe('useModulePlugins hook', () => {
         ReactDOM.render(<Component onLoaded={assertCallback} plugins={plugins} config={pluginsConfig} />, document.getElementById('container'));
     });
     it('test epics should not be muted on nested PluginsContainer render', done => {
+        const muted = [];
         const newStore = {
             dispatch() { },
             getState: () => {
@@ -86,9 +93,8 @@ describe('useModulePlugins hook', () => {
                 addReducer: () => {},
                 removeReducer: () => {},
                 addEpics: () => {},
-                muteEpics: () => {
-                    // we should not end up in here
-                    expect(true).toBe(false);
+                muteEpics: (plugin) => {
+                    muted.push(plugin);
                 },
                 unmuteEpics: () => {},
                 rootEpic: () => {}
@@ -112,10 +118,16 @@ describe('useModulePlugins hook', () => {
                 config={['ExamplePlugin']} />, document.getElementById('container'));
         }, 200);
         setTimeout(() => {
-            done();
-        }, 200);
+            try {
+                expect(muted).toEqual([]);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        }, 400);
     });
     it('test epics should be muted if route has changed', done => {
+        const muted = [];
         const newStore = {
             dispatch() { },
             getState: () => {
@@ -130,8 +142,7 @@ describe('useModulePlugins hook', () => {
                 removeReducer: () => {},
                 addEpics: () => {},
                 muteEpics: (plugin) => {
-                    expect(plugin).toBe('Example2Plugin');
-                    done();
+                    muted.push(plugin);
                 },
                 unmuteEpics: () => {},
                 rootEpic: () => {}
@@ -151,12 +162,18 @@ describe('useModulePlugins hook', () => {
         ReactDOM.render(<Component plugins={plugins} config={pluginsConfig} />, document.getElementById('container'));
         setTimeout(() => {
             window.history.pushState('page2', 'Title', '/mapstore/#/newPage');
+            statePushed = true;
             ReactDOM.render(<Component
                 plugins={{ExamplePlugin: toModulePlugin('Example', () => import('../../test-resources/module-plugins/dummy'))}}
                 config={['ExamplePlugin']} />, document.getElementById('container'));
         }, 200);
         setTimeout(() => {
-            expect(true).toBe(false);
-        }, 200);
+            try {
+                expect(muted).toEqual(['Example2Plugin']);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        }, 400);
     });
 });
