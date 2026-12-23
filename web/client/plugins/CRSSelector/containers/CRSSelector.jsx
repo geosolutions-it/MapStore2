@@ -52,6 +52,7 @@ import {
     removeProjectionDef
 } from '../../../actions/projections';
 
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../api/GoogleMapTiles';
 import './CRSSelector.less';
 
 const LazyAvailableProjections = lazy(() =>
@@ -130,7 +131,8 @@ const Selector = ({
     }, [customResolutions, projectionsConfig?.customResolutions]);
 
     const changeCrs = (crs) => {
-        const allowedLayerTypes = ["wms", "osm", "tileprovider", "terrain", "empty"];
+        // googletile (Google Map Tiles API) is reprojected by OpenLayers from EPSG:3857
+        const allowedLayerTypes = ["wms", "osm", "tileprovider", "terrain", "empty", GOOGLE_TILE_LAYER_TYPE];
         if (indexOf(allowedLayerTypes, currentBackground?.type) > -1
             || (currentBackground.allowedSRS && has(currentBackground.allowedSRS, crs))
         ) {

@@ -7,6 +7,7 @@ import { getPluginForTest } from '../../__tests__/pluginsTestUtils';
 import security from '../../../reducers/security';
 import ReactTestUtils from 'react-dom/test-utils';
 import { SET_PROJECTIONS_CONFIG } from '../actions/crsselector';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../../api/GoogleMapTiles';
 
 const defaultAvailableProjections = [
     { value: "EPSG:4326", label: "EPSG:4326" },
@@ -490,6 +491,61 @@ describe('CRSSelector Plugin', () => {
                 done();
             }
         }, 100);
+    });
+
+    describe('CRS change with the background type', () => {
+        // selects EPSG:4326 from EPSG:3857 with the given background, then checks setCrs and onError
+        const switchToEPSG4326 = (background, check, done) => {
+            const { Plugin } = getPluginForTest(CRSSelectorPlugin, {
+                map: { projection: "EPSG:3857" },
+                layers: { flat: [{ group: "background", visibility: true, ...background }] },
+                localConfig: { projectionDefs: [] },
+                security: { user: { role: "USER" } }
+            });
+            const actions = { onError: () => {}, setCrs: () => {} };
+            const spyError = expect.spyOn(actions, 'onError');
+            const spySet = expect.spyOn(actions, 'setCrs');
+            ReactDOM.render(<Plugin
+                pluginCfg={{
+                    onError: actions.onError,
+                    setCrs: actions.setCrs,
+                    availableProjections: defaultAvailableProjections,
+                    allowedRoles: ["ALL"]
+                }}
+            />, document.getElementById("container"));
+            const dropdown = document.querySelector('.ms-crs-dropdown');
+            expect(dropdown).toExist();
+            ReactTestUtils.Simulate.click(dropdown.querySelector('.ms-crs-select-button'));
+            setTimeout(() => {
+                try {
+                    const menuItem = Array.from(document.querySelectorAll('.dropdown-menu li')).find(li => li.textContent.includes('EPSG:4326'));
+                    expect(menuItem).toExist();
+                    ReactTestUtils.Simulate.click(menuItem);
+                    setTimeout(() => {
+                        try {
+                            check(spySet, spyError);
+                            done();
+                        } catch (e) {
+                            done(e);
+                        }
+                    }, 100);
+                } catch (e) {
+                    done(e);
+                }
+            }, 100);
+        };
+        it('allows the CRS change with a googletile background (Google Map Tiles API)', (done) => {
+            switchToEPSG4326({ type: GOOGLE_TILE_LAYER_TYPE, name: "HYBRID" }, (spySet, spyError) => {
+                expect(spyError).toNotHaveBeenCalled();
+                expect(spySet).toHaveBeenCalledWith("EPSG:4326");
+            }, done);
+        });
+        it('blocks the CRS change with a not supported background', (done) => {
+            switchToEPSG4326({ type: "unknown" }, (spySet, spyError) => {
+                expect(spySet).toNotHaveBeenCalled();
+                expect(spyError).toHaveBeenCalled();
+            }, done);
+        });
     });
 
     it('bridges pluginCfg.customResolutions into state.crsselector.config on mount', (done) => {

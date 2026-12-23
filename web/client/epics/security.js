@@ -34,6 +34,8 @@ import {
 import { LOCAL_CONFIG_LOADED } from '../actions/localConfig';
 import { layersSelector } from '../selectors/layers';
 import { changeLayerProperties } from '../actions/layers';
+import { GOOGLE_MAP_TILES_URL } from '../utils/GoogleMapTilesUtils';
+import { GOOGLE_TILE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 /**
  * checks if a content is protected in a map
@@ -245,6 +247,19 @@ const getChangedRuleUrlPatterns = (oldRules, newRules) => {
 };
 
 /**
+ * Returns the URLs a layer sends requests to, used to match the changed rules.
+ * Layers without `url` that request a known service (e.g. `googletile`, Google Map Tiles API) return the service URL.
+ * @param {object} layer the layer configuration
+ * @returns {string[]} the URLs of the layer
+ */
+const getLayerRequestUrls = (layer) => {
+    if (layer?.type === GOOGLE_TILE_LAYER_TYPE) {
+        return [GOOGLE_MAP_TILES_URL];
+    }
+    return castArray(layer?.url ?? []);
+};
+
+/**
  * Epic to refresh layers when request configuration rules are updated
  * This ensures that layers re-fetch tiles with the new authentication parameters
  * Only refreshes layers whose URLs match changed rules
@@ -269,7 +284,7 @@ export const refreshLayersOnRulesUpdateEpic = (action$, store) =>
             // Find layers that should be refreshed based on matching changed rules
             const layersToUpdate = [];
             layers.forEach(layer => {
-                const urls = castArray(layer.url ?? []);
+                const urls = getLayerRequestUrls(layer);
 
                 // a changed rule applies to the layer when it applies to one of its URLs
                 const shouldRefresh = changedPatterns.some(urlPattern =>

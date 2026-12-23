@@ -24,5 +24,6 @@ import './ArcGISLayer';
 import './ArcGISFeatureLayer';
 import './FlatGeobufLayer';
 import './COGLayer';
+import './GoogleTileLayer';
 
 export default {};

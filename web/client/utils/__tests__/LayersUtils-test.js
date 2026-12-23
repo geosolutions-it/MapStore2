@@ -13,6 +13,7 @@ import ConfigUtils from '../ConfigUtils';
 import { readZip, shpToGeoJSON } from '../FileUtils';
 import axios from '../../libs/ajax';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from '../FeatureInfoAttributeUtils';
+import { GOOGLE_TILE_LAYER_TYPE } from '../../api/GoogleMapTiles';
 
 const { extractTileMatrixSetFromLayers, splitMapAndLayers, flattenGroups, getTitle, isBackgroundCompatibleWithProjection, normalizeLayer } = LayersUtils;
 const typeV1 = "empty";
@@ -1381,6 +1382,40 @@ describe('LayersUtils', () => {
         expect(RES_4[0].visibility).toBe(true);
 
     });
+    it('excludeGoogleBackground with googletile backgrounds (Google Map Tiles API)', () => {
+        const GOOGLE_TILE_BG = { type: GOOGLE_TILE_LAYER_TYPE, name: 'HYBRID', group: 'background', visibility: true };
+        const OSM_BG = { type: 'osm', group: 'background', visibility: false };
+
+        // the visible googletile background is replaced by the first background available
+        const RES_1 = LayersUtils.excludeGoogleBackground([GOOGLE_TILE_BG, OSM_BG, wmsLayer]);
+        expect(RES_1.length).toBe(2);
+        expect(RES_1[0].type).toBe('osm');
+        expect(RES_1[0].visibility).toBe(true);
+        expect(RES_1.filter(({ type }) => type === GOOGLE_TILE_LAYER_TYPE).length).toBe(0);
+
+        // osm is added when there are no other backgrounds
+        const RES_2 = LayersUtils.excludeGoogleBackground([GOOGLE_TILE_BG, wmsLayer]);
+        expect(RES_2.length).toBe(2);
+        expect(RES_2[0].type).toBe('osm');
+        expect(RES_2[0].visibility).toBe(true);
+
+        // hidden google and googletile backgrounds are removed, the visible background is kept
+        const RES_3 = LayersUtils.excludeGoogleBackground([
+            { ...GOOGLE_TILE_BG, visibility: false },
+            { type: 'google', group: 'background', visibility: false },
+            { ...OSM_BG, visibility: true },
+            wmsLayer
+        ]);
+        expect(RES_3.length).toBe(2);
+        expect(RES_3[0]).toEqual({ ...OSM_BG, visibility: true });
+    });
+    it('isGoogleLayer', () => {
+        expect(LayersUtils.isGoogleLayer({ type: GOOGLE_TILE_LAYER_TYPE })).toBe(true);
+        expect(LayersUtils.isGoogleLayer({ type: 'google' })).toBe(true);
+        expect(LayersUtils.isGoogleLayer({ type: 'osm' })).toBe(false);
+        expect(LayersUtils.isGoogleLayer({})).toBe(false);
+        expect(LayersUtils.isGoogleLayer()).toBe(false);
+    });
     it('creditsToAttribution', () => {
         const TESTS = [
             [{ title: "test"}, 'test'], // text only
@@ -1847,6 +1882,53 @@ describe('LayersUtils', () => {
                 },
                 l => {
                     expect(l.cropToProjectionExtent).toBe(undefined);
+                }
+            ],
+            // save the documented session options of googletile
+            [
+                {
+                    type: GOOGLE_TILE_LAYER_TYPE,
+                    name: "SATELLITE",
+                    mapType: "satellite",
+                    language: "it-IT",
+                    region: "IT",
+                    imageFormat: "png",
+                    highDpi: true
+                },
+                l => {
+                    expect(l.name).toBe("SATELLITE");
+                    expect(l.mapType).toBe("satellite");
+                    expect(l.language).toBe("it-IT");
+                    expect(l.region).toBe("IT");
+                    expect(l.imageFormat).toBe("png");
+                    // not documented options are not saved
+                    expect(l.highDpi).toBe(undefined);
+                }
+            ],
+            // googletile options not defined are not saved
+            [
+                {
+                    type: GOOGLE_TILE_LAYER_TYPE,
+                    name: "ROADMAP"
+                },
+                l => {
+                    expect(Object.keys(l)).toExclude('mapType');
+                    expect(Object.keys(l)).toExclude('language');
+                    expect(Object.keys(l)).toExclude('region');
+                    expect(Object.keys(l)).toExclude('imageFormat');
+                }
+            ],
+            // session options of googletile are saved only for googletile layers
+            [
+                {
+                    type: "wms",
+                    name: "test",
+                    language: "it-IT",
+                    region: "IT"
+                },
+                l => {
+                    expect(l.language).toBe(undefined);
+                    expect(l.region).toBe(undefined);
                 }
             ],
             // save ncwms if present

@@ -29,6 +29,8 @@ import {
 import { getLocale } from './LocaleUtils';
 import { has, includes, indexOf } from 'lodash';
 import { DEFAULT_DOCUMENTS_FEATURE_INFO } from './FeatureInfoAttributeUtils';
+import { GOOGLE_MAP_TILES_SESSION_OPTIONS } from './GoogleMapTilesUtils';
+import { GOOGLE_TILE_LAYER_TYPE } from '../api/GoogleMapTiles';
 
 let LayersUtils;
 
@@ -718,6 +720,8 @@ export const geoJSONToLayer = (geoJSON, id) => {
         })
     };
 };
+const pickDefined = (obj, keys) => keys.reduce((acc, key) => isNil(obj[key]) ? acc : { ...acc, [key]: obj[key] }, {});
+
 export const saveLayer = (layer) => {
     return Object.assign({
         id: layer.id,
@@ -799,6 +803,7 @@ export const saveLayer = (layer) => {
     !isNil(layer.maxFeaturesInView) ? { maxFeaturesInView: layer.maxFeaturesInView } : {},
     !isNil(layer.cropToProjectionExtent) ? { cropToProjectionExtent: layer.cropToProjectionExtent } : {},
     !isNil(layer.coalesce) ? { coalesce: layer.coalesce } : {},
+    layer.type === GOOGLE_TILE_LAYER_TYPE ? pickDefined(layer, GOOGLE_MAP_TILES_SESSION_OPTIONS) : {},
     !isNil(layer.ncwms) ? { ncwms: layer.ncwms } : {});
 };
 
@@ -946,13 +951,23 @@ export const getAuthenticationParam = options => {
     // the layer shares one request configuration, so the rule must apply to all of its URLs
     return addAuthenticationParameter(urls, {}, options.securityToken, options.security?.sourceId);
 };
+
+/**
+ * Checks if a layer is a Google background, whose tiles cannot be cached, printed or exported.
+ * Google layer new types: `googletile` (Google Map Tiles API) and the removed old api `google` type,
+ * still possible in maps saved with older versions
+ * @param {object} layer the layer configuration
+ * @returns {boolean} true for Google layers
+ */
+export const isGoogleLayer = (layer) => ['google', GOOGLE_TILE_LAYER_TYPE].includes(layer?.type);
+
 /**
  * Removes google backgrounds and select an alternative one as visible
  * returns a new list of layers modified accordingly
  */
 export const excludeGoogleBackground = ll => {
-    const hasVisibleGoogleBackground = ll.filter(({ type, group, visibility } = {}) => group === 'background' && type === 'google' && visibility).length > 0;
-    const layers = ll.filter(({ type } = {}) => type !== 'google');
+    const hasVisibleGoogleBackground = ll.filter((layer = {}) => layer.group === 'background' && isGoogleLayer(layer) && layer.visibility).length > 0;
+    const layers = ll.filter((layer = {}) => !isGoogleLayer(layer));
     const backgrounds = layers.filter(({ group } = {}) => group === 'background');
 
     // check if the selection of a new background is required

@@ -9,7 +9,6 @@
 module.exports = {
     Commons: require('./Commons'),
     GraticuleLayer: require('./GraticuleLayer'),
-    GoogleLayer: require('./GoogleLayer'),
     MapQuest: require('./MapQuest'),
     OSMLayer: require('./OSMLayer'),
     TMSLayer: require('./TMSLayer'),
