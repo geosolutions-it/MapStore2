@@ -77,7 +77,7 @@ const useRequestResource = ({
                 }))
                 .catch((e) => isMounted(() => {
                     if (!axios.isCancel(e)) {
-                        onSetError(e);
+                        onSetError(e, isUpdate);
                     }
                 }))
                 .finally(() => isMounted(() => {
