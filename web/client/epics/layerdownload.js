@@ -137,7 +137,7 @@ const getWFSFeature = ({ url, filterObj = {}, layerFilter, layer, viewportFilter
 };
 
 const getFileName = action => {
-    const name = get(action, "filterObj.featureTypeName") || "suca";
+    const name = get(action, "filterObj.featureTypeName") || "export";
     const format = getByOutputFormat(get(action, "downloadOptions.selectedFormat"));
     if (format && format.extension) {
         return name + "." + format.extension;
