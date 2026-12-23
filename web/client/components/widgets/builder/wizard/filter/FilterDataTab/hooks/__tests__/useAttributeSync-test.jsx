@@ -92,4 +92,54 @@ describe('useAttributeSync hook', () => {
             done();
         }, 0);
     });
+
+    describe('dimension interactions when the filter becomes an interval or stops being one', () => {
+        const source = { nodePath: 'widgets[widget-1].filters[filter-1]' };
+        const layerTime = { id: 'i-1', targetType: 'applyDimension', plugged: true, source, target: { nodePath: 'widgets[map-1].maps[m-1].layers[l-1].params.time' } };
+        const timeline = { id: 'i-2', targetType: 'applyDimension', plugged: true, source, target: { nodePath: 'map.time' } };
+        const layerFilter = { id: 'i-3', targetType: 'applyFilter', plugged: true, source, target: { nodePath: 'widgets[table-1]' } };
+        const LIST = { dataSource: 'features', valuesFrom: 'grouped' };
+        const INTERVAL = { dataSource: 'userDefined', userDefinedType: 'continuousInterval' };
+        // returns the interactions written after the change, or `null` when they are left as they are
+        const change = (data, key, value, done, check) => {
+            let onChange;
+            const onEditorChange = expect.createSpy();
+            ReactDOM.render(
+                <TestComponent
+                    filterData={{ id: 'filter-1', data: { valueAttribute: 'year', valueAttributeType: 'date-time', ...data } }}
+                    onChangeProp={() => {}}
+                    onEditorChange={onEditorChange}
+                    selections={{}}
+                    interactions={[layerTime, timeline, layerFilter]}
+                    onReady={(handler) => {
+                        onChange = handler;
+                    }}
+                />,
+                document.getElementById('container')
+            );
+            setTimeout(() => {
+                onChange(key, value);
+                const call = onEditorChange.calls.find(({ arguments: [name] }) => name === 'interactions');
+                check(call ? call.arguments[1] : null);
+                done();
+            }, 0);
+        };
+        const UNPLUGGED = [{ ...layerTime, plugged: false }, { ...timeline, plugged: false }, layerFilter];
+        it('disconnects every dimension when the type becomes a continuous interval', (done) => {
+            change({ dataSource: 'userDefined', userDefinedType: 'filterList' }, 'data.userDefinedType', 'continuousInterval', done,
+                (interactions) => expect(interactions).toEqual(UNPLUGGED));
+        });
+        it('disconnects every dimension when the data source goes back to a continuous interval', (done) => {
+            change({ dataSource: 'features', userDefinedType: 'continuousInterval' }, 'data.dataSource', 'userDefined', done,
+                (interactions) => expect(interactions).toEqual(UNPLUGGED));
+        });
+        it('disconnects every dimension when the filter stops being an interval', (done) => {
+            change(INTERVAL, 'data.dataSource', 'features', done,
+                (interactions) => expect(interactions).toEqual(UNPLUGGED));
+        });
+        it('leaves the dimensions connected when a list stays a list', (done) => {
+            change(LIST, 'data.dataSource', 'userDefined', done,
+                (interactions) => expect(interactions).toBe(null));
+        });
+    });
 });

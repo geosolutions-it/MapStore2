@@ -1,0 +1,39 @@
+/*
+ * Copyright 2026, GeoSolutions Sas.
+ * All rights reserved.
+ *
+ * This source code is licensed under the BSD-style license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+.ms-filter-range {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 8px;
+    // the text size of the items of the other variants; the date and number fields take theirs from here
+    font-size: 12px;
+    .ms-filter-range-field {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+    // a date with its time needs a wider field, so the two ends go on two rows in a narrow widget
+    .ms-filter-range-field-date-time {
+        flex-basis: 170px;
+    }
+    .ms-filter-range-input {
+        margin-bottom: 0;
+        // a date field that holds a date that is not accepted, as the number fields
+        // the theme sets the focus border of the picker as important
+        &.has-error .rw-datetimepicker.rw-widget {
+            border-color: var(--ms-danger, #a94442) !important;
+        }
+    }
+    &.ms-filter-range-disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+}

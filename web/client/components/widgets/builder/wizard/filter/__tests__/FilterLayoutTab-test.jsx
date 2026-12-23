@@ -331,5 +331,87 @@ describe('FilterLayoutTab component', () => {
         expect(input).toExist();
         Simulate.change(input);
     });
-});
 
+    describe('continuous interval', () => {
+        const interval = (layout = {}) => ({
+            id: 'f1',
+            data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'pm10', valueAttributeType: 'number' },
+            layout: { variant: 'fields', selectionMode: 'range', ...layout }
+        });
+        const getLabels = (container) => [...container.querySelectorAll('.ms-filter-items-panel .control-label')].map(label => label.textContent.trim());
+        const openSelect = (container, index) => {
+            Simulate.keyDown(container.querySelectorAll('.ms-filter-items-panel .Select-control')[index], { keyCode: 40 });
+            return [...container.querySelectorAll('.Select-option')].map(option => option.textContent.trim());
+        };
+
+        it('keeps both ends and the forced selection while a dimension is connected', () => {
+            const dimension = { plugged: true, targetType: 'applyDimension', source: { nodePath: 'widgets[w1].filters[f1]' }, target: { nodePath: 'map.layers[l1].params.time' } };
+            const isForceLocked = () => document.querySelector('#container .ms-filter-items-panel input[type="checkbox"][disabled]') !== null;
+            ReactDOM.render(<FilterLayoutTab data={interval({ forceSelection: true })} interactions={[dimension]} />, document.getElementById("container"));
+            const explains = () => document.getElementById('container').textContent.indexOf('widgets.filterWidget.applyDimensionClosedIntervalLocked') >= 0;
+            expect(isForceLocked()).toBe(true);
+            expect(explains()).toBe(true);
+            ReactDOM.render(<FilterLayoutTab data={interval({ forceSelection: true })} interactions={[]} />, document.getElementById("container"));
+            expect(isForceLocked()).toBe(false);
+            expect(explains()).toBe(false);
+        });
+
+        describe('step', () => {
+            const dates = (type, layout) => ({ ...interval(layout), data: { ...interval().data, valueAttributeType: type } });
+            const hasStep = () => getLabels(document.getElementById('container')).filter(label => label === 'widgets.filterWidget.rangeStep').length === 1;
+            const render = (data, onChange) => ReactDOM.render(<FilterLayoutTab data={data} onChange={onChange} />, document.getElementById("container"));
+            it('is offered for the slider and for the number fields, not for the date fields', () => {
+                render(interval({ variant: 'slider' }));
+                expect(hasStep()).toBe(true);
+                render(interval({ variant: 'fields' }));
+                expect(hasStep()).toBe(true);
+                render(dates('date', { variant: 'slider' }));
+                expect(hasStep()).toBe(true);
+                render(dates('date', { variant: 'fields' }));
+                expect(hasStep()).toBe(false);
+            });
+            it('saves the number step in the layout', () => {
+                const actions = { onChange: () => {} };
+                const spy = expect.spyOn(actions, 'onChange');
+                render(interval({ variant: 'slider', step: 5 }), actions.onChange);
+                const input = document.querySelector('#container .ms-filter-items-panel input[type="number"][placeholder="widgets.filterWidget.rangeStepAuto"]');
+                expect(input.value).toBe('5');
+                Simulate.change(input, { target: { value: '0.5' } });
+                Simulate.change(input, { target: { value: '' } });
+                expect(spy.calls.map(call => call.arguments)).toEqual([['layout.step', 0.5], ['layout.step', undefined]]);
+            });
+        });
+
+        it('offers only fields and slider as variants', () => {
+            ReactDOM.render(<FilterLayoutTab data={interval()} />, document.getElementById("container"));
+            const container = document.getElementById('container');
+            expect(openSelect(container, 0)).toEqual(['widgets.filterWidget.rangeFields', 'Slider']);
+        });
+
+        it('shows the ends and keeps the range selection mode, without the direction of a list', () => {
+            ReactDOM.render(<FilterLayoutTab data={interval()} />, document.getElementById("container"));
+            const container = document.getElementById('container');
+            const labels = getLabels(container);
+            expect(labels.filter(label => label === 'widgets.filterWidget.rangeEnds').length).toBe(1);
+            expect(labels.filter(label => label === 'widgets.filterWidget.direction').length).toBe(0);
+            const selects = container.querySelectorAll('.ms-filter-items-panel .Select');
+            expect(selects[1].className.indexOf('is-disabled') >= 0).toBe(true);
+            expect(selects[1].textContent).toBe('widgets.filterWidget.rangeSelection');
+        });
+
+        it('shows the tick options of the slider, without the tick values of a list', () => {
+            ReactDOM.render(<FilterLayoutTab data={interval({ variant: 'slider' })} />, document.getElementById("container"));
+            const labels = getLabels(document.getElementById('container')).join('|');
+            expect(labels.indexOf('widgets.filterWidget.showTicks') >= 0).toBe(true);
+            expect(labels.indexOf('widgets.filterWidget.tickAngle') >= 0).toBe(true);
+            expect(labels.indexOf('widgets.filterWidget.tickValues') >= 0).toBe(false);
+            expect(labels.indexOf('widgets.filterWidget.tickLabels') >= 0).toBe(false);
+        });
+
+        it('does not show the ends for a list filter', () => {
+            ReactDOM.render(<FilterLayoutTab data={{ layout: { variant: 'slider', selectionMode: 'range' } }} />, document.getElementById("container"));
+            const labels = getLabels(document.getElementById('container'));
+            expect(labels.filter(label => label === 'widgets.filterWidget.rangeEnds').length).toBe(0);
+        });
+    });
+});

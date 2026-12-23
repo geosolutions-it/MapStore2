@@ -296,6 +296,24 @@
     }
 }
 
+.ms-filter-slider.ms-filter-slider--range .mapstore-slider .noUi-target.noUi-horizontal {
+    background-color: var(--ms-main-variant-bg, #e8e8e8);
+    .noUi-base .noUi-origin {
+        background-color: transparent;
+    }
+    .noUi-connect {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        background-color: var(--ms-primary, #078aa3);
+    }
+}
+
+// a range without a selection has no part of the bar selected
+.ms-filter-slider.ms-filter-slider--range.ms-filter-slider--no-selection .mapstore-slider .noUi-target.noUi-horizontal .noUi-connect {
+    background-color: transparent;
+}
+
 .ms-filter-slider.ms-filter-slider--with-ticks .ms-filter-slider-control {
     height: var(--ms-filter-slider-control-height, 60px);
 }

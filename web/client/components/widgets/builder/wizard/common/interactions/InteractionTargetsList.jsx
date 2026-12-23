@@ -13,7 +13,7 @@ import InteractionsRow from './InteractionsRow';
 import { buildInteractionObject, findInteraction, getInteractionTargetNodeDisabled } from './interactionHelpers';
 import { DEFAULT_CONFIGURATION } from './interactionConstants';
 
-const InteractionTargetsList = ({target, interactionTree, interactions, sourceWidgetId, currentSourceId, onEditorChange, filteredInteractionTree, alreadyExistingInteractions, sourceSelectionMode, timelineEnabled = false}) => {
+const InteractionTargetsList = ({target, interactionTree, interactions, sourceWidgetId, currentSourceId, onEditorChange, filteredInteractionTree, alreadyExistingInteractions, sourceSelectionMode, sourceOpenInterval, timelineEnabled = false}) => {
     const sourceNodePath = React.useMemo(() => {
         const sourceNode = findNodeById(interactionTree, currentSourceId);
         return sourceNode?.nodePath || null;
@@ -27,14 +27,14 @@ const InteractionTargetsList = ({target, interactionTree, interactions, sourceWi
             sourceNodePath: rowSourceNodePath,
             plugged,
             alreadyExistingInteractions,
-            sourceSelectionMode,
+            sourceSelectionMode, sourceOpenInterval,
             timelineEnabled
         });
         return {
             disabled: nodeDisabled.disabled,
             reason: nodeDisabled.reasonMsgId ? <Message msgId={nodeDisabled.reasonMsgId} /> : null
         };
-    }, [alreadyExistingInteractions, sourceSelectionMode, timelineEnabled]);
+    }, [alreadyExistingInteractions, sourceSelectionMode, sourceOpenInterval, timelineEnabled]);
 
     const setInteraction = React.useCallback(({
         targetNodePath,
@@ -78,7 +78,7 @@ const InteractionTargetsList = ({target, interactionTree, interactions, sourceWi
                         sourceNodePath: interaction.source.nodePath,
                         plugged: interaction.plugged,
                         alreadyExistingInteractions: newInteractions,
-                        sourceSelectionMode,
+                        sourceSelectionMode, sourceOpenInterval,
                         timelineEnabled
                     });
                     if (nodeDisabled.disabled) {
@@ -89,7 +89,7 @@ const InteractionTargetsList = ({target, interactionTree, interactions, sourceWi
             return interaction;
         });
         onEditorChange('interactions', newInteractions);
-    }, [sourceWidgetId, onEditorChange, interactions, sourceNodePath, target, interactionTree, sourceSelectionMode, timelineEnabled]);
+    }, [sourceWidgetId, onEditorChange, interactions, sourceNodePath, target, interactionTree, sourceSelectionMode, sourceOpenInterval, timelineEnabled]);
 
     const renderRow = (item, idx) => {
         const targetNodePath = item.nodePath;

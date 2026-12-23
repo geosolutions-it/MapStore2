@@ -12,3 +12,17 @@
     z-index: 10;
 }
 
+// minimum and maximum of an interval, on one row: each label sits next to its input
+.ms-filter-wizard-data-tab .ms-filter-range-bounds-inputs {
+    gap: 8px;
+    align-items: center;
+    > .control-label {
+        flex: 0 0 auto;
+        margin-bottom: 0;
+    }
+    > .form-control,
+    > .rw-datetimepicker {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}

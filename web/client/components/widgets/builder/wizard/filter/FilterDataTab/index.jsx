@@ -19,8 +19,10 @@ import FilterAttributesSection from './components/FilterAttributesSection';
 import MaxFeaturesInput from './components/MaxFeaturesInput';
 import FilterCompositionSelector from './components/FilterCompositionSelector';
 import FilterSelectionModeSelector from './components/FilterSelectionModeSelector';
-import { VALUES_FROM_TYPES, USER_DEFINED_TYPES } from './constants';
+import RangeDomainSelector from './components/RangeDomainSelector';
+import { VALUES_FROM_TYPES, USER_DEFINED_TYPES, DATA_SOURCE_TYPES, FILTER_SELECTION_MODES } from './constants';
 import { isFilterValid } from '../../../../../../utils/FilterUtils';
+import { RANGE_VARIANTS, RANGE_SELECTION_MODE, isRangeAttributeType } from '../../../../../../utils/FilterRangeUtils';
 
 const getMissingAttributeTypeUpdates = ({
     attributeOptions = [],
@@ -61,7 +63,8 @@ const FilterDataTab = ({
     dashBoardEditing,
     selections = {},
     interactions = [],
-    globalWidgetMode = false
+    globalWidgetMode = false,
+    locale
 }) => {
     // Normalize and derive filter data
     const filterDataState = useFilterData(data);
@@ -109,13 +112,29 @@ const FilterDataTab = ({
     };
 
     // Handlers
-    const handleDataSourceChange = (nextSource) => {
-        onChange('data.dataSource', nextSource);
-        // Clear items when dataSource changes
-        onChange('items', []);
-    };
+    const isRange = filterDataState.isUserDefined && filterDataState.userDefinedType === USER_DEFINED_TYPES.CONTINUOUS_INTERVAL;
+    const rangeAttributeOptions = (attributeOptions || []).filter(option => isRangeAttributeType(option?.type));
 
+    // Layout and data an interval needs, and the ones a list gets back when the interval is left.
+    const setIntervalDefaults = (toInterval, listSelectionMode = 'multiple') => {
+        if (toInterval) {
+            if (!isRangeAttributeType(filterDataState.valueAttributeType)) {
+                onChange('data.valueAttribute', undefined);
+                onChange('data.valueAttributeType', undefined);
+            }
+            onChange('layout.variant', RANGE_VARIANTS.FIELDS);
+            onChange('layout.selectionMode', RANGE_SELECTION_MODE);
+            // An interval without limits is no filter, so the modes for an empty selection do not apply.
+            onChange('data.noSelectionMode', FILTER_SELECTION_MODES.NO_FILTER);
+        } else {
+            onChange('layout.variant', 'checkbox');
+            onChange('layout.selectionMode', listSelectionMode);
+        }
+    };
     const handleValuesFromChange = (nextValue) => {
+        if (nextValue === filterDataState.valuesFrom) {
+            return;
+        }
         onChange('data.valuesFrom', nextValue);
         // Clear labelAttribute when switching to grouped mode
         if (nextValue === VALUES_FROM_TYPES.GROUPED) {
@@ -157,7 +176,17 @@ const FilterDataTab = ({
     const handleMaxFeaturesChange = createChangeHandler('data.maxFeatures');
     const handleFilterCompositionChange = createChangeHandler('data.filterComposition');
     const handleNoSelectionModeChange = createChangeHandler('data.noSelectionMode');
-    const handleUserDefinedTypeChange = useCallback((value) => {
+    const handleAttributeFormatChange = (name, format) => onChange('data.attributeFormats', { ...filterDataState.filterData?.attributeFormats, [name]: format });
+    const handleDataSourceChange = (nextSource) => {
+        onChange('data.dataSource', nextSource);
+        // Clear items when dataSource changes
+        onChange('items', []);
+        const toInterval = nextSource === DATA_SOURCE_TYPES.USER_DEFINED && filterDataState.userDefinedType === USER_DEFINED_TYPES.CONTINUOUS_INTERVAL;
+        if (toInterval !== isRange) {
+            setIntervalDefaults(toInterval);
+        }
+    };
+    const handleUserDefinedTypeChange = (value) => {
         onChange('data.userDefinedType', value);
         // Clear userDefinedItems when type changes
         onChange('data.userDefinedItems', []);
@@ -165,7 +194,11 @@ const FilterDataTab = ({
         if (value === USER_DEFINED_TYPES.STYLE_LIST) {
             onChange('layout.selectionMode', 'single');
         }
-    }, [onChange]);
+        const toInterval = value === USER_DEFINED_TYPES.CONTINUOUS_INTERVAL;
+        if (toInterval !== isRange) {
+            setIntervalDefaults(toInterval, value === USER_DEFINED_TYPES.STYLE_LIST ? 'single' : 'multiple');
+        }
+    };
 
     const handleEditDefaultFilter = useCallback(() => {
         onEditorChange('editingUserDefinedItemId', null);
@@ -199,7 +232,8 @@ const FilterDataTab = ({
                 onOpenLayerSelector={onOpenLayerSelector}
                 dashBoardEditing={dashBoardEditing}
                 globalWidgetMode={globalWidgetMode}
-                hideFilter={filterDataState.isUserDefined}
+                // the items of a user defined list have their own filters; an interval reads its limits from the layer
+                hideFilter={filterDataState.isUserDefined && !isRange}
             />
 
             {filterDataState.isFeaturesSource && (
@@ -223,6 +257,9 @@ const FilterDataTab = ({
                         onLabelAttributeChange={handleLabelAttributeChange}
                         onSortByAttributeChange={handleSortByAttributeChange}
                         onSortOrderChange={handleSortOrderChange}
+                        attributeFormats={filterDataState.filterData?.attributeFormats}
+                        onAttributeFormatChange={handleAttributeFormatChange}
+                        locale={locale}
                     />
 
                     <MaxFeaturesInput
@@ -232,7 +269,33 @@ const FilterDataTab = ({
                 </>
             )}
 
-            {filterDataState.isUserDefined && (
+            {isRange && (
+                <>
+                    <FilterAttributesSection
+                        valueOnly
+                        valueAttribute={filterDataState.valueAttribute}
+                        attributeOptions={rangeAttributeOptions}
+                        isLoading={attributesLoading}
+                        hasLayerSelection={filterDataState.hasLayerSelection}
+                        error={attributesError}
+                        onValueAttributeChange={handleValueAttributeChange}
+                        onLabelAttributeChange={handleLabelAttributeChange}
+                        onSortByAttributeChange={handleSortByAttributeChange}
+                        onSortOrderChange={handleSortOrderChange}
+                        attributeFormats={filterDataState.filterData?.attributeFormats}
+                        onAttributeFormatChange={handleAttributeFormatChange}
+                        locale={locale}
+                    />
+                    <RangeDomainSelector
+                        value={filterDataState.filterData?.range}
+                        attributeType={filterDataState.valueAttributeType}
+                        onChange={createChangeHandler('data.range')}
+                        locale={locale}
+                    />
+                </>
+            )}
+
+            {filterDataState.isUserDefined && !isRange && (
                 <UserDefinedValuesDataGrid
                     items={filterDataState.userDefinedItems}
                     onChange={handleUserDefinedItemsChange}
@@ -245,18 +308,18 @@ const FilterDataTab = ({
 
             {filterDataState.userDefinedType !== USER_DEFINED_TYPES.STYLE_LIST && (
                 <>
-                    <FilterCompositionSelector
+                    {!isRange && <FilterCompositionSelector
                         value={filterDataState.filterComposition}
                         onChange={handleFilterCompositionChange}
-                    />
+                    />}
 
-                    <FilterSelectionModeSelector
+                    {!isRange && <FilterSelectionModeSelector
                         value={filterDataState.noSelectionMode}
                         onChange={handleNoSelectionModeChange}
                         defaultFilter={filterDataState?.defaultFilter}
                         onDefineFilter={handleEditDefaultFilter}
                         isFilterValid={isFilterValid}
-                    />
+                    />}
                 </>
             )}
         </div>
@@ -271,7 +334,8 @@ FilterDataTab.propTypes = {
     onEditorChange: PropTypes.func,
     dashBoardEditing: PropTypes.bool,
     interactions: PropTypes.array,
-    globalWidgetMode: PropTypes.bool
+    globalWidgetMode: PropTypes.bool,
+    locale: PropTypes.string
 };
 
 export default FilterDataTab;

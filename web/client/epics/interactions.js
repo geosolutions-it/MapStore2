@@ -41,6 +41,7 @@ import { FILTER_SELECTION_MODES } from '../components/widgets/builder/wizard/fil
 import { getChartAxisDependencyPath, getMapDependencyPath } from '../utils/WidgetsUtils';
 import { shouldSkipInteraction } from '../selectors/widgets';
 import { getLayerFromId, layersSelector } from '../selectors/layers';
+import { getFilterDimensionValue } from '../utils/FilterRangeUtils';
 
 // ============================================================================
 // Node Path Utilities
@@ -313,8 +314,8 @@ function updateMapWidgetWithStyle(widget, interaction, widgetId) {
 }
 
 function getSelectedDimensionValue(filterWidget, filterId) {
-    const selectedValue = filterWidget?.selections?.[filterId]?.[0];
-    return selectedValue?.value ?? selectedValue ?? null;
+    const filter = filterWidget?.filters?.find(f => f.id === filterId);
+    return getFilterDimensionValue(filter, filterWidget?.selections?.[filterId]);
 }
 
 function getDimensionTargetInfo(interaction) {

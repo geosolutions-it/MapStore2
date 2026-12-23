@@ -54,6 +54,77 @@ describe('FilterView component', () => {
     ];
 
 
+    it('formats the labels with the format of their attribute', () => {
+        const container = document.getElementById("container");
+        const dateItems = [
+            { id: '2025-01-15T00:00:00.000Z', label: '2025-01-15Z' },
+            { id: '2025-03-21T00:00:00.000Z', label: '2025-03-21Z' }
+        ];
+        const filterData = {
+            ...createMockFilterData('button', 'multiple'),
+            data: { dataSource: 'features', valueAttribute: 'day', valueAttributeType: 'date' }
+        };
+        renderWithProvider(<FilterView filterData={filterData} selectableItems={dateItems} locale="it-IT" />, container);
+        const rawLabels = [...container.querySelectorAll('.ms-filter-button-list-item')].map(item => item.textContent.trim());
+        expect(rawLabels).toEqual(['2025-01-15Z', '2025-03-21Z']);
+
+        const formattedFilterData = { ...filterData, data: { ...filterData.data, attributeFormats: { day: { type: 'custom', pattern: 'MMM YYYY' } } } };
+        renderWithProvider(<FilterView filterData={formattedFilterData} selectableItems={dateItems} locale="it-IT" />, container);
+        const labels = [...container.querySelectorAll('.ms-filter-button-list-item')].map(item => item.textContent.trim());
+        expect(labels).toEqual(['Jan 2025', 'Mar 2025']);
+    });
+
+    it('formats number labels', () => {
+        const container = document.getElementById("container");
+        const filterData = {
+            ...createMockFilterData('button', 'multiple'),
+            data: { dataSource: 'features', valueAttribute: 'mass', valueAttributeType: 'number', attributeFormats: { mass: { format: ',.1f' } } }
+        };
+        renderWithProvider(<FilterView filterData={filterData} selectableItems={[{ id: '1500', label: '1500' }]} locale="en-US" />, container);
+        const labels = [...container.querySelectorAll('.ms-filter-button-list-item')].map(item => item.textContent.trim());
+        expect(labels).toEqual(['1,500.0']);
+    });
+
+    describe('header of an interval filter, as the one of a range of items', () => {
+        const intervalData = (layout = {}) => {
+            const base = createMockFilterData('slider', 'range');
+            return {
+                ...base,
+                layout: { ...base.layout, ...layout },
+                data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'mass', valueAttributeType: 'number' }
+            };
+        };
+        const renderHeader = (props) => {
+            const container = document.getElementById("container");
+            const actions = { onSelectionChange: () => {} };
+            const spy = expect.spyOn(actions, 'onSelectionChange');
+            renderWithProvider(<FilterView rangeBounds={{ min: 0, max: 10 }} onSelectionChange={actions.onSelectionChange} {...props} />, container);
+            const buttons = [...container.querySelectorAll('.ms-filter-actions-wrap .btn-link')];
+            return { spy, buttons, labels: buttons.map(button => button.textContent) };
+        };
+        it('selects the whole interval with Select All', () => {
+            const { spy, buttons, labels } = renderHeader({ filterData: intervalData(), selections: [{ start: 1, end: 2 }] });
+            expect(labels).toEqual(['widgets.filterWidget.selectAll', 'widgets.filterWidget.clear']);
+            buttons[0].click();
+            expect(spy.calls.map(call => call.arguments[0])).toEqual([[{ start: 0, end: 10 }]]);
+        });
+        it('clears the interval with Clear', () => {
+            const { spy, buttons } = renderHeader({ filterData: intervalData(), selections: [{ start: 1, end: 2 }] });
+            buttons[1].click();
+            expect(spy.calls.map(call => call.arguments[0])).toEqual([[]]);
+        });
+        it('offers only Clear when the filter has one end', () => {
+            expect(renderHeader({ filterData: intervalData({ rangeEnds: 'min' }), selections: [{ start: 1, end: null }] }).labels).toEqual(['widgets.filterWidget.clear']);
+            expect(renderHeader({ filterData: intervalData({ rangeEnds: 'max' }), selections: [{ start: null, end: 2 }] }).labels).toEqual(['widgets.filterWidget.clear']);
+        });
+        it('disables Select All when the whole interval is selected, and has no Clear with a forced selection', () => {
+            const whole = renderHeader({ filterData: intervalData(), selections: [{ start: 0, end: 10 }] });
+            expect(whole.buttons[0].disabled).toBe(true);
+            const forced = renderHeader({ filterData: intervalData({ forceSelection: true }), selections: [{ start: 1, end: 2 }] });
+            expect(forced.labels).toEqual(['widgets.filterWidget.selectAll']);
+        });
+    });
+
     it('returns null when filterData is missing', () => {
         const container = document.getElementById("container");
         ReactDOM.render(<FilterView />, container);

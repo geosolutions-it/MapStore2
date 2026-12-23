@@ -26,12 +26,17 @@ import FilterDropdownList from '../../components/widgets/builder/wizard/filter/F
 import FilterSwitchList from '../../components/widgets/builder/wizard/filter/FilterSwitchList';
 import FilterSlider from '../../components/widgets/builder/wizard/filter/FilterSlider';
 import FilterNoSelectableItems from '../../components/widgets/builder/wizard/filter/FilterNoSelectableItems';
+import FilterRange from '../../components/widgets/builder/wizard/filter/FilterRange';
 import InfoPopover from '../../components/widgets/widget/InfoPopover';
 import { getWidgetByDependencyPath } from '../../utils/WidgetsUtils';
 import { isMapTimeTarget, TARGET_TYPES, getConnectedActiveTargets } from '../../utils/InteractionUtils';
 import Text from '../../components/layout/Text';
 import FlexBox from '../../components/layout/FlexBox';
 import { isFilterSelectionValid } from './utils/filterBuilder';
+import { getFilterLabelAttribute } from '../../utils/FilterEventUtils';
+import { formatAttributeValue } from '../../utils/AttributeFormatUtils';
+import isEqual from 'lodash/isEqual';
+import { isRangeFilter, getFullRangeSelections, RANGE_SELECTION_MODE, RANGE_ENDS } from '../../utils/FilterRangeUtils';
 
 const toIsoTime = (value) => {
     if (value === undefined || value === null || value === '') {
@@ -220,6 +225,8 @@ const ApplyInteractionOutOfSyncInfo = connect()(
     }
 );
 
+const RANGE_SELECT_ALL_ITEMS = [{ id: 'range', label: '' }];
+
 const componentMap = {
     checkbox: FilterCheckboxList,
     button: FilterChipList,
@@ -251,10 +258,12 @@ const FilterView = ({
     onToggleDisabled,
     locale,
     onZoomToFilterExtent,
-    widgets = []
+    widgets = [],
+    rangeBounds
 }) => {
     const layout = filterData?.layout ?? {};
-    const Component = componentMap[layout.variant ?? 'checkbox'];
+    const isRange = isRangeFilter(filterData);
+    const Component = isRange ? FilterRange : componentMap[layout.variant ?? 'checkbox'];
     const showUnsupportedVariantWarning = !Component;
     const forceSelection = layout.forceSelection === true;
     const hasMapTimeApplyDimension = syncCurrentTime && (interactions || []).some(interaction =>
@@ -284,6 +293,18 @@ const FilterView = ({
         .filter(Boolean),
     [zoomToInteractions, widgets]);
     const showZoomButton = zoomToInteractions.length > 0;
+
+    // "Select All" is the whole interval, so it is offered only when the filter has both ends.
+    const hasRangeSelectAll = isRange && (layout.rangeEnds ?? RANGE_ENDS.BOTH) === RANGE_ENDS.BOTH;
+    const fullRangeSelections = hasRangeSelectAll ? getFullRangeSelections(rangeBounds) : [];
+    const labelAttribute = getFilterLabelAttribute(filterData);
+    const displayItems = useMemo(() => {
+        if (!labelAttribute?.format) {
+            return selectableItems;
+        }
+        const { type, format } = labelAttribute;
+        return (selectableItems || []).map(item => ({ ...item, label: String(formatAttributeValue(item.label, type, format, locale)) }));
+    }, [selectableItems, labelAttribute?.type, labelAttribute?.format, locale]);
 
     useEffect(() => {
         if (typeof onSelectableItemsChange === 'function') {
@@ -563,11 +584,16 @@ const FilterView = ({
                     {showSelectAll && !showUnsupportedVariantWarning && !disableMapTimeSelection && !effectiveCollapsed && !filterDisabled && (
                         <FilterSelectAllOptions
                             key={filterData.id + '-select-all'}
-                            items={selectableItems}
+                            // an interval has no items: Select All takes the whole interval, as a range of items does
+                            items={isRange ? RANGE_SELECT_ALL_ITEMS : selectableItems}
                             selectedValues={selections || []}
                             onSelectionChange={onSelectionChange}
-                            selectionMode={layout.selectionMode}
+                            selectionMode={layout.selectionMode === RANGE_SELECTION_MODE && (!isRange || hasRangeSelectAll) ? 'multiple' : (isRange ? 'single' : layout.selectionMode)}
                             allowEmptySelection={!forceSelection}
+                            {...(hasRangeSelectAll ? {
+                                onSelectAll: () => onSelectionChange(fullRangeSelections),
+                                allSelected: fullRangeSelections.length === 0 || isEqual(selections, fullRangeSelections)
+                            } : {})}
                         />
                     )}
                     <FilterItemToolbar
@@ -594,6 +620,18 @@ const FilterView = ({
                 <MapTimeRangeDisabledInfo />
             ) : showUnsupportedVariantWarning ? (
                 <UnsupportedVariantInfo variant={layout.variant} />
+            ) : isRange ? (
+                !loading && !effectiveCollapsed && (
+                    <FilterRange
+                        key={filterData.id}
+                        filterData={filterData}
+                        bounds={rangeBounds}
+                        selections={selections || []}
+                        onSelectionChange={onChangeSelections}
+                        locale={locale}
+                        disabled={filterDisabled}
+                    />
+                )
             ) : selectableItems?.length > 0 ? (
                 showSliderSingleItemError ? (
                     <div className="ms-filter-view-slider-error">
@@ -606,7 +644,7 @@ const FilterView = ({
                     <div style={filterDisabled ? { opacity: 0.5, pointerEvents: 'none' } : undefined}>
                         <Component
                             key={filterData.id}
-                            items={selectableItems}
+                            items={displayItems}
                             selectionMode={layout.selectionMode}
                             selectedValues={selections || []}
                             onSelectionChange={onChangeSelections}

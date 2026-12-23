@@ -20,6 +20,7 @@ import WidgetOptions from './common/WidgetOptions';
 import Message from '../../../I18N/Message';
 import { areAllForceSelectionsValid, areAllCustomNoSelectionFiltersValid } from '../../../../plugins/widgetbuilder/utils/filterBuilder';
 import { isFilterValid } from '../../../../utils/FilterUtils';
+import { isRangeFilter, hasValidRangeLimits } from '../../../../utils/FilterRangeUtils';
 
 
 const Wizard = wizardHandlers(WizardContainer);
@@ -44,6 +45,9 @@ const isFilterConfigValid = (editorData = {}) => {
         }
 
         // For userDefined source, we need layer and at least one user defined item
+        if (isRangeFilter(filter)) {
+            return hasLayer && !!filterData.valueAttribute && hasValidRangeLimits(filter);
+        }
         if (dataSource === 'userDefined') {
             const hasItems = filterData.userDefinedItems && filterData.userDefinedItems.length > 0;
             return hasLayer && hasItems;
@@ -96,7 +100,7 @@ const FilterWizard = ({
     }, [editorData, setValid]);
 
     const tabContents = {
-        data: <FilterDataTab data={filterData} onChange={onChange} onOpenLayerSelector={onOpenLayerSelector} openFilterEditor={openFilterEditor} onEditorChange={onEditorChange} dashBoardEditing={dashBoardEditing} globalWidgetMode={editorData?.globalWidgetMode === true} selections={selections} interactions={editorData?.interactions || []} />,
+        data: <FilterDataTab data={filterData} locale={locale} onChange={onChange} onOpenLayerSelector={onOpenLayerSelector} openFilterEditor={openFilterEditor} onEditorChange={onEditorChange} dashBoardEditing={dashBoardEditing} globalWidgetMode={editorData?.globalWidgetMode === true} selections={selections} interactions={editorData?.interactions || []} />,
         layout: <FilterLayoutTab data={filterData} onChange={onChange} selections={selections} onEditorChange={onEditorChange} selectableItems={selectableItems} interactions={editorData?.interactions || []} />,
         actions: <FilterActionsTab data={filterData} onChange={onChange} onEditorChange={onEditorChange}  />
     };

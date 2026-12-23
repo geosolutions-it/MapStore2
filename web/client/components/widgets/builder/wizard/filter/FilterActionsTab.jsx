@@ -15,6 +15,7 @@ import { DropdownButton, Glyphicon, MenuItem } from 'react-bootstrap';
 import { getEditingWidget, getWidgetInteractionTreeGenerated, getAllInteractionsWhileEditingSelector } from '../../../../../selectors/widgets';
 import Message from '../../../../I18N/Message';
 import tooltip from '../../../../misc/enhancers/tooltip';
+import { isRangeFilter, isClosedRangeFilter } from '../../../../../utils/FilterRangeUtils';
 
 /** msgIds for target-type labels (accordion headers + optional-target "+" menu). */
 const FILTER_INTERACTION_TARGET_MSG_IDS = {
@@ -225,6 +226,7 @@ const FilterActionsTab = ({
                 isStyleOnly={isStyle}
                 valueAttributeType={valueAttributeType}
                 sourceSelectionMode={data?.layout?.selectionMode}
+                sourceOpenInterval={isRangeFilter(data) && !isClosedRangeFilter(data)}
                 targetTitleMsgIds={FILTER_INTERACTION_TARGET_MSG_IDS}
                 removableTargetTypes={optionalTargetTypes}
                 onRemoveTarget={handleRemoveOptionalTarget}

@@ -866,6 +866,34 @@ describe('widgets selectors', () => {
             }
         });
 
+        it('marks the dimension interaction of an interval inactive until the interval is closed', () => {
+            const getState = (layout) => ({
+                context: { currentContext: { plugins: { desktop: [] } } },
+                widgets: { containers: { floating: { widgets: [{
+                    id: 'filter-widget',
+                    widgetType: 'filter',
+                    filters: [{
+                        id: 'filter-1',
+                        data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'year', valueAttributeType: 'date' },
+                        layout
+                    }],
+                    interactions: [{
+                        id: 'layer-time-interaction',
+                        source: { nodePath: 'widgets[filter-widget].filters[filter-1]' },
+                        target: { nodePath: 'widgets[map-widget].maps[map-1].layers[layer-1].params.time', metaData: { dimension: 'time' } },
+                        plugged: true,
+                        targetType: 'applyDimension'
+                    }]
+                }] } } }
+            });
+            const inactive = (layout) => inactiveInteractionIdsForWidgetSelector(getState(layout), 'filter-widget');
+            expect(inactive({ rangeEnds: 'both', forceSelection: true })).toEqual([]);
+            expect(inactive({ forceSelection: true })).toEqual([]);
+            expect(inactive({ rangeEnds: 'both', forceSelection: false })).toEqual(['layer-time-interaction']);
+            expect(inactive({ rangeEnds: 'min', forceSelection: true })).toEqual(['layer-time-interaction']);
+            expect(inactive({})).toEqual(['layer-time-interaction']);
+        });
+
         it('marks plugged chart axis time interactions inactive when show current time is disabled', () => {
             expect(inactiveInteractionIdsForWidgetSelector(
                 getChartAxisInteractionState({ showCurrentTime: false }),
@@ -1139,6 +1167,33 @@ describe('widgets selectors', () => {
             expect(result[filterId]).toExist();
             expect(result[filterId].showBanner).toBe(true);
             expect(result[filterId].actionParams).toEqual({ widgetId, filterId, target: 'floating' });
+        });
+
+        it('compares the interval of a range filter with the layer time', () => {
+            const rangeFilter = {
+                id: filterId,
+                data: { dataSource: 'userDefined', userDefinedType: 'continuousInterval', valueAttribute: 'year', valueAttributeType: 'date-time' },
+                layout: { variant: 'slider', stepUnit: 'year', rangeEnds: 'both', forceSelection: true }
+            };
+            const applyDimensionInteraction = {
+                id: 'apply-dimension-1',
+                plugged: true,
+                targetType: 'applyDimension',
+                source: { nodePath: `widgets[${widgetId}].filters[${filterId}]` },
+                target: {
+                    nodePath: `map.layers[${layerId}].params.time`,
+                    metaData: { dimension: 'time' }
+                }
+            };
+            const withRange = (layerTime) => {
+                let state = set('layers.flat[0].params.time', layerTime, STATE_INTERACTION_MAP_1);
+                state = set('widgets.containers.floating.widgets[0].filters', [rangeFilter], state);
+                state = set(`widgets.containers.floating.widgets[0].selections.${filterId}`, [{ start: '1940-01-01T00:00:00.000Z', end: '1990-01-01T00:00:00.000Z' }], state);
+                state = set('widgets.containers.floating.widgets[0].interactions', [applyDimensionInteraction], state);
+                return set('context.currentContext.plugins.desktop', [], state);
+            };
+            expect(getApplyDimensionOutOfSyncForFilterWidget(withRange('1940-01-01T00:00:00.000Z/1990-12-31T23:59:59.999Z'), widgetId)).toEqual({});
+            expect(getApplyDimensionOutOfSyncForFilterWidget(withRange('1950-01-01T00:00:00.000Z'), widgetId)[filterId].showBanner).toBe(true);
         });
     });
 });

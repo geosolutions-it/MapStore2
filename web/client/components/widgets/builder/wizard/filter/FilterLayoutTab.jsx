@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { FormGroup, ControlLabel, InputGroup, FormControl, Panel, Glyphicon, Collapse, Checkbox, Button, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { FormGroup, ControlLabel, InputGroup, FormControl, Panel, Glyphicon, Collapse, Checkbox, Button, OverlayTrigger, Tooltip, HelpBlock } from 'react-bootstrap';
 import Select from 'react-select';
 import ColorSelector from '../../../../style/ColorSelector';
 import FontAwesomeIconSelector from './FontAwesomeIconSelector/FontAwesomeIconSelector';
@@ -17,7 +17,17 @@ import { useLocalizedOptions } from './hooks/useLocalizedOptions';
 import localizedProps from '../../../../misc/enhancers/localizedProps';
 import InfoPopover from '../../../widget/InfoPopover';
 import { USER_DEFINED_TYPES } from './FilterDataTab/constants';
-import { TARGET_TYPES } from '../../../../../utils/InteractionUtils';
+import { TARGET_TYPES, isLayerDimensionTarget } from '../../../../../utils/InteractionUtils';
+import {
+    isRangeFilter,
+    isRangeDateType,
+    getRangeStepUnits,
+    getRangeStepUnit,
+    RANGE_SELECTION_MODE,
+    RANGE_VARIANTS,
+    RANGE_ENDS,
+    RANGE_STEP_UNITS
+} from '../../../../../utils/FilterRangeUtils';
 
 const LocalizedFormControl = localizedProps('placeholder')(FormControl);
 const TICK_INPUT_DEBOUNCE_TIME = 300;
@@ -137,7 +147,23 @@ const DebouncedLocalizedFormControl = ({
 
 const SELECTION_MODE_OPTIONS = [
     { value: 'multiple', label: 'Multiple', labelKey: 'widgets.filterWidget.multiple' },
-    { value: 'single', label: 'Single', labelKey: 'widgets.filterWidget.single' }
+    { value: 'single', label: 'Single', labelKey: 'widgets.filterWidget.single' },
+    { value: RANGE_SELECTION_MODE, label: 'Range', labelKey: 'widgets.filterWidget.rangeSelection' }
+];
+
+const RANGE_ENDS_OPTIONS = [
+    { value: RANGE_ENDS.BOTH, label: 'From - to', labelKey: 'widgets.filterWidget.rangeEndsBoth' },
+    { value: RANGE_ENDS.MIN, label: 'From only', labelKey: 'widgets.filterWidget.rangeEndsMin' },
+    { value: RANGE_ENDS.MAX, label: 'Up to only', labelKey: 'widgets.filterWidget.rangeEndsMax' }
+];
+
+const RANGE_STEP_UNIT_OPTIONS = [
+    { value: RANGE_STEP_UNITS.SECOND, label: 'Second', labelKey: 'widgets.filterWidget.rangeStepSecond' },
+    { value: RANGE_STEP_UNITS.MINUTE, label: 'Minute', labelKey: 'widgets.filterWidget.rangeStepMinute' },
+    { value: RANGE_STEP_UNITS.HOUR, label: 'Hour', labelKey: 'widgets.filterWidget.rangeStepHour' },
+    { value: RANGE_STEP_UNITS.DAY, label: 'Day', labelKey: 'widgets.filterWidget.rangeStepDay' },
+    { value: RANGE_STEP_UNITS.MONTH, label: 'Month', labelKey: 'widgets.filterWidget.rangeStepMonth' },
+    { value: RANGE_STEP_UNITS.YEAR, label: 'Year', labelKey: 'widgets.filterWidget.rangeStepYear' }
 ];
 
 const DIRECTION_OPTIONS = [
@@ -161,6 +187,8 @@ const FilterLayoutTab = ({
     interactions = []
 }) => {
     const layout = data?.layout || {};
+    const isRange = isRangeFilter(data);
+    const clearSelection = () => onEditorChange('selections', { ...selections, [data.id]: [] });
     const filterItems = Array.isArray(selectableItems) ? selectableItems : [];
     const [expandedPanel, setExpandedPanel] = useState("items");
     const isStyleList = data?.data?.userDefinedType === USER_DEFINED_TYPES.STYLE_LIST;
@@ -183,32 +211,66 @@ const FilterLayoutTab = ({
         DIRECTION_OPTIONS,
         selectedDirection
     );
+    const selectedRangeEnds = RANGE_ENDS_OPTIONS.find(opt => opt.value === (layout.rangeEnds ?? RANGE_ENDS.BOTH));
+    const { localizedOptions: localizedRangeEndsOptions, localizedSelectedOption: localizedSelectedRangeEnds } = useLocalizedOptions(
+        RANGE_ENDS_OPTIONS,
+        selectedRangeEnds
+    );
     const isSliderVariant = layout.variant === 'slider';
+    const rangeAttributeType = data?.data?.valueAttributeType;
+    const isDateRange = isRange && isRangeDateType(rangeAttributeType);
+    // The step moves the handles of the slider and the arrows of a number field. A date field has no step.
+    const showRangeStep = isRange && (isSliderVariant || !isDateRange);
+    // The units offered depend on what the attribute holds: a date, a time or both.
+    const rangeStepUnitOptions = RANGE_STEP_UNIT_OPTIONS.filter(option => getRangeStepUnits(rangeAttributeType).includes(option.value));
+    const { localizedOptions: localizedStepUnitOptions, localizedSelectedOption: localizedSelectedStepUnit } = useLocalizedOptions(
+        rangeStepUnitOptions,
+        rangeStepUnitOptions.find(option => option.value === getRangeStepUnit(data))
+    );
+    const isRangeSelection = layout.selectionMode === RANGE_SELECTION_MODE;
     const hasConnectedApplyDimensionInteraction = interactions.some(interaction =>
         interaction?.plugged
         && interaction?.targetType === TARGET_TYPES.APPLY_DIMENSION
         && isInteractionFromFilter(interaction, data?.id)
     );
+    const isRangeDimensionSource = isRange && hasConnectedApplyDimensionInteraction;
     const showTicks = layout.showTicks !== false;
     const tickAngle = normalizeTickAngle(layout.tickAngle);
-    const variantOptions = [
+    const sliderOption = { value: 'slider', label: 'Slider' };
+    const listVariantOptions = [
         { value: 'checkbox', label: 'Checkbox' },
         { value: 'button', label: 'Button' },
         { value: 'dropdown', label: 'Dropdown' },
         { value: 'switch', label: 'Switch' },
-        ...(layout.selectionMode === 'single' ? [{ value: 'slider', label: 'Slider' }] : [])
+        ...(layout.selectionMode === 'single' || isRangeSelection ? [sliderOption] : [])
     ];
-    const localizedSelectionModeOptionsWithDisabledMultiple = localizedSelectionModeOptions.map(opt => (
-        opt.value === 'multiple' && (isSliderVariant || hasConnectedApplyDimensionInteraction)
-            ? {
-                ...opt,
-                disabled: true,
-                disabledMsgId: hasConnectedApplyDimensionInteraction
-                    ? 'widgets.filterWidget.applyDimensionSelectionModeDisabledTooltip'
-                    : undefined
-            }
-            : opt
-    ));
+    // A continuous interval has no items to list: its values are typed in fields or picked on the slider.
+    // A range of items is picked between two of them, so it is offered with the slider only.
+    const variantOptions = isRange
+        ? [{ value: RANGE_VARIANTS.FIELDS, label: <Message msgId="widgets.filterWidget.rangeFields" /> }, sliderOption]
+        : listVariantOptions.filter(option => !isRangeSelection || option.value === 'slider');
+    // The timeline and a chart axis take a single instant, so a range is not offered while one of them is connected.
+    const hasConnectedInstantDimensionInteraction = interactions.some(interaction =>
+        interaction?.plugged
+        && interaction?.targetType === TARGET_TYPES.APPLY_DIMENSION
+        && isInteractionFromFilter(interaction, data?.id)
+        && !isLayerDimensionTarget(interaction?.target?.nodePath)
+    );
+    // Selection modes that cannot be chosen now, with the message that explains why when there is one.
+    const disabledSelectionModes = {
+        ...(isSliderVariant || hasConnectedApplyDimensionInteraction ? {
+            multiple: hasConnectedApplyDimensionInteraction ? 'widgets.filterWidget.applyDimensionSelectionModeDisabledTooltip' : undefined
+        } : {}),
+        ...(hasConnectedInstantDimensionInteraction ? { [RANGE_SELECTION_MODE]: 'widgets.filterWidget.applyDimensionRangeLayerOnlyTooltip' } : {})
+    };
+    const localizedSelectionModeOptionsWithDisabledMultiple = localizedSelectionModeOptions
+        // a continuous interval is always a range between two ends
+        .filter(opt => !isRange || opt.value === RANGE_SELECTION_MODE)
+        .map(opt => (
+            opt.value in disabledSelectionModes
+                ? { ...opt, disabled: true, disabledMsgId: disabledSelectionModes[opt.value] }
+                : opt
+        ));
 
     const renderSelectionModeOption = option => {
         if (!option.disabledMsgId) {
@@ -230,7 +292,7 @@ const FilterLayoutTab = ({
 
     const handleVariantChange = (val) => {
         onChange('layout.variant', val?.value);
-        if (val?.value === 'slider') {
+        if (val?.value === 'slider' && !isRange && !isRangeSelection) {
             onChange('layout.selectionMode', 'single');
             onEditorChange('selections', {
                 ...selections,
@@ -245,9 +307,14 @@ const FilterLayoutTab = ({
         onChange('layout.selectionMode', nextSelectionMode);
         onEditorChange('selections', {
             ...selections,
-            [data.id]: nextSelectionMode === 'single' ? (currentSelections.length > 0 ? [currentSelections[0]] : []) : currentSelections
+            // a range holds the items between two of them, so it does not keep a previous selection
+            [data.id]: nextSelectionMode === 'single'
+                ? currentSelections.slice(0, 1)
+                : (nextSelectionMode === RANGE_SELECTION_MODE ? [] : currentSelections)
         });
-        if (nextSelectionMode !== 'single' && isSliderVariant) {
+        if (nextSelectionMode === RANGE_SELECTION_MODE) {
+            onChange('layout.variant', 'slider');
+        } else if (nextSelectionMode === 'multiple' && isSliderVariant) {
             onChange('layout.variant', 'checkbox');
         }
     };
@@ -431,13 +498,54 @@ const FilterLayoutTab = ({
                                         value={localizedSelectedSelectionMode}
                                         options={localizedSelectionModeOptionsWithDisabledMultiple}
                                         placeholder="Select selection mode..."
-                                        disabled={isStyleList}
+                                        disabled={isStyleList || isRange}
                                         optionRenderer={renderSelectionModeOption}
                                         onChange={handleSelectionModeChange}
                                     />
                                 </InputGroup>
                             </FormGroup>
-                            {!isSliderVariant && (
+                            {isRange && (
+                                <FormGroup className="form-group-flex">
+                                    <ControlLabel><Message msgId="widgets.filterWidget.rangeEnds" /></ControlLabel>
+                                    <InputGroup>
+                                        <Select
+                                            clearable={false}
+                                            value={localizedSelectedRangeEnds}
+                                            // a connected dimension needs both ends
+                                            options={localizedRangeEndsOptions.map(option => (
+                                                { ...option, disabled: isRangeDimensionSource && option.value !== RANGE_ENDS.BOTH }))}
+                                            onChange={(val) => {
+                                                onChange('layout.rangeEnds', val?.value);
+                                                // the ends shown change, so an interval set on the hidden end is not kept
+                                                clearSelection();
+                                            }}
+                                        />
+                                    </InputGroup>
+                                </FormGroup>
+                            )}
+                            {showRangeStep && (
+                                <FormGroup className="form-group-flex">
+                                    <ControlLabel><Message msgId="widgets.filterWidget.rangeStep" /></ControlLabel>
+                                    <InputGroup>
+                                        {isDateRange
+                                            ? <Select
+                                                clearable={false}
+                                                value={localizedSelectedStepUnit}
+                                                options={localizedStepUnitOptions}
+                                                onChange={(option) => onChange('layout.stepUnit', option?.value)}
+                                            />
+                                            : <LocalizedFormControl
+                                                type="number"
+                                                min={0}
+                                                step="any"
+                                                placeholder="widgets.filterWidget.rangeStepAuto"
+                                                value={layout.step ?? ''}
+                                                onChange={(e) => onChange('layout.step', e.target.value === '' ? undefined : Number(e.target.value))}
+                                            />}
+                                    </InputGroup>
+                                </FormGroup>
+                            )}
+                            {!isSliderVariant && !isRange && (
                                 <FormGroup className="form-group-flex ms-filter-direction-form-group">
                                     <ControlLabel><Message msgId="widgets.filterWidget.direction" /></ControlLabel>
                                     <InputGroup>
@@ -518,10 +626,15 @@ const FilterLayoutTab = ({
                                 </ControlLabel>
                                 <Checkbox
                                     checked={layout.forceSelection}
+                                    // a connected dimension needs an interval that cannot be emptied
+                                    disabled={isRangeDimensionSource && layout.forceSelection === true}
                                     onChange={() => onChange('layout.forceSelection', !layout.forceSelection)}
                                 />
                             </FormGroup>
-                            {layout.variant === 'slider' && (
+                            {isRangeDimensionSource && (
+                                <HelpBlock><Message msgId="widgets.filterWidget.applyDimensionClosedIntervalLocked" /></HelpBlock>
+                            )}
+                            {isSliderVariant && (
                                 <>
                                     <FormGroup className="form-group-flex">
                                         <ControlLabel>
@@ -570,84 +683,86 @@ const FilterLayoutTab = ({
                                                     onChange={(nextTickAngle) => onChange('layout.tickAngle', nextTickAngle)}
                                                 />
                                             </FormGroup>
-                                            <FormGroup className="form-group-flex">
-                                                <ControlLabel>
-                                                    <Message msgId="widgets.filterWidget.tickValues" />
+                                            {!isRange && (<>
+                                                <FormGroup className="form-group-flex">
+                                                    <ControlLabel>
+                                                        <Message msgId="widgets.filterWidget.tickValues" />
                                                     &nbsp;
-                                                    <InfoPopover
-                                                        placement="top"
-                                                        text={<Message msgId="widgets.filterWidget.tickValuesTooltip" />}
-                                                        iconStyle={{ marginLeft: 8, color: '#999', cursor: 'default' }}
-                                                    />
-                                                </ControlLabel>
-                                                <InputGroup>
-                                                    <DebouncedLocalizedFormControl
-                                                        type="text"
-                                                        value={layout.tickValues || ''}
-                                                        placeholder="widgets.filterWidget.tickValuesPlaceholder"
-                                                        onChange={(value) => onChange('layout.tickValues', value)}
-                                                    />
-                                                    {showTickAutofillButton && (
-                                                        <InputGroup.Button>
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={(
-                                                                    <Tooltip id="ms-filter-slider-fill-tick-values-tooltip">
-                                                                        <Message msgId="widgets.filterWidget.fillTickValuesTooltip" />
-                                                                    </Tooltip>
-                                                                )}
-                                                            >
-                                                                <Button
-                                                                    className="ms-filter-slider-fill-tick-values-btn"
-                                                                    bsSize="small"
-                                                                    onClick={handleAutofillTickValues}
+                                                        <InfoPopover
+                                                            placement="top"
+                                                            text={<Message msgId="widgets.filterWidget.tickValuesTooltip" />}
+                                                            iconStyle={{ marginLeft: 8, color: '#999', cursor: 'default' }}
+                                                        />
+                                                    </ControlLabel>
+                                                    <InputGroup>
+                                                        <DebouncedLocalizedFormControl
+                                                            type="text"
+                                                            value={layout.tickValues || ''}
+                                                            placeholder="widgets.filterWidget.tickValuesPlaceholder"
+                                                            onChange={(value) => onChange('layout.tickValues', value)}
+                                                        />
+                                                        {showTickAutofillButton && (
+                                                            <InputGroup.Button>
+                                                                <OverlayTrigger
+                                                                    placement="top"
+                                                                    overlay={(
+                                                                        <Tooltip id="ms-filter-slider-fill-tick-values-tooltip">
+                                                                            <Message msgId="widgets.filterWidget.fillTickValuesTooltip" />
+                                                                        </Tooltip>
+                                                                    )}
                                                                 >
-                                                                    <Glyphicon glyph="list" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                        </InputGroup.Button>
-                                                    )}
-                                                </InputGroup>
-                                            </FormGroup>
-                                            <FormGroup className="form-group-flex">
-                                                <ControlLabel>
-                                                    <Message msgId="widgets.filterWidget.tickLabels" />
+                                                                    <Button
+                                                                        className="ms-filter-slider-fill-tick-values-btn"
+                                                                        bsSize="small"
+                                                                        onClick={handleAutofillTickValues}
+                                                                    >
+                                                                        <Glyphicon glyph="list" />
+                                                                    </Button>
+                                                                </OverlayTrigger>
+                                                            </InputGroup.Button>
+                                                        )}
+                                                    </InputGroup>
+                                                </FormGroup>
+                                                <FormGroup className="form-group-flex">
+                                                    <ControlLabel>
+                                                        <Message msgId="widgets.filterWidget.tickLabels" />
                                                     &nbsp;
-                                                    <InfoPopover
-                                                        placement="top"
-                                                        text={<Message msgId="widgets.filterWidget.tickLabelsTooltip" />}
-                                                        iconStyle={{ marginLeft: 8, color: '#999', cursor: 'default' }}
-                                                    />
-                                                </ControlLabel>
-                                                <InputGroup>
-                                                    <DebouncedLocalizedFormControl
-                                                        type="text"
-                                                        value={layout.tickLabels || ''}
-                                                        placeholder="widgets.filterWidget.tickLabelsPlaceholder"
-                                                        onChange={(value) => onChange('layout.tickLabels', value)}
-                                                    />
-                                                    {showTickLabelsAutofillButton && (
-                                                        <InputGroup.Button>
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={(
-                                                                    <Tooltip id="ms-filter-slider-fill-tick-labels-tooltip">
-                                                                        <Message msgId="widgets.filterWidget.fillTickLabelsTooltip" />
-                                                                    </Tooltip>
-                                                                )}
-                                                            >
-                                                                <Button
-                                                                    className="ms-filter-slider-fill-tick-labels-btn"
-                                                                    bsSize="small"
-                                                                    onClick={handleAutofillTickLabels}
+                                                        <InfoPopover
+                                                            placement="top"
+                                                            text={<Message msgId="widgets.filterWidget.tickLabelsTooltip" />}
+                                                            iconStyle={{ marginLeft: 8, color: '#999', cursor: 'default' }}
+                                                        />
+                                                    </ControlLabel>
+                                                    <InputGroup>
+                                                        <DebouncedLocalizedFormControl
+                                                            type="text"
+                                                            value={layout.tickLabels || ''}
+                                                            placeholder="widgets.filterWidget.tickLabelsPlaceholder"
+                                                            onChange={(value) => onChange('layout.tickLabels', value)}
+                                                        />
+                                                        {showTickLabelsAutofillButton && (
+                                                            <InputGroup.Button>
+                                                                <OverlayTrigger
+                                                                    placement="top"
+                                                                    overlay={(
+                                                                        <Tooltip id="ms-filter-slider-fill-tick-labels-tooltip">
+                                                                            <Message msgId="widgets.filterWidget.fillTickLabelsTooltip" />
+                                                                        </Tooltip>
+                                                                    )}
                                                                 >
-                                                                    <Glyphicon glyph="list" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                        </InputGroup.Button>
-                                                    )}
-                                                </InputGroup>
-                                            </FormGroup>
+                                                                    <Button
+                                                                        className="ms-filter-slider-fill-tick-labels-btn"
+                                                                        bsSize="small"
+                                                                        onClick={handleAutofillTickLabels}
+                                                                    >
+                                                                        <Glyphicon glyph="list" />
+                                                                    </Button>
+                                                                </OverlayTrigger>
+                                                            </InputGroup.Button>
+                                                        )}
+                                                    </InputGroup>
+                                                </FormGroup>
+                                            </>)}
                                         </>
                                     )}
                                 </>

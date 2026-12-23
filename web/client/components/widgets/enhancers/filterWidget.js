@@ -7,6 +7,8 @@
  */
 import { compose, withState, withHandlers, withProps, lifecycle } from 'recompose';
 import debounce from 'lodash/debounce';
+import isEqual from 'lodash/isEqual';
+import isNil from 'lodash/isNil';
 import moment from 'moment';
 import { getLayerJSONFeature } from '../../../observables/wfs';
 import axios from '../../../libs/ajax';
@@ -14,6 +16,7 @@ import { getWFSLayerName, getWpsUrl } from '../../../utils/LayersUtils';
 import { getWpsPayload } from '../../../utils/ogc/WPS/autocomplete';
 import { executeProcess } from '../../../observables/wps/execute';
 import { isFilterValid, composeAttributeFilters } from '../../../utils/FilterUtils';
+import { isRangeFilter, isRangeDateType, toRangeDate, getValidRangeBounds, RANGE_BOUNDS_MANUAL } from '../../../utils/FilterRangeUtils';
 
 const CancelToken = axios.CancelToken;
 const DEBOUNCE_TIME = 100; // 1 second
@@ -141,6 +144,11 @@ const fetchWFSFilterData = (filterData, options = {}) => {
         Object.assign(filterObj, mergedFilterParts);
     }
 
+    if (options.excludeNullValues) {
+        const attribute = valueAttribute.replace(/"/g, '""');
+        filterObj.filters = [...(filterObj.filters || []), { format: 'cql', body: `NOT ("${attribute}" IS NULL)` }];
+    }
+
     // Property names to fetch
     const propertyNames = [valueAttribute];
     if (labelAttribute && labelAttribute !== valueAttribute) {
@@ -191,6 +199,40 @@ const fetchWFSFilterData = (filterData, options = {}) => {
         });
 };
 
+const fetchRangeBound = (data, sortOrder, options) =>
+    fetchWFSFilterData({
+        ...data,
+        labelAttribute: undefined,
+        // null values are excluded by the request, so the first feature holds the bound
+        maxFeatures: 1,
+        sortByAttribute: data.valueAttribute,
+        sortOrder
+    }, { ...options, excludeNullValues: true })
+        .then(items => items[0]?.value ?? null)
+        // the items hold text: dates come in the form of their type, e.g. `2024-01-31Z` for a date without time
+        .then(value => {
+            if (isNil(value)) {
+                return null;
+            }
+            return isRangeDateType(data.valueAttributeType) ? toRangeDate(value) : Number(value);
+        });
+
+/**
+ * Returns the bounds of an interval filter: the ones set by the author,
+ * and the smallest or largest value of the layer for each side the author did not set.
+ * Bounds that cannot be used, with the minimum after the maximum, give no bounds.
+ * @param {object} data filter.data
+ * @param {object} options additional options like cancelToken
+ * @returns {Promise} resolves to `{ min, max }`
+ */
+const fetchRangeBounds = (data, options = {}) => {
+    const { min, max } = data?.range?.bounds === RANGE_BOUNDS_MANUAL ? data.range : {};
+    return Promise.all([
+        isNil(min) ? fetchRangeBound(data, 'ASC', options) : min,
+        isNil(max) ? fetchRangeBound(data, 'DESC', options) : max
+    ]).then(([lowest, highest]) => getValidRangeBounds({ min: lowest, max: highest }, data.valueAttributeType));
+};
+
 /**
  * Checks if filter data has changed and should trigger a new fetch
  */
@@ -207,6 +249,8 @@ const shouldFetch = (prevFilterData, nextFilterData) => {
         prevData.sortOrder !== nextData.sortOrder ||
         prevData.dataSource !== nextData.dataSource ||
         prevData.valuesFrom !== nextData.valuesFrom ||
+        prevData.userDefinedType !== nextData.userDefinedType ||
+        !isEqual(prevData.range, nextData.range) ||
         prevFilterData?.items !== nextFilterData?.items
     );
 };
@@ -219,6 +263,7 @@ const filterWidgetEnhancer = compose(
     withState('fetchedItems', 'setFetchedItems', () => []),
     withState('loading', 'setLoading', false),
     withState('fetchError', 'setFetchError', false),
+    withState('rangeBounds', 'setRangeBounds', null),
     withState('cancelTokenSource', 'setCancelTokenSource', null),
     withHandlers({
         performFetch: ({
@@ -226,6 +271,7 @@ const filterWidgetEnhancer = compose(
             setFetchedItems,
             setLoading,
             setFetchError,
+            setRangeBounds,
             cancelTokenSource,
             setCancelTokenSource
         }) => () => {
@@ -235,8 +281,17 @@ const filterWidgetEnhancer = compose(
             // Clear any previous error
             setFetchError(false);
 
+            const isRange = isRangeFilter(filterData);
+            // An interval has no items, only bounds: the bounds of another attribute are never kept.
+            if (isRange && !(data.layer && data.valueAttribute)) {
+                setFetchedItems([]);
+                setRangeBounds(null);
+                setLoading(false);
+                return;
+            }
+
             // If valuesFrom is undefined, do not fetch anything
-            if (valuesFrom === undefined || valuesFrom === null) {
+            if (!isRange && (valuesFrom === undefined || valuesFrom === null)) {
                 // Use static items if available
                 if (filterData?.items) {
                     setFetchedItems(filterData.items);
@@ -256,7 +311,7 @@ const filterWidgetEnhancer = compose(
             }
 
             // Check if dataSource is 'features' (WFS or WPS)
-            if (data.dataSource !== 'features') {
+            if (!isRange && data.dataSource !== 'features') {
                 // For other data sources, use static items
                 if (filterData?.items) {
                     setFetchedItems(filterData.items);
@@ -279,7 +334,12 @@ const filterWidgetEnhancer = compose(
             // Route to WPS or WFS based on valuesFrom
             let fetchPromise;
             const valuesFromStr = String(valuesFrom).trim();
-            if (valuesFromStr === 'grouped') {
+            if (isRange) {
+                fetchPromise = fetchRangeBounds(data, { cancelToken: source.token }).then((bounds) => {
+                    setRangeBounds(bounds);
+                    return [];
+                });
+            } else if (valuesFromStr === 'grouped') {
                 // Use WPS for grouped values (distinct values)
                 fetchPromise = fetchWPSFilterData(data, { cancelToken: source.token });
             } else if (valuesFromStr === 'single') {
@@ -301,6 +361,7 @@ const filterWidgetEnhancer = compose(
                     if (!error.__CANCEL__) {
                         console.error('Error in filterWidget enhancer:', error);
                         setFetchedItems([]);
+                        setRangeBounds(null);
                         setFetchError(true);
                         setLoading(false);
                     }
@@ -341,7 +402,7 @@ const filterWidgetEnhancer = compose(
             }
         }
     }),
-    withProps(({ filterData, fetchedItems, loading, fetchError }) => {
+    withProps(({ filterData, fetchedItems, loading, fetchError, rangeBounds }) => {
         const { data = {} } = filterData || {};
         let selectableItems = [];
         // For userDefined data source, transform userDefinedItems into items format
@@ -360,7 +421,8 @@ const filterWidgetEnhancer = compose(
         return {
             loading,
             selectableItems,
-            fetchError
+            fetchError,
+            rangeBounds
         };
     })
 );

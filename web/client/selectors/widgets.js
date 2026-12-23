@@ -23,6 +23,7 @@ import { isFeatureGridOpen } from './featuregrid';
 import { isPluginInContext } from './context';
 import { stripWidgetsLayerVersions } from '../utils/LayerRefreshUtils';
 import { autoRefreshConfigSelector } from './autorefresh';
+import { getFilterDimensionValue, isRangeFilter, isClosedRangeFilter } from '../utils/FilterRangeUtils';
 
 export const getEditorSettings = state => get(state, "widgets.builder.settings");
 export const getDependenciesMap = s => get(s, "widgets.dependencies") || {};
@@ -112,9 +113,21 @@ const shouldSkipInteractionForChartAxisAvailability = (interaction, state) => {
     return axis?.showCurrentTime !== true || !isChartAxisDateType(axis);
 };
 
+// A dimension does not take an open interval: the interaction of an interval that can have an empty end is not applied.
+const shouldSkipInteractionForOpenInterval = (interaction, state) => {
+    const sourcePath = interaction?.source?.nodePath;
+    if (interaction?.targetType !== TARGET_TYPES.APPLY_DIMENSION || !sourcePath) {
+        return false;
+    }
+    return (getFloatingWidgets(state) || [])
+        .flatMap(widget => widget?.filters || [])
+        .some(filter => filter?.id && sourcePath.includes(filter.id) && isRangeFilter(filter) && !isClosedRangeFilter(filter));
+};
+
 export const shouldSkipInteraction = (interaction, state) => {
     return shouldSkipInteractionForTimelineAvailability(interaction, state)
-        || shouldSkipInteractionForChartAxisAvailability(interaction, state);
+        || shouldSkipInteractionForChartAxisAvailability(interaction, state)
+        || shouldSkipInteractionForOpenInterval(interaction, state);
 };
 
 export const inactiveInteractionIdsForWidgetSelector = (state, widgetId) => {
@@ -664,10 +677,7 @@ export function getApplyDimensionOutOfSyncForFilterWidget(state, widgetId) {
     const result = {};
     if (!widgetId) return result;
 
-    const getSelectedDimensionValue = (selections, filterId) => {
-        const selectedValue = selections?.[filterId]?.[0];
-        return selectedValue?.value ?? selectedValue ?? null;
-    };
+    const getSelectedDimensionValue = (selections, filter) => getFilterDimensionValue(filter, selections?.[filter?.id]);
     const normalizeDimensionValue = value => value === null || value === undefined ? '' : String(value);
 
     const target = DEFAULT_TARGET;
@@ -703,7 +713,7 @@ export function getApplyDimensionOutOfSyncForFilterWidget(state, widgetId) {
             if (!dimension) continue;
 
             if (isMapTimeTarget(targetPath)) {
-                const expectedValue = getSelectedDimensionValue(selections, filterId);
+                const expectedValue = getSelectedDimensionValue(selections, filter);
                 if (
                     normalizeDimensionValue(expectedValue)
                     && normalizeDimensionValue(currentTime) !== normalizeDimensionValue(expectedValue)
@@ -716,7 +726,7 @@ export function getApplyDimensionOutOfSyncForFilterWidget(state, widgetId) {
 
             if (isChartAxisDimensionTarget(targetPath)) {
                 const currentValue = targetsData.get(cleanPaths(targetPath));
-                const expectedValue = getSelectedDimensionValue(selections, filterId);
+                const expectedValue = getSelectedDimensionValue(selections, filter);
 
                 if (normalizeDimensionValue(currentValue) !== normalizeDimensionValue(expectedValue)) {
                     result[filterId] = { showBanner: true, actionParams: { widgetId, target, filterId } };
@@ -729,7 +739,7 @@ export function getApplyDimensionOutOfSyncForFilterWidget(state, widgetId) {
             if (!layer || typeof layer !== 'object') continue;
 
             const currentValue = layer.params?.[dimension];
-            const expectedValue = getSelectedDimensionValue(selections, filterId);
+            const expectedValue = getSelectedDimensionValue(selections, filter);
 
             if (normalizeDimensionValue(currentValue) !== normalizeDimensionValue(expectedValue)) {
                 result[filterId] = { showBanner: true, actionParams: { widgetId, target, filterId } };

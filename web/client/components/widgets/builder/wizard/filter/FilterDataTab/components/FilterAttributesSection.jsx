@@ -14,6 +14,7 @@ import sortByAttributesIcon from '../../../../../../../themes/default/svg/sort-b
 import sortByAttributesAltIcon from '../../../../../../../themes/default/svg/sort-by-attributes-alt.svg';
 import tooltip from '../../../../../../misc/enhancers/tooltip';
 import ButtonWithTooltip from '../../../../../../misc/Button';
+import { AttributeFormatButton } from '../../../common/AttributeFormatEditor';
 import Message from '../../../../../../I18N/Message';
 
 const TButtonWithTooltip = tooltip(({ children, active, ...props }) => (
@@ -39,6 +40,7 @@ const getAttributeNoResultsText = (hasLayerSelection, error = null) => {
  */
 const FilterAttributesSection = ({
     valuesFrom,
+    valueOnly = false,
     valueAttribute,
     labelAttribute,
     sortByAttribute,
@@ -50,8 +52,20 @@ const FilterAttributesSection = ({
     onValueAttributeChange,
     onLabelAttributeChange,
     onSortByAttributeChange,
-    onSortOrderChange
+    onSortOrderChange,
+    attributeFormats = {},
+    onAttributeFormatChange = () => {},
+    locale
 }) => {
+    const formatButton = (name) => name && (
+        <AttributeFormatButton
+            id={name}
+            type={attributeOptions.find(option => option.value === name)?.type}
+            value={attributeFormats[name]}
+            locale={locale}
+            onChange={(format) => onAttributeFormatChange(name, format)}
+        />
+    );
     const attributeNoResultsText = getAttributeNoResultsText(hasLayerSelection, error);
     const isAttributeDisabled = !attributeOptions.length && !isLoading;
 
@@ -80,6 +94,7 @@ const FilterAttributesSection = ({
                 disabled={isAttributeDisabled}
                 clearable={false}
                 placeholder={<Message msgId="widgets.filterWidget.selectAttribute" />}
+                addon={formatButton(valueAttribute)}
             />
 
             {valuesFrom === 'single' && (
@@ -94,10 +109,11 @@ const FilterAttributesSection = ({
                     disabled={isAttributeDisabled}
                     clearable={false}
                     placeholder={<Message msgId="widgets.filterWidget.selectAttribute" />}
+                    addon={labelAttribute !== valueAttribute ? formatButton(labelAttribute) : null}
                 />
             )}
 
-            <FormGroup className="form-group-flex">
+            {!valueOnly && <FormGroup className="form-group-flex">
                 <ControlLabel><Message msgId="widgets.filterWidget.sortByAttribute" /></ControlLabel>
                 <InputGroup>
                     <Select
@@ -131,13 +147,14 @@ const FilterAttributesSection = ({
                         </ButtonGroup>
                     </InputGroup.Button>
                 </InputGroup>
-            </FormGroup>
+            </FormGroup>}
         </>
     );
 };
 
 FilterAttributesSection.propTypes = {
     valuesFrom: PropTypes.string,
+    valueOnly: PropTypes.bool,
     valueAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     labelAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     sortByAttribute: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

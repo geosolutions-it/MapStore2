@@ -8,6 +8,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import FilterView from '../../../../../plugins/widgetbuilder/FilterView';
+import { isRangeFilter } from '../../../../../utils/FilterRangeUtils';
 
 const FilterList = ({
     showNoTargetsInfo, // override to pass to FilterView for preview purposes
@@ -38,6 +39,9 @@ const FilterList = ({
             return !hasLayer || !hasValueAttribute;
         }
 
+        if (isRangeFilter(filter)) {
+            return !hasLayer || !filterData.valueAttribute;
+        }
         // For userDefined source, we only need layer
         if (dataSource === 'userDefined') {
             return !hasLayer;
