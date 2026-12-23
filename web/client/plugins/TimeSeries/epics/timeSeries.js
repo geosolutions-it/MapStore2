@@ -279,10 +279,14 @@ export const timeSeriesSyncPointPickEpic = (action$, store) =>
         .filter(() => isTimeSeriesEnabledSelector(store.getState()))
         .switchMap(() => {
             const state = store.getState();
+            const actions = [];
             if (!isListeningClickSelector(state) || mapInfoEnabledSelector(state)) {
-                return Rx.Observable.from(activatePickActions(state));
+                actions.push(...activatePickActions(state));
             }
-            return Rx.Observable.empty();
+            if (!selectedTimeSeriesLayerSelector(state) && (pointSelector(state) || resultSelector(state))) {
+                actions.push(clearTimeSeries());
+            }
+            return actions.length ? Rx.Observable.from(actions) : Rx.Observable.empty();
         });
 
 /**
