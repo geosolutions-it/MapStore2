@@ -130,21 +130,24 @@ const updateLinkedResource = (id, attributeName, linkedResource, permission, API
             (e) => createLinkedResource(id, attributeName, linkedResource, permission, API, e)
         );
 /**
- * Updates the permission of the linkedResources that are not modified.
- * It checks the resource's attribute to find out resources that have to be updated.
+ * Updates the permission of the main resource and of the linkedResources that are not modified.
+ * It checks the resource's attribute to find out linked resources that have to be updated.
+ * The attributes are requested before updating the permission of the main resource
+ * because the new permission could remove the access of the current user.
  * @param {number} id id of the main resource
  * @param {object} linkedResources linked resources that are updating
  * @param {array} permission array of permission
  * @param {object} API the API to use
  */
-const updateOtherLinkedResourcesPermissions = (id, linkedResources, permission, API = GeoStoreDAO) =>
+const updateMainAndOtherLinkedResourcesPermissions = (id, linkedResources, permission, API = GeoStoreDAO) =>
     getLinkedAttributesIds(id, name => !includes(Object.keys(linkedResources), name), API)
         .switchMap((ids = []) =>
-            ids.length === 0
-                ? Observable.of([])
-                : Observable.forkJoin(
-                    ids.map(rid => updateResourcePermissions(rid, permission, API))
-                ));
+            updateResourcePermissions(id, permission, API)
+                .switchMap(() => ids.length === 0
+                    ? Observable.of([])
+                    : Observable.forkJoin(
+                        ids.map(rid => updateResourcePermissions(rid, permission, API))
+                    )));
 /**
  * Retrieves a resource with all information about user's permission on that resource, attributes and data.
  * @param {number} id the id of the resource to get
@@ -321,12 +324,7 @@ export const updateResource = ({ id, data, permission, metadata, linkedResources
             // update data if present. NOTE: sequence instead of parallel because of geostore issue #179
             data ? API.putResource(id, data) : Observable.of(res)
         )
-        // Step 2: Update permissions if present (alone, no parallel)
-        .switchMap(() => permission ? updateResourcePermissions(id, permission, API) : Observable.of(-1))
-        // Step 3: Update permissions of linked resources without changes not included in linkedResources object
-        // note: linkedResources could be empty so all the linked resources will update
-        .switchMap(() => permission ? updateOtherLinkedResourcesPermissions(id, linkedResources, permission, API) : Observable.of(-1))
-        // Step 4: Update modified linked resources and tags in parallel
+        // Step 2: Update modified linked resources and tags in parallel
         .switchMap(() => Observable.forkJoin([
             // Update modified linked resources
             linkedResourcesKeys.length > 0
@@ -351,6 +349,11 @@ export const updateResource = ({ id, data, permission, metadata, linkedResources
                 )).switchMap(() => Observable.of(-1))
                 : Observable.of(-1)
         ]))
+        // Step 3: Update permissions if present (alone, no parallel) of the main resource and of linked resources
+        // without changes not included in linkedResources object
+        // note: linkedResources could be empty so all the linked resources will update
+        // note: it must be the last step because the current user could lose access to the main resource
+        .switchMap(() => permission ? updateMainAndOtherLinkedResourcesPermissions(id, linkedResources, permission, API) : Observable.of(-1))
         .map(() => id);
 };
 

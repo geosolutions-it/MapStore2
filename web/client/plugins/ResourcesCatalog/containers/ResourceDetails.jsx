@@ -81,6 +81,13 @@ function ResourceDetails({
             }
             return;
         },
+        onSetError: (err, isUpdate) => {
+            // the update succeeded but the user cannot access the resource anymore
+            if (isUpdate && err.status === 403) {
+                onClose(true);
+                onSearch({ refresh: true }, resourcesGridId);
+            }
+        },
         onUpdateStart: () => {
             setError(false);
         },

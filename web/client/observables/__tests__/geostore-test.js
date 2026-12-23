@@ -731,8 +731,8 @@ describe('geostore observables for resources management', () => {
                 try {
                     expect(apiCalls).toEqual([
                         'putResourceMetadataAndAttributes-1',
-                        'updateResourcePermissions-1',
                         'getResourceAttributes-1',
+                        'updateResourcePermissions-1',
                         'updateResourcePermissions-2'
                     ]);
                 } catch (e) {
@@ -742,6 +742,74 @@ describe('geostore observables for resources management', () => {
             },
             e => done(e));
 
+    });
+
+    it('updateResource should complete all the updates when the new permission removes the access of the current user', done => {
+        const ID = 1;
+        const THUMBNAIL_ID = 2;
+        const DETAILS_ID = 3;
+        const permission = [{ canRead: true, canWrite: true, user: { id: 1, name: 'admin' } }];
+        const testResource = {
+            id: ID,
+            metadata: { name: 'Test Resource' },
+            permission,
+            linkedResources: {
+                details: {
+                    category: 'DETAILS',
+                    data: '<p>test</p>'
+                }
+            },
+            tags: [{ tag: { id: '1' }, action: 'link' }, { tag: { id: '2' }, action: 'unlink' }]
+        };
+        // once the permission of a resource is updated the user cannot access it anymore
+        const savedPermissions = {};
+        const requestResource = (id, response = {}) => savedPermissions[id]
+            ? Promise.reject({ status: 403 })
+            : Promise.resolve(response);
+        const updates = [];
+        const requestUpdate = (id, name) => requestResource(id).then(() => {
+            updates.push(name);
+        });
+        const DummyAPI = {
+            putResourceMetadataAndAttributes: id => requestUpdate(id, 'metadata'),
+            getResourceAttributes: id => requestResource(id, [
+                { name: 'thumbnail', type: 'STRING', value: `rest/geostore/data/${THUMBNAIL_ID}/raw?decode=datauri` },
+                { name: 'details', type: 'STRING', value: `rest/geostore/data/${DETAILS_ID}` }
+            ]),
+            putResource: id => requestUpdate(id, `data-${id}`),
+            createResource: () => Promise.reject(new Error('the linked resource already exists')),
+            updateResourceAttribute: (id, name) => requestUpdate(id, `attribute-${name}`),
+            linkTagToResource: (tagId, id) => requestUpdate(id, `link-tag-${tagId}`),
+            unlinkTagFromResource: (tagId, id) => requestUpdate(id, `unlink-tag-${tagId}`),
+            updateResourcePermissions: (id, { SecurityRuleList }) => requestResource(id).then(() => {
+                savedPermissions[id] = SecurityRuleList.SecurityRule;
+            })
+        };
+
+        updateResource(testResource, DummyAPI).subscribe(
+            (id) => {
+                try {
+                    expect(id).toBe(ID);
+                    expect(updates.sort()).toEqual([
+                        'attribute-details',
+                        `data-${DETAILS_ID}`,
+                        'link-tag-1',
+                        'metadata',
+                        'unlink-tag-2'
+                    ]);
+                    expect(savedPermissions).toEqual({
+                        [ID]: permission,
+                        [THUMBNAIL_ID]: permission,
+                        [DETAILS_ID]: permission
+                    });
+                } catch (e) {
+                    done(e);
+                    return;
+                }
+                done();
+            },
+            e => done(e)
+        );
     });
 
     it('updateResource should call permissions if not provided to correctly update modified linked resources', done => {
