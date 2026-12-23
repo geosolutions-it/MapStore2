@@ -48,7 +48,7 @@ const paramsDesc = [{
 
 function doWork(params) {
     const fs = require('fs');
-    const mkdirp = denodeify(require('mkdirp'));
+    const mkdirp = (dir) => fs.promises.mkdir(dir, { recursive: true });
     const readdir = denodeify(fs.readdir);
 
     const options = {
