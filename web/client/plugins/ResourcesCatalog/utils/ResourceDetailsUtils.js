@@ -109,11 +109,37 @@ export const DEFAULT_TABS = [
 ];
 
 const skipHide = (entry) => ('hide' in entry ? omit(entry, 'hide') : entry);
+const isValidPosition = (entry) => typeof entry?.position === 'number' && Number.isFinite(entry.position);
+
+const sortByPosition = (entries, overridePositionedIds) => {
+    const isMoving = (entry) =>
+        isValidPosition(entry) && (!overridePositionedIds || overridePositionedIds.has(entry.id));
+    const result = [];
+    const positioned = [];
+    entries.forEach((entry) => (isMoving(entry) ? positioned : result).push(entry));
+
+    const base = overridePositionedIds && result.some(isValidPosition)
+        ? sortByPosition(result)
+        : result;
+    if (!positioned.length) return base;
+
+    let prevPosition;
+    let tieOffset = 0;
+    positioned
+        .sort((a, b) => a.position - b.position)
+        .forEach((entry) => {
+            tieOffset = entry.position === prevPosition ? tieOffset + 1 : 0;
+            prevPosition = entry.position;
+            const index = Math.min(Math.max(0, entry.position) + tieOffset, base.length);
+            base.splice(index, 0, entry);
+        });
+    return base;
+};
 
 /**
  * Recursively merges tab/field configuration overrides onto defaults matched by `id`.
  * Entries with `hide: true` are omitted; unmatched override entries with an `id` are appended.
- * Entries with `lastItem: true` are placed at the end of "items" array while preserving relative order.
+ * Inside `items` arrays, entries with a finite numeric `position` are sorted ascending and inserted at their clamped index (preserving relative order on ties).
  * @param {object[]} [defaults=[]] default configuration entries
  * @param {object[]} [overrides=[]] partial override entries matched by `id`
  * @returns {object[]} merged configuration array
@@ -127,34 +153,37 @@ export const mergeConfig = (defaults = [], overrides = []) => {
         if (!isNil(item?.id)) overrideMap.set(item.id, item);
     }
 
-    const head = [];
-    const tail = [];
+    const result = [];
     const seenIds = new Set();
-    const pushItem = (entry) => (entry?.lastItem ? tail : head).push(entry);
 
     for (const item of defaults) {
         const override = !isNil(item?.id) ? overrideMap.get(item.id) : null;
         if (!override) {
-            pushItem(item);
+            result.push(item);
             continue;
         }
 
         seenIds.add(item.id);
         if (override.hide) continue;
 
-        pushItem({
+        result.push({
             ...item,
             ...skipHide(override),
             ...(Array.isArray(item.items) && Array.isArray(override.items) && {
-                items: override.items.length ? mergeConfig(item.items, override.items) : []
+                items: override.items.length
+                    ? sortByPosition(
+                        mergeConfig(item.items, override.items),
+                        new Set(override.items.filter((e) => !isNil(e?.id) && isValidPosition(e)).map((e) => e.id))
+                    )
+                    : []
             })
         });
     }
 
     for (const [id, item] of overrideMap) {
-        if (!seenIds.has(id) && !item.hide) pushItem(skipHide(item));
+        if (!seenIds.has(id) && !item.hide) result.push(skipHide(item));
     }
 
-    return [...head, ...tail];
+    return result;
 };
 
