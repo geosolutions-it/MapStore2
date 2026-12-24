@@ -7,11 +7,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 import expect from 'expect';
+import MockAdapter from 'axios-mock-adapter';
 
+import axios from '../../libs/ajax';
 import createStore from "../StandardStore";
 import { Observable } from 'rxjs';
-import { standardRootReducerFunc } from "../defaultOptions";
-import {LOAD_MAP_CONFIG} from "../../actions/config";
+import { standardEpics, standardReducers, standardRootReducerFunc } from "../defaultOptions";
+import {LOAD_MAP_CONFIG, configureMap} from "../../actions/config";
+import { UPDATE_LAYER_DIMENSION_DATA } from '../../actions/dimension';
 import mapInfoReducers from "../../reducers/mapInfo";
 import browserReducers from "../../reducers/browser";
 import { CHANGE_BROWSER_PROPERTIES } from '../../actions/browser';
@@ -120,6 +123,58 @@ describe('Test StandardStore', () => {
         expect(state.mapInfo.enabled).toBe(true);
         expect(state.mapInfo.highlight).toBe(true);
         expect(state.mapInfo.infoFormat).toBe("application/json");
+    });
+    it('dimension data received before the Timeline plugin is loaded is stored', (done) => {
+        const mockAxios = new MockAdapter(axios);
+        mockAxios.onGet('/multidim').reply(200, `<?xml version="1.0" encoding="UTF-8"?><Domains xmlns="http://gs-stable.geosolutionsgroup.com/share/wmts-multidim/wmts_multi_dimensional.xsd" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.1">
+            <DimensionDomain>
+                <ows:Identifier>time</ows:Identifier>
+                <Domain>2000-01-01T00:00:00.000Z--2020-01-01T00:00:00.000Z</Domain>
+                <Size>2</Size>
+            </DimensionDomain>
+        </Domains>`);
+        const store = createStore({
+            appReducers: standardReducers,
+            appEpics: standardEpics,
+            rootReducerFunc: standardRootReducerFunc
+        }, {}, { noRouter: true });
+        store.addActionListener(({ type }) => {
+            if (type !== UPDATE_LAYER_DIMENSION_DATA) {
+                return;
+            }
+            // wait for the state update
+            setTimeout(() => {
+                mockAxios.restore();
+                try {
+                    const { dimension } = store.getState();
+                    expect(dimension?.currentTime).toBe('2010-01-01T00:00:00.000Z');
+                    expect(dimension?.data?.time?.timeLayer?.domain).toBe('2000-01-01T00:00:00.000Z--2020-01-01T00:00:00.000Z');
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+        });
+        store.dispatch(configureMap({
+            version: 2,
+            map: {
+                center: { x: 0, y: 0, crs: 'EPSG:4326' },
+                zoom: 5,
+                projection: 'EPSG:900913',
+                layers: [{
+                    id: 'timeLayer',
+                    name: 'timeLayer',
+                    type: 'wms',
+                    url: '/wms',
+                    visibility: true,
+                    dimensions: [{
+                        name: 'time',
+                        source: { type: 'multidim-extension', url: '/multidim' }
+                    }]
+                }]
+            },
+            dimensionData: { currentTime: '2010-01-01T00:00:00.000Z' }
+        }));
     });
 });
 
