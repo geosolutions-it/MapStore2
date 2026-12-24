@@ -21,6 +21,7 @@ import projectionsEpics from '../epics/projections';
 import layers from '../reducers/layers';
 import mapConfig from '../reducers/config';
 import controls from '../reducers/controls';
+import dimension from '../reducers/dimension';
 import theme from '../reducers/theme';
 import help from '../reducers/help';
 import mapReducer from '../reducers/map';
@@ -36,6 +37,7 @@ export const standardReducers = {
     theme,
     help,
     projections,
+    dimension, // the related epics are in standardEpics, so the reducer must be available before the plugins are loaded
     map: () => null,
     mapInitialConfig: () => null,
     mapConfigRawData: () => null,
