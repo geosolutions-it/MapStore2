@@ -605,7 +605,7 @@ The user can click on <img src="../img/button/add-new-identify-view.jpg" class="
 
 * Select a format: `TEXT`, `HTML`, `PROPERTIES`, `TEMPLATE`, or `EXTERNAL DATA`
 
-* Use the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button to configure `PROPERTIES`, `TEMPLATE`, and `EXTERNAL DATA` views, and `HTML` views (see [Show HTML as a separate page](layer-settings.md#show-html-as-a-separate-page))
+* Use the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button to configure `HTML`, `PROPERTIES`, `TEMPLATE`, and `EXTERNAL DATA` views
 
 * Remove a view thought the <img src="../img/button/remove-button.jpg" class="ms-docbutton"/> button
 
@@ -630,17 +630,17 @@ The `HTML` format displays the HTML content returned by the server. The image be
 
 #### Show HTML as a separate page
 
-By default, MapStore cleans the HTML returned by the server before showing it: scripts, buttons and stylesheets loaded from other files are removed. The <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button of an `HTML` view shows the **Show as a separate page** option.
+By default, MapStore cleans the `HTML` returned by the server before showing it: scripts, buttons and stylesheets loaded from other files are removed. Through the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button, the user can enable the following options:
 
-With this option selected, the Identify Tool shows the page as the server sends it, keeping its styles and scripts. The page runs separately from the map and cannot interact with it. Links and windows opened by the page open in a new browser tab.
+<img src="../img/layer-settings/html-options.jpg" class="ms-docimage" style="max-width:600px;"/>
 
-Enable this option only for trusted services, as the server controls the page content.
+* **Show as a separate page**: shows the page as the server sends it, keeping its styles and scripts. The page runs separately from the map and cannot interact with it. Enable this option only for trusted services, as the server controls the page content.
 
-Select **Apply MapStore theme** to load the current MapStore theme in the separate page. This can style template elements that use MapStore classes. Template styles may override the theme.
+* **Apply MapStore theme**: by default, the separate page does not receive the MapStore styles. Enable this option if the page relies on them, for example for buttons, icons or tables that use MapStore classes, to keep the same look and feel as MapStore.
 
 ### Properties format
 
-The `PROPERTIES` format displays the *Attributes* of the identified feature. The user can customize the attributes though the<img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button.
+The `PROPERTIES` format displays the *Attributes* of the identified feature. The user can customize the attributes though the <img src="../img/button/edit_button.jpg" class="ms-docbutton"/> button.
 
 <img src="../img/layer-settings/edit-properties-format.jpg" class="ms-docimage" style="max-width:600px;"/>
 
