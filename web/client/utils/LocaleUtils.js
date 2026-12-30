@@ -27,8 +27,9 @@ const sk = require('react-intl/locale-data/sk');
 const da = require('react-intl/locale-data/da');
 const is = require('react-intl/locale-data/is');
 const ca = require('react-intl/locale-data/ca');
+const tr = require('react-intl/locale-data/tr');
 
-addLocaleData([...en, ...it, ...fr, ...de, ...es, ...nl, ...zh, ...hr, ...pt, ...vi, ...fi, ...sv, ...sk, ...da, ...is, ...ca]);
+addLocaleData([...en, ...it, ...fr, ...de, ...es, ...nl, ...zh, ...hr, ...pt, ...vi, ...fi, ...sv, ...sk, ...da, ...is, ...ca, ...tr]);
 
 /*
  * it, en, fr, de, es are the default locales and it is preferrable to customize them via configuration.
@@ -102,6 +103,10 @@ let supportedLocales = {
     "ca": {
         code: "ca-ES",
         description: "Català"
+    },
+    "tr": {
+        code: "tr-TR",
+        description: "Türkçe"
     }
 };
 export const DATE_FORMATS = {
@@ -114,7 +119,8 @@ export const DATE_FORMATS = {
     "pt-PT": "DD/MM/YYYY",
     "pt-BR": "DD/MM/YYYY",
     "vi-VN": "DD/MM/YYYY",
-    "fi-FI": "DD/MM/YYYY"
+    "fi-FI": "DD/MM/YYYY",
+    "tr-TR": "DD.MM.YYYY"
 };
 
 let errorParser = {};
