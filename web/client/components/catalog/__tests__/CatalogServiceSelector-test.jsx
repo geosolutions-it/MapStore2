@@ -109,6 +109,23 @@ describe('Test CatalogServiceSelect', () => {
         expect(spyOnSetShowFilters).toHaveBeenCalled();
         expect(spyOnSetShowFilters.calls[0].arguments[0]).toBe(false);
     });
+    it('sets data-ms-id on add, edit and delete buttons', () => {
+        ReactDOM.render(<CatalogServiceSelect
+            services={{
+                csw: {
+                    type: 'csw',
+                    title: 'CSW',
+                    url: 'http://sample.service/catalog'
+                }
+            }}
+            canEdit
+            selectedService="csw"
+            onDeleteService={() => {}}
+        />, document.getElementById("container"));
+        expect(document.querySelector('[data-ms-id="catalog-add-service"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-edit-service"]')).toExist();
+        expect(document.querySelector('[data-ms-id="catalog-delete-service"]')).toExist();
+    });
 
 
     it('renders select inside InputGroup when all buttons are hidden', () => {

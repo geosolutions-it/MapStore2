@@ -45,4 +45,10 @@ describe("Test Home component", () => {
         expect(icons[0]).toBeTruthy();
 
     });
+    it('renders dataMsId on the home button', () => {
+        ReactDOM.render(<Provider store={store}><Home dataMsId="home-btn"/></Provider>, document.getElementById("container"));
+        const button = document.querySelector('[data-ms-id="home-btn"]');
+        expect(button).toExist();
+        expect(button.id).toBe('home-button');
+    });
 });

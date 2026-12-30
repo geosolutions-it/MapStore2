@@ -22,7 +22,8 @@ class Home extends React.Component {
         onCheckMapChanges: PropTypes.func,
         tooltipPosition: PropTypes.string,
         bsStyle: PropTypes.string,
-        hidden: PropTypes.bool
+        hidden: PropTypes.bool,
+        dataMsId: PropTypes.string
     };
 
     static contextTypes = {
@@ -44,6 +45,7 @@ class Home extends React.Component {
             <OverlayTrigger overlay={tooltip} placement={tooltipPosition}>
                 <Button
                     id="home-button"
+                    data-ms-id={this.props.dataMsId}
                     className="square-button"
                     bsStyle={this.props.bsStyle}
                     onClick={this.checkUnsavedChanges}

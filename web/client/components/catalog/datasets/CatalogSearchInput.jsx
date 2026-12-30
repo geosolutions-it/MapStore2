@@ -24,7 +24,8 @@ function ResourcesSearchTool({
     tooltipId,
     labelId,
     variant,
-    disabled
+    disabled,
+    dataMsId
 }) {
     return (
         <ButtonWithTooltip
@@ -35,6 +36,7 @@ function ResourcesSearchTool({
             onClick={onClick}
             tooltipId={labelId || tooltipId}
             disabled={disabled}
+            data-ms-id={dataMsId}
         >
             <Glyphicon glyph={glyph} />
         </ButtonWithTooltip>
@@ -74,6 +76,7 @@ const CatalogSearchInput = ({
         >
             <InputControl
                 className="ms-catalog-search-input"
+                data-ms-id="catalog-search"
                 placeholder="catalog.search"
                 debounceTime={300}
                 value={searchText}
@@ -81,6 +84,7 @@ const CatalogSearchInput = ({
             />
             {includeSearchButton ? <ResourcesSearchTool
                 glyph={'search'}
+                dataMsId="catalog-search-button"
                 onClick={() => {
                     if (isServiceSelected) {
                         handleSearchChange(searchText);

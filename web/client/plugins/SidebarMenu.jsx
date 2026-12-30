@@ -30,13 +30,16 @@ import { ButtonWithTooltip } from '../components/misc/Button';
 
 const TDropdownButton = tooltip(DropdownButton);
 
+const getSidebarDataMsId = (item) => item.dataMsId ?? `sidebar-${item.name}`;
+
 function SidebarMenuItem({
     active,
     onClick,
     menuItem,
     glyph,
     labelId,
-    className
+    className,
+    dataMsId
 }) {
     return menuItem
         ? (
@@ -44,6 +47,7 @@ function SidebarMenuItem({
                 active={active}
                 className={className}
                 onClick={() => onClick(!active)}
+                data-ms-id={dataMsId}
             >
                 <Glyphicon glyph={glyph}/><Message msgId={labelId}/>
             </MenuItem>
@@ -56,6 +60,7 @@ function SidebarMenuItem({
                 onClick={() => onClick(!active)}
                 tooltipId={labelId}
                 tooltipPosition="left"
+                data-ms-id={dataMsId}
             >
                 <Glyphicon glyph={glyph}/>
             </ButtonWithTooltip>
@@ -225,7 +230,9 @@ class SidebarMenu extends React.Component {
     targetMatch = (target, elementTarget) => elementTarget === target || !elementTarget && target === this.defaultTarget;
 
     getTools = (namespace = 'sidebar', height) => {
-        return this.getItems(namespace, height).sort((a, b) => a.position - b.position);
+        return this.getItems(namespace, height)
+            .sort((a, b) => a.position - b.position)
+            .map((tool) => ({ ...tool, dataMsId: getSidebarDataMsId(tool) }));
     };
 
     renderExtraItems = (items) => {
@@ -233,7 +240,7 @@ class SidebarMenu extends React.Component {
         const menuItems = items.map((item) => {
             if (item.tool) {
                 const CustomMenuItem = item.tool;
-                return <CustomMenuItem key={item.name} menuItem component={SidebarMenuItem}/>;
+                return <CustomMenuItem key={item.name} menuItem component={SidebarMenuItem} dataMsId={getSidebarDataMsId(item)}/>;
             }
             const ConnectedItem = connect((item?.selector ?? dummySelector),
                 (dispatch, ownProps) => {
@@ -246,7 +253,7 @@ class SidebarMenu extends React.Component {
                     }
                     return actions;
                 })(MenuItem);
-            return <ConnectedItem action={item.action}>{item?.icon}{item?.text}</ConnectedItem>;
+            return <ConnectedItem action={item.action} data-ms-id={getSidebarDataMsId(item)}>{item?.icon}{item?.text}</ConnectedItem>;
         });
         return (
             <TDropdownButton

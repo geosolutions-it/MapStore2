@@ -38,6 +38,7 @@ function TextOptions({ data = {}, onChange = () => {}, linkModalDirection = "aut
                                 style={{ marginBottom: 10 }}
                                 placeholder="widgets.builder.wizard.titlePlaceholder"
                                 value={data.title}
+                                data-ms-id="widget-text-title"
                                 type="text"
                                 onChange={(e) =>
                                     onChange("title", e.target.value)
@@ -47,24 +48,26 @@ function TextOptions({ data = {}, onChange = () => {}, linkModalDirection = "aut
                     </FormGroup>
                 </Form>
             </Col>
-            <DescriptorEditor
-                linkModalDirection={linkModalDirection}
-                uploadEnabled
-                editorState={editorState}
-                onEditorStateChange={(newEditorState) => {
-                    const previousHTML = draftJSEditorStateToHtml(editorState);
-                    const newHTML = draftJSEditorStateToHtml(newEditorState);
-                    if (newHTML !== previousHTML) {
-                        onChange(
-                            "text",
-                            draftJSEditorStateToHtml(newEditorState)
-                        );
-                        setEditorState(newEditorState);
-                    }
-                }}
-                // Array of custom or built in fonts can be set via props
-                // fonts={["Arial", "Impact", "Roman"]}
-            />
+            <div data-ms-id="widget-text-description">
+                <DescriptorEditor
+                    linkModalDirection={linkModalDirection}
+                    uploadEnabled
+                    editorState={editorState}
+                    onEditorStateChange={(newEditorState) => {
+                        const previousHTML = draftJSEditorStateToHtml(editorState);
+                        const newHTML = draftJSEditorStateToHtml(newEditorState);
+                        if (newHTML !== previousHTML) {
+                            onChange(
+                                "text",
+                                draftJSEditorStateToHtml(newEditorState)
+                            );
+                            setEditorState(newEditorState);
+                        }
+                    }}
+                    // Array of custom or built in fonts can be set via props
+                    // fonts={["Arial", "Impact", "Roman"]}
+                />
+            </div>
         </div>
     );
 }

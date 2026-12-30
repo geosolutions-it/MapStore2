@@ -46,7 +46,8 @@ function SaveAs({
     onNotification,
     component,
     menuItem,
-    setPendingChanges
+    setPendingChanges,
+    dataMsId
 }) {
 
     const [loading, setLoading] = useState(false);
@@ -131,6 +132,7 @@ function SaveAs({
                 menuItem={menuItem}
                 glyph="floppy-open"
                 loading={loading}
+                dataMsId={dataMsId}
             />
             <ConfirmDialog
                 show={showModal}

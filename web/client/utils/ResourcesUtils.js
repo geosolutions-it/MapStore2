@@ -9,6 +9,7 @@ import get from 'lodash/get';
 import isFunction from 'lodash/isFunction';
 import isArray from 'lodash/isArray';
 import isObject from 'lodash/isObject';
+import isNil from 'lodash/isNil';
 
 /**
  * return the resource info
@@ -27,6 +28,13 @@ export const getResourceInfo = (resource) => {
 export const getResourceStatus = (resource = {}) => {
     return get(resource, '@extras.status', {});
 };
+
+/**
+ * returns the test automation identifier of a resource card
+ * @param {object} resource resource properties
+ * @return {string} `resource-card-{id}`, undefined when the resource has no id
+ */
+export const getResourceCardDataMsId = (resource) => isNil(resource?.id) ? undefined : `resource-card-${resource.id}`;
 
 /**
  * replaces paths in a resource object with corresponding values.

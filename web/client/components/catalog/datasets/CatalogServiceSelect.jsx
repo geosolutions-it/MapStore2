@@ -56,6 +56,7 @@ const CatalogServiceSelect = ({
                     <Button
                         className= "ms-catalog-service-btn"
                         onClick={() => onConfigureClick('edit', true)}
+                        data-ms-id="catalog-add-service"
                     >
                         <Glyphicon glyph="plus" />
                     </Button>
@@ -65,6 +66,7 @@ const CatalogServiceSelect = ({
                         className= "ms-catalog-service-btn"
                         onClick={() => onConfigureClick('edit', false)}
                         disabled={!isServiceValid}
+                        data-ms-id="catalog-edit-service"
                     >
                         <Glyphicon glyph="pencil" />
                     </Button>
@@ -74,6 +76,7 @@ const CatalogServiceSelect = ({
                         className= "ms-catalog-service-delete-btn"
                         onClick={handleDeleteService}
                         disabled={!isServiceValid}
+                        data-ms-id="catalog-delete-service"
                     >
                         <Glyphicon glyph="trash" />
                     </Button>

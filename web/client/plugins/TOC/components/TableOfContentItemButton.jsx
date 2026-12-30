@@ -27,6 +27,7 @@ const Button = tooltip(ButtonMS);
  * @prop {object} style custom style
  * @prop {string} className custom class name
  * @prop {boolean} disabled disable component
+ * @prop {string} dataMsId test automation identifier
  */
 function TableOfContentItemButton({
     contextMenu,
@@ -41,12 +42,13 @@ function TableOfContentItemButton({
     style,
     className,
     disabled,
-    menuItem
+    menuItem,
+    dataMsId
 }) {
 
     if (menuItem) {
         return (
-            <MenuItem active={active} disabled={disabled} onClick={onClick}>
+            <MenuItem active={active} disabled={disabled} onClick={onClick} data-ms-id={dataMsId}>
                 {glyph ? <><Glyphicon glyph={glyph} /></> : null}
                 {(labelId || tooltipId)
                     ?  <Message msgId={labelId || tooltipId}/>
@@ -56,7 +58,7 @@ function TableOfContentItemButton({
     }
     if (contextMenu) {
         return (
-            <button className={active ? 'active' : ''} disabled={disabled} onClick={onClick}>
+            <button className={active ? 'active' : ''} disabled={disabled} onClick={onClick} data-ms-id={dataMsId}>
                 {glyph ? <><Glyphicon glyph={glyph} /></> : null}
                 {labelId ?  <Message msgId={labelId}/> : label}
             </button>
@@ -77,7 +79,8 @@ function TableOfContentItemButton({
             active={active}
             tooltipId={tooltipId}
             tooltip={tooltipProp}
-            onClick={onClick}>
+            onClick={onClick}
+            data-ms-id={dataMsId}>
             <Glyphicon glyph={glyph} />
         </Button>
     );

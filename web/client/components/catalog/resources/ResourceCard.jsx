@@ -27,7 +27,7 @@ import Text from '../../../components/layout/Text';
 import tooltip from '../../../components/misc/enhancers/tooltip';
 import HtmlRenderer from '../../../components/misc/HtmlRenderer';
 import { getTagColorVariables } from '../../../utils/ResourcesFiltersUtils';
-import { replaceResourcePaths, getResourceInfo, getResourceStatus, CARD_LAYOUT_TYPES } from '../../../utils/ResourcesUtils';
+import { replaceResourcePaths, getResourceInfo, getResourceStatus, getResourceCardDataMsId, CARD_LAYOUT_TYPES } from '../../../utils/ResourcesUtils';
 const ButtonWithTooltip = tooltip(Button);
 
 const ResourceCardButton = ({
@@ -39,6 +39,7 @@ const ResourceCardButton = ({
     variant,
     borderTransparent,
     loading,
+    dataMsId,
     ...props
 }) => {
     function handleOnClick(event) {
@@ -53,6 +54,7 @@ const ResourceCardButton = ({
             square={square}
             borderTransparent={borderTransparent}
             {...props}
+            data-ms-id={dataMsId}
             tooltipId={square && labelId ? labelId : null}
             onClick={handleOnClick}
         >
@@ -79,6 +81,7 @@ const ResourceCardWrapper = ({
     layoutCardsStyle,
     query,
     target,
+    dataMsIdPrefix,
     ...props
 }) => {
     const showViewerLink = !!(!readOnly && viewerUrl);
@@ -109,6 +112,7 @@ const ResourceCardWrapper = ({
                 <a
                     className="_absolute _fill"
                     href={viewerUrl}
+                    data-ms-id={dataMsIdPrefix ? `${dataMsIdPrefix}-link` : undefined}
                     {...target && {target}}
                 />
             ) : null}
@@ -407,7 +411,8 @@ const ResourceCardBody = ({
     thumbnailUrl,
     hideThumbnail,
     layoutCardsStyle,
-    target
+    target,
+    dataMsIdPrefix
 }) => {
 
     const headerEntry = metadata.find(entry => entry?.target === 'header');
@@ -430,7 +435,11 @@ const ResourceCardBody = ({
             >
                 <FlexBox className="ms-resource-card-body-header" gap="sm" centerChildrenVertically>
                     <FlexBox.Fill flexBox>
-                        <Text fontSize="md" ellipsis={!headerEntry?.showFullContent}>
+                        <Text
+                            fontSize="md"
+                            ellipsis={!headerEntry?.showFullContent}
+                            data-ms-id={dataMsIdPrefix ? `${dataMsIdPrefix}-title` : undefined}
+                        >
                             {((icon || headerEntry?.icon) && !loading) && (
                                 <><Glyphicon {...(icon || headerEntry?.icon)} />{' '}</>
                             )}
@@ -490,6 +499,7 @@ const ResourceCardBody = ({
                                     resource={resource}
                                     viewerUrl={viewerUrl}
                                     component={ResourceCardButton}
+                                    dataMsIdPrefix={dataMsIdPrefix}
                                     readOnly={readOnly}
                                     target={target}
                                 />
@@ -504,6 +514,7 @@ const ResourceCardBody = ({
                         resource={resource}
                         viewerUrl={viewerUrl}
                         options={options}
+                        dataMsIdPrefix={dataMsIdPrefix}
                         readOnly={readOnly}
                         target={target}
                         className="_absolute _margin-sm _corner-tr"
@@ -526,7 +537,8 @@ const ResourceCardTableBody = ({
     options: optionsProp,
     buttons,
     columns,
-    target
+    target,
+    dataMsIdPrefix
 }) => {
     const options = [
         ...(buttons || []),
@@ -567,6 +579,7 @@ const ResourceCardTableBody = ({
                             resource={resource}
                             viewerUrl={viewerUrl}
                             options={options}
+                            dataMsIdPrefix={dataMsIdPrefix}
                             readOnly={readOnly}
                             target={target}
                         />
@@ -624,6 +637,7 @@ const ResourceCard = forwardRef(({
         viewerUrl,
         thumbnailUrl
     } = getResourceInfo(resource);
+    const dataMsIdPrefix = getResourceCardDataMsId(resource);
 
     const CardComponent = component || ResourceCardWrapper;
     const CardBody = cardBody[layoutCardsStyle];
@@ -641,6 +655,7 @@ const ResourceCard = forwardRef(({
             columns={columns}
             metadata={metadata}
             query={query}
+            dataMsIdPrefix={dataMsIdPrefix}
             target={target}
         >
             {CardBody ? <CardBody
@@ -659,6 +674,7 @@ const ResourceCard = forwardRef(({
                 thumbnailUrl={thumbnailUrl}
                 hideThumbnail={hideThumbnail}
                 layoutCardsStyle={layoutCardsStyle}
+                dataMsIdPrefix={dataMsIdPrefix}
                 target={target}
             /> : null}
         </CardComponent>

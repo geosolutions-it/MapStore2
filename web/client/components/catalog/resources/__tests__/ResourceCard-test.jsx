@@ -411,4 +411,39 @@ describe('ResourceCard component', () => {
         expect(footer.textContent).toContain('resourcesCatalog.emptyUnknown');
         expect(card.textContent).toContain('resourcesCatalog.emptyNA');
     });
+    it('should render data-ms-id on viewer link and title', () => {
+        ReactDOM.render(
+            <ResourceCard
+                layoutCardsStyle="grid"
+                data={{ id: 1, name: 'Map', '@extras': { info: { viewerUrl: '#/viewer/1' } } }}
+                metadata={[{ path: 'name', target: 'header' }]}
+            />,
+            document.getElementById('container')
+        );
+        const container = document.getElementById('container');
+        const link = container.querySelector('[data-ms-id="resource-card-1-link"]');
+        expect(link).toExist();
+        expect(link.getAttribute('href')).toBe('#/viewer/1');
+        const title = container.querySelector('[data-ms-id="resource-card-1-title"]');
+        expect(title).toExist();
+        expect(title.innerText).toInclude('Map');
+    });
+    it('should pass dataMsIdPrefix to card buttons', () => {
+        const spy = expect.createSpy();
+        const CardButton = ({ dataMsIdPrefix }) => {
+            spy(dataMsIdPrefix);
+            return <span data-ms-id={`${dataMsIdPrefix}-button`} />;
+        };
+        ReactDOM.render(
+            <ResourceCard
+                layoutCardsStyle="grid"
+                data={{ id: 1, name: 'Map' }}
+                buttons={[{ name: 'button', Component: CardButton }]}
+            />,
+            document.getElementById('container')
+        );
+        const container = document.getElementById('container');
+        expect(spy).toHaveBeenCalledWith('resource-card-1');
+        expect(container.querySelector('[data-ms-id="resource-card-1-button"]')).toExist();
+    });
 });
