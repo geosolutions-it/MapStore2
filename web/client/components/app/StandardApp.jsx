@@ -92,6 +92,10 @@ class StandardApp extends React.Component {
         };
 
         ConfigUtils.loadConfiguration().then((config) => {
+            // Skip store creation if unmounted before localConfig resolves
+            if (this._unmounted) {
+                return;
+            }
             const opts = {
                 ...this.props.storeOpts,
                 onPersist: onInit.bind(null, config),
@@ -109,6 +113,11 @@ class StandardApp extends React.Component {
 
     }
 
+    componentWillUnmount() {
+        // Prevent pending async init callbacks from running on an unmounted instance
+        this._unmounted = true;
+    }
+
     render() {
         const {plugins, requires} = this.props.pluginsDef;
         const {appStore, initialActions, appComponent, mode, ...other} = this.props;
@@ -124,6 +133,10 @@ class StandardApp extends React.Component {
             : <Loader />;
     }
     afterInit = () => {
+        // Guard against async props.onInit callbacks resolving after unmount
+        if (this._unmounted) {
+            return;
+        }
         if (this.props.printingEnabled) {
             this.store.dispatch(loadPrintCapabilities(ConfigUtils.getConfigProp('printUrl')));
         }
@@ -144,7 +157,11 @@ class StandardApp extends React.Component {
         // Gate: app does not render until static defs (and grid files) are registered
         ProjectionRegistry.registerAllWithGridFiles(config.projectionDefs, config.gridFiles)
             .then(() => {
-            // Inform Redux about the static defs so the projections reducer knows them
+                // Skip dispatching/init if unmounted while projection defs or grids loaded
+                if (this._unmounted) {
+                    return;
+                }
+                // Inform Redux about the static defs so the projections reducer knows them
                 this.store.dispatch(registerStaticProjectionDefs(config.projectionDefs || []));
 
                 if (this.props.onInit) {

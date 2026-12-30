@@ -25,16 +25,28 @@
         }
         </style>
     </head>
-    <body onload="init()">
-        <div id="container" class="ms2"></div>
-        <script id="ms2-api" src="__BASE__URL__dist/ms2-api.js__VERSION__"></script>
+    <body>
+        <div id="container"></div>
         <script type="text/javascript">
-        function init() {
-            MapStore2.create('container',{
-                configUrl: "__CONFIG__URL__",
-                originalUrl: "__ORIGINAL_URL__"
-            });
-        }
+        window.addEventListener('mapstore:ready', function() {
+            fetch("__CONFIG__URL__")
+                .then(function(res) {
+                    if (!res.ok) {
+                        throw new Error('Failed to load map configuration: ' + res.status);
+                    }
+                    return res.json();
+                })
+                .then(function(resourceConfig) {
+                    MapStore2.create('container', {
+                        resourceConfig: resourceConfig,
+                        localConfig: {
+                            originalUrl: "__ORIGINAL_URL__"
+                        }
+                    });
+                })
+                .catch(function(err) { console.error(err); });
+        });
         </script>
+        <script defer src="__BASE__URL__dist/ms2-api.js__VERSION__"></script>
     </body>
 </html>

@@ -30,6 +30,11 @@ import TIFFImageryProvider from 'tiff-imagery-provider';
 import { getCOGPixelData } from '../../../utils/cog/IdentifyUtils';
 import withBatchedLayerLoading from '../enhancers/withBatchedLayerLoading';
 
+// Override Cesium's default relative base URL when embedded via JS API from a different host/path
+if (typeof window !== 'undefined' && window.CESIUM_BASE_URL && Cesium?.buildModuleUrl?.setBaseUrl) {
+    Cesium.buildModuleUrl.setBaseUrl(window.CESIUM_BASE_URL);
+}
+
 class CesiumMap extends React.Component {
     static propTypes = {
         id: PropTypes.string,

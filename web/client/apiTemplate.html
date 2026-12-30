@@ -21,14 +21,16 @@
         }
         </style>
     </head>
-    <body onload="init()">
-        <div id="container" class="ms2"></div>
+    <body>
+        <div id="container"></div>
         <script type="text/javascript">
-        function init() {
+        window.addEventListener('mapstore:ready', function() {
             MapStore2.create('container', {
-                originalUrl: "./#viewer/leaflet/0"
+                localConfig: {
+                    originalUrl: "./#viewer/0"
+                }
             });
-        }
+        });
         </script>
     </body>
 </html>

@@ -20,6 +20,69 @@ This is a list of things to check if you want to update from a previous version 
 - Optionally check also accessory files like `.eslinrc`, if you want to keep aligned with lint standards.
 - Follow the instructions below, in order, from your version to the one you want to update to.
 
+### MapStore JS API (`ms2-api.js`) Refactor
+
+`MapStore2.create` now returns an isolated instance handle instead of exposing static global methods (`MapStore2.onAction`, `MapStore2.offAction`, `MapStore2.onStateChange`, `MapStore2.offStateChange`, `MapStore2.triggerAction`, `MapStore2.withPlugins`). Only one instance per page is supported at a time, call `instance.destroy()` before creating another.
+
+**Before / After:**
+
+```javascript
+// Before
+MapStore2.create('container', {
+    configUrl: 'configs/map.json',
+    proxy: '/proxy/?url=',
+    translations: 'translations',
+    originalUrl: 'https://example.com/mapstore/',
+    mapId: 1,
+    versionURL: 'version.txt',
+    printingEnabled: true,
+    epics: { myEpic }
+});
+MapStore2.onAction('CHANGE_MAP_VIEW', onView);
+MapStore2.triggerAction(action);
+
+// After
+window.addEventListener('mapstore:ready', () => {
+    const instance = MapStore2.create('container', {
+        resourceType: 'map',
+        resourceConfig: mapJson, // host fetches resource itself
+        securityToken: token,
+        localConfig: {
+            proxyUrl: '/proxy/?url=',
+            translationsPath: 'https://cdn.example.com/mapstore/translations',
+            originalUrl: 'https://example.com/mapstore/',
+            requestsConfigurationRules: [
+                { urlPattern: '^https://maps\\.example\\.com/geoserver/', headers: { Authorization: 'Bearer ${securityToken}' } }
+            ],
+            plugins: [{ name: 'Map' }, { name: 'Identify' }]
+        }
+    });
+    instance.onAction('CHANGE_MAP_VIEW', onView);
+    instance.ready.then(() => instance.triggerAction(action));
+    // Cleanup:
+    instance.destroy();
+});
+```
+
+- **Removed options**:
+  - `configUrl`: host fetches and passes `resourceConfig`.
+  - `initialState`: pass resource data in `resourceConfig` and app settings in `localConfig`. `localConfig.initialState` is also ignored.
+  - `proxy`, `originalUrl`, `translations`: set `proxyUrl`, `originalUrl`, and `translationsPath` in `localConfig` (`translationsPath` defaults relative to the `ms2-api.js` script location).
+  - `mapId`: pass `resourceConfig` in the current format (legacy conversion removed).
+  - `noLocalConfig`, `storeOpts`, `versionURL`, `printingEnabled`: in-memory `localConfig` is used automatically; `version.txt` is opt-in via `loadVersion`; printing activates automatically when `Print` is included in `plugins`.
+  - `style` and `theme`: theme via `--ms-*` CSS custom properties on `#container` (e.g. `#container { --ms-primary: #0a6e8a; }`).
+  - `epics`: use `instance.onAction` / `instance.triggerAction` or `options.extensions`.
+- **`startAction` default**: changed from `CHANGE_MAP_VIEW` to `MAP_CONFIG_LOADED`.
+- **Removed legacy helpers**: `buildPluginsCfg`, `getParamFromRequest`, and `loadConfigFromStorage` (host passes `localConfig.plugins` and `resourceConfig` directly).
+- **Startup assets**: Dynamic plugin chunks (`__webpack_public_path__`), themes, translations, Cesium base URL, and optional `version.txt` resolve relative to `ms2-api.js` script location (overridable via `window.MAPSTORE_PUBLIC_PATH`). Print capabilities load from `localConfig.printUrl` when the `Print` plugin is configured.
+- **Security & Trust Model**:
+  - `resourceConfig`, `localConfig`, and `extensions` must come from trusted sources (extension bundles execute with full access to the instance and token).
+  - Serve `ms2-api.js` with Subresource Integrity (SRI) and restrict script/chunk/extension origins via Content-Security-Policy (CSP).
+  - Write host-anchored `urlPattern` rules (e.g. `^https://maps\\.example\\.com/geoserver/`) and prefer header authentication rules over `authkey` URL query parameters.
+  - Tokens and rule `headers` are masked (`***`) in `instance.getState()`, `onStateChange`, and `onAction` payloads; note `instance.triggerAction` still dispatches any Redux action (including login/rule updates) directly to the store.
+  - Note for `onAction('*')`: high-frequency interaction actions (such as `MOUSE_MOVE`, `CHANGE_MAP_VIEW`) are emitted continuously-filter them before sending analytics events.
+- **Headless store bridge**: Applications managing their own Redux store can import `{ createApiBridge } from '@mapstore/framework/jsapi/createApiBridge'` and call `api.attach(store)`.
+
 ## Migration from 2026.03.00 to 2026.03.01
 
 ### Jackson updated to 2.22.4

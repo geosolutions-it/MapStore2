@@ -9,7 +9,7 @@ export const generateActionTrigger = (startAction) => {
         trigger: (action) => init ? eventStream.next(action) : buffer.push(action),
         stop: () => eventStream.complete(),
         epic: (action$) =>
-            action$.ofType(startAction).take(1).switchMap(() => {
+            (startAction ? action$.ofType(startAction).take(1) : Rx.Observable.of(true)).switchMap(() => {
                 init = true;
                 return Rx.Observable.from(buffer).concat(eventStream);
             })
